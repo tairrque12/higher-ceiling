@@ -18,6 +18,18 @@ export function LiveStory() {
   const overlay = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const bar = document.querySelector(".sticky-cta");
+    const close = document.getElementById("founding-list");
+    if (!bar || !close) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => bar.classList.toggle("is-clear", entry.isIntersecting),
+      { threshold: 0.08 },
+    );
+    observer.observe(close);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (root.classList.contains("hc-reduce")) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -39,7 +51,7 @@ export function LiveStory() {
   return (
     <>
       <canvas ref={canvas} className="live-canvas" aria-hidden="true" />
-      <div ref={overlay} className="live-overlay">
+      <div ref={overlay} id="story" className="live-overlay" tabIndex={-1}>
         <section className="beat beat-hook" data-beat="hook" aria-labelledby="live-hook">
           <h1 id="live-hook">
             {copy.story.hook.map((line, index) => (
@@ -93,9 +105,9 @@ export function LiveStory() {
             }}
           >
             {copy.hero.paths.map((path, index) => (
-              <a key={path.name} className="path-link" href="#windows" data-path={index}>
+              <button key={path.name} type="button" className="path-link" data-path={index}>
                 {path.name}
-              </a>
+              </button>
             ))}
           </div>
           {copy.hero.paths.map((path, index) => (

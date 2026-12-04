@@ -76,6 +76,10 @@ img { display: block; max-width: 100%; }
 
 .skip:focus { transform: none; }
 
+html.is-live .skip-static { display: none; }
+
+html:not(.is-live) .skip-live { display: none; }
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -410,7 +414,7 @@ html.dark .to-light { display: inline; }
   line-height: 1.45;
 }
 
-.close-inner { width: min(100%, 68rem); }
+.close-inner { width: min(100%, 68rem); min-width: 0; max-width: 100%; }
 
 .honest { margin-top: 1.5rem; }
 
@@ -447,9 +451,9 @@ legend {
   accent-color: var(--accent);
 }
 
-.fields { display: grid; gap: 1.1rem; }
+.fields { display: grid; gap: 1.1rem; min-width: 0; }
 
-.field { display: grid; gap: 0.35rem; }
+.field { display: grid; gap: 0.35rem; min-width: 0; }
 
 .field span {
   font-family: var(--mono);
@@ -460,6 +464,8 @@ legend {
 
 .field input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   border: 0;
   border-bottom: 1px solid var(--fg);
@@ -763,6 +769,10 @@ html.is-live.is-before-close .close { visibility: hidden; }
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font-family: var(--serif);
   font-size: clamp(1.25rem, 2.1vw, 1.9rem);
   letter-spacing: -0.03em;

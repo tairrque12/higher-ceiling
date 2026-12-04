@@ -117,6 +117,7 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
     overlay.toggleAttribute("inert", arrived);
     overlay.style.visibility = arrived ? "hidden" : "visible";
     document.documentElement.classList.toggle("is-before-close", !arrived);
+    document.querySelector(".sticky-cta")?.classList.toggle("is-clear", arrived);
   };
 
   lenis.on("scroll", ScrollTrigger.update);
@@ -135,7 +136,7 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
   });
 
   const onClick = (event: MouseEvent) => {
-    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("[data-path]");
+    const link = (event.target as Element | null)?.closest<HTMLElement>("[data-path]");
     if (!link) return;
     const windows = document.getElementById("windows");
     if (!windows) return;
@@ -143,8 +144,12 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
     const index = Number(link.dataset.path);
     chosen = index;
     apply(trigger.progress);
-    const top = windows.getBoundingClientRect().top + window.scrollY + (windows.offsetHeight * index) / 4;
-    lenis.scrollTo(top, { offset: -80, duration: 0.9 });
+    const windowsTop = windows.getBoundingClientRect().top + window.scrollY;
+    const slot = windows.offsetHeight / 4;
+    // The camera holds a drawing for the first 62% of its slot, then glides.
+    // Land in that hold, and do not subtract the anchor offset on top.
+    const target = windowsTop + slot * index + slot * 0.3;
+    lenis.scrollTo(target, { offset: 0, duration: 0.9 });
   };
   overlay.addEventListener("click", onClick);
 
@@ -163,11 +168,16 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
   };
   window.addEventListener("resize", onResize);
 
+  const progressNow = () => {
+    const total = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    return clamp(window.scrollY / total);
+  };
+
   syncMast();
   requestAnimationFrame(() => {
     syncMast();
     ScrollTrigger.refresh();
-    apply(0);
+    apply(progressNow());
   });
 
   return () => {

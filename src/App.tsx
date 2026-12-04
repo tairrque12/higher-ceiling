@@ -10,7 +10,10 @@ import { copy } from "./copy";
 export function App() {
   return (
     <>
-      <a className="skip" href="#content">
+      <a className="skip skip-live" href="#story">
+        {copy.mast.skip}
+      </a>
+      <a className="skip skip-static" href="#content">
         {copy.mast.skip}
       </a>
       <Masthead />
