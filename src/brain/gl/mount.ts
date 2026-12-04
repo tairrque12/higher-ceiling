@@ -31,6 +31,9 @@ import {
   type Object3D,
 } from "three";
 import { igniteLevels } from "@/brain/ignite";
+import {reliefVert, reliefFrag} from "./relief";
+import { makeEtching } from "./etching";
+import { discoveryFrame } from "../story/framing";
 import { discoveryVisual } from "@/brain/discovery";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
@@ -142,6 +145,7 @@ function readPalette(): Palette {
 }
 
 type SceneModel = {
+  surface: BrainMesh;
   words: InstancedBufferGeometry;
   core: InstancedBufferGeometry;
   points: BufferGeometry;
@@ -272,6 +276,8 @@ function buildModel(
 
   const occluder = new BufferGeometry();
   occluder.setAttribute("position", new BufferAttribute(occluderPositions(occ), 3));
+  occluder.setAttribute("normal",new BufferAttribute(occ.nor,3));
+  occluder.setAttribute("aSulc",new BufferAttribute(occ.sulc,1));
   occluder.setIndex(new BufferAttribute(occ.idx, 1));
   occluder.computeBoundingSphere();
 
@@ -339,15 +345,13 @@ function buildModel(
       uHoverAmt: { value: 0 },
       uIgnite: { value: new Vector4(0, 0, 0, 0) },
       uDiscovery: { value: 0 },
-      uStrengthRegion: { value: 2 },
-      uSites: { value: regionAnchors(occ).slice(0,3).map(a => new Vector3(...a)) },
       uMarginsGlow: { value: 0 },
       uScatter: { value: 0 },
       uMuted: { value: pal.muted },
       uWarm: { value: pal.warm },
     },
   });
-  return { words: wordGeo, core: coreGeo, points: pointGeo, occluder, occRegions: occ.reg, wordMat, pointMat, wordCount: n, mask, aspects: aAspect, wordMark, pointMark };
+  return { surface: occ, words: wordGeo, core: coreGeo, points: pointGeo, occluder, occRegions: occ.reg, wordMat, pointMat, wordCount: n, mask, aspects: aAspect, wordMark, pointMark };
 }
 
 function applyPalette(model: SceneModel) {
@@ -374,7 +378,14 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   camera.position.set(0, 0, 6.2);
   const raycaster = new Raycaster();
   const group = new Group();
-  const occ = new Mesh(model.occluder, new MeshBasicMaterial({ colorWrite: false }));
+  const relief=opts.embedded || opts.poster ? null : new ShaderMaterial({
+    vertexShader:reliefVert, fragmentShader:reliefFrag, transparent:true, depthWrite:true,
+    uniforms:{
+      uInk:model.pointMat.uniforms.uInk, uDark:model.pointMat.uniforms.uDark,
+      uStory:{value:new Vector4()}, uShow:{value:0},
+    },
+  });
+  const occ = new Mesh(model.occluder, relief ?? new MeshBasicMaterial({colorWrite:false}));
   occ.renderOrder = 0;
   model.pointMat.uniforms.uEmbedded.value = opts.embedded ? 1 : 0;
   const points = new Points(model.points, model.pointMat);
@@ -384,6 +395,9 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   words.renderOrder = 2;
   words.frustumCulled = false;
   group.add(occ, points, words);
+  const etching=opts.embedded || opts.poster ? null : makeEtching(model.surface, opts.tier==="B");
+  const frameManuscript=etching ? discoveryFrame() : null;
+  if(etching) group.add(etching.field);
   const coreWords = new Mesh(model.core, model.wordMat);
   coreWords.renderOrder = 3;
   coreWords.frustumCulled = false;
@@ -398,6 +412,11 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const story: Story = { rotY: 0, rotX: 0, offX: 0, offY: 0, scale: 1, book: 0, page: 0, spin: 0, camZ: 6.2, fov: 35, camY: 0, dive: 0, core: 0, scatter: 0, mark: 0, regionL: 0, bookL: 0, marginsGlow: 0, opacity: 1 };
   const perf = { frames: 0, elapsed: 0, slow: 0, dpr: renderer.getPixelRatio() };
 
+  // On a struggling GPU, thin the background stipple while the page moves.
+  // The active engraving keeps every fibre. Always restore the full print at rest.
+  const scrollQuality = { input: -Infinity, previous: 0, slowFrames: 0, thin: false };
+  const backgroundCount = model.points.getAttribute("position").count;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const control = { value: false };
   const frameHooks = new Set<(ctx: FrameContext) => void>();
   const resizeHooks = new Set<() => void>();
@@ -543,8 +562,28 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     }
     const S = story;
     group.rotation.set(S.rotX + L.tiltX, S.rotY + Math.sin(L.drift) * .085 * (1 - S.book) + L.tiltY, 0);
-    group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
-    group.scale.setScalar(S.scale);
+    const artScale=frameManuscript?.(camera,size.width,size.height) ?? 0;
+    const now = performance.now();
+    const moving = artScale > 0 && !opts.capture && !L.paused && now - scrollQuality.input < 220;
+    if (moving) {
+      const interval = now - scrollQuality.previous;
+      scrollQuality.slowFrames = interval > 38 && interval < 300 ? scrollQuality.slowFrames + 1 : 0;
+      if (scrollQuality.slowFrames >= 2) scrollQuality.thin = true;
+    } else {
+      scrollQuality.slowFrames = 0;
+      scrollQuality.thin = false;
+    }
+    scrollQuality.previous = now;
+    const fraction = scrollQuality.thin ? 0.45 : 1;
+    model.points.setDrawRange(0, Math.ceil(backgroundCount * fraction));
+    model.words.instanceCount = Math.ceil(model.wordCount * fraction);
+    if (artScale > 0) {
+      group.position.set(0, 0, 0);
+      if (L.paused) group.rotation.set(0.10, 0.18, 0);
+    } else {
+      group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
+    }
+    group.scale.setScalar(artScale || S.scale);
     occ.visible = S.book < 0.05 && S.mark < 0.02;
     coreWords.visible = S.core > 0.001;
     group.updateMatrixWorld();
@@ -654,10 +693,20 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     (P.uIgnite.value as Vector4).set(spike[0], spike[1], spike[2], spike[3]);
     const discovery=discoveryVisual();
     P.uDiscovery.value=opts.embedded?0:discovery.growth;
-    P.uStrengthRegion.value=discovery.focus;
+    if(relief) relief.uniforms.uShow.value=artScale>0 ? .76 + .24*discovery.levels[0] : 0;
+    if(etching){
+      etching.reveal(discovery.levels[2] > 0 ? 2 : discovery.levels[1] > 0 ? 1 : 0);
+      const u=etching.uniforms;
+      etching.field.visible=discovery.levels[0]>0 && artScale>0;
+      u.uChapter.value.set(discovery.levels[0],discovery.levels[1],discovery.levels[2],discovery.growth);
+      relief?.uniforms.uStory.value.copy(u.uChapter.value);
+      u.uClock.value=L.time;
+      u.uPixel.value=renderer.getPixelRatio()*Math.min(17,8.4*artScale+2.5);
+      u.uBlue.value.copy(P.uInk.value);u.uLit.value.copy(P.uLit.value);u.uWarm.value.copy(P.uWarm.value);
+    }
     const veil = S.opacity;
-    P.uOpacity.value = veil;
-    W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45) * (opts.embedded ? 1 : .68 - discovery.growth * .26);
+    P.uOpacity.value = veil * (1 - discovery.levels[0] * (opts.embedded ? 0 : .30));
+    W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45) * (opts.embedded ? 1 : .68 - discovery.levels[0] * .54 - discovery.growth * .075);
     P.uScatter.value = S.scatter;
     P.uPx.value = TIERS[opts.tier].px * renderer.getPixelRatio() * (size.height / 900);
 
@@ -729,7 +778,14 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     framesDrawn = 0;
     setRunning(!document.hidden);
   };
-  const onScroll = () => wake();
+  const onScroll = () => {
+    if (etching && !opts.capture) {
+      scrollQuality.input = performance.now();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(wake, 240);
+    }
+    wake();
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("hc-ignite", wake);
@@ -805,6 +861,8 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       clearTimeout(markBox.timer);
       hitTarget.removeEventListener("click", onClick as EventListener);
       (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");
+      clearTimeout(settleTimer);
+      etching?.dispose();
       occ.material.dispose();
     },
   };

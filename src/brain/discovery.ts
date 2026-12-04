@@ -1,26 +1,44 @@
-/** Visual storytelling only: these arbitrary cortical regions are not functional brain maps. */
-export const clamp=(v:number)=>Math.min(1,Math.max(0,v));
-export function ease(v:number){const t=clamp(v);return t*t*(3-2*t);}
-export const DISCOVERY_BEATS=[
-  {title:"See the work.",description:"A company visit lets you see the work.",signal:"A new possibility"},
-  {title:"Understand the work.",description:"A job shadow lets you ask what it's actually like.",signal:"A new connection"},
-  {title:"Discover your strengths.",description:"A hands-on workshop lets you find out what you can do.",signal:"A strength begins to emerge"},
+export const DISCOVERY_BEATS = [
+  {
+    title: "See The Work",
+    signal: "A new possibility",
+  },
+  {
+    title: "Shadow The Work",
+    signal: "A clearer picture",
+  },
+  {
+    title: "Try The Work",
+    signal: "A strength begins to emerge",
+  },
 ] as const;
-export type DiscoveryState={levels:[number,number,number,number];focus:number;growth:number;links:number};
-export function discoveryState(beats:readonly number[],strength:number,selected=-1,hover=-1):DiscoveryState{
-  const [a,b,c]=[0,1,2].map(i=>ease(beats[i]??0));
-  const growth=ease(strength);
-  const levels:[number,number,number,number]=[a*.8,b*.88,c*.95,0];
-  const focus=selected>=0&&selected<3?selected:2;
-  if(selected>=0&&selected<3)levels[selected]=1;
-  if(hover>=0&&hover<3)levels[hover]=1;
-  levels[focus]=Math.max(levels[focus],growth);
-  return {levels,focus,growth,links:Math.min(a,b)*.65+Math.min(b,c)*.35};
+
+export const clamp = (v: number) => Math.max(0, Math.min(1, v));
+export function ease(v: number) {
+  const t = clamp(v);
+  return t * t * (3 - 2 * t);
 }
-let current:DiscoveryState={levels:[0,0,0,0],focus:2,growth:0,links:0};
-export function discoveryVisual(){return current;}
-export function setDiscoveryVisual(next:DiscoveryState){
-  if(next.growth===current.growth&&next.focus===current.focus&&next.links===current.links&&next.levels.every((v,i)=>v===current.levels[i]))return;
-  current=next;
-  document.dispatchEvent(new CustomEvent("hc-discovery"));
+
+// The opening occupies half a beat. Each drawing then gets room to form
+// and hold. No scroll capture, timers or direction-dependent history.
+export function discoveryAt(position: number, still = false) {
+  const time = clamp(position) * 4.5 - 0.5;
+  const beat = Math.max(-1, Math.min(3, Math.floor(time + 1e-8)));
+  const progress = (index: number) => (still ? Number(beat >= index) : ease((time - index + 0.03) / 0.68));
+  const levels: [number, number, number, number] = [progress(0), progress(1), progress(2), 0];
+  return { beat, levels, growth: progress(3) };
+}
+let current = discoveryAt(0);
+export function discoveryVisual() {
+  return current;
+}
+export function setDiscoveryVisual(next: ReturnType<typeof discoveryAt>) {
+  if (
+    current.beat === next.beat &&
+    current.growth === next.growth &&
+    current.levels.every((v, i) => v === next.levels[i])
+  )
+    return;
+  current = next;
+  document.dispatchEvent(new Event("hc-discovery"));
 }

@@ -24,8 +24,8 @@ export const copy = {
     title: "You don't need to know what you're good at before you start.",
     lede: "Notice what holds your attention and where you improve. When something clicks, get more chances to go deeper.",
     items: [
-      { id: "visit", name: "Company visit", line: "A company visit lets you see the work." },
-      { id: "shadow", name: "Job shadow", line: "A job shadow lets you ask what it's actually like." },
+      { id: "visit", name: "Company visit", line: "A company visit shows you the work up close." },
+      { id: "shadow", name: "Job shadow", line: "A job shadow lets you see what the work is actually like." },
       { id: "workshop", name: "Hands-on workshop", line: "A hands-on workshop lets you find out what you can do." },
       {
         id: "mentor",

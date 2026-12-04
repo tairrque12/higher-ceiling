@@ -85,8 +85,7 @@ export const pointVert = /* glsl */ `
 uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt;
 uniform vec3 uPointer, uMP;
 uniform vec4 uIgnite;
-uniform vec3 uSites[3];
-uniform float uDiscovery, uStrengthRegion;
+uniform float uDiscovery;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
 attribute float aRegion, aRand, aAO;
@@ -100,27 +99,23 @@ void main() {
   else if (aRegion < 1.5) ign = uIgnite.y;
   else if (aRegion < 2.5) ign = uIgnite.z;
   else if (aRegion < 3.5) ign = uIgnite.w;
-  // A front advances across the cortex. The samples behind it keep their ink.
-  vec3 origin = uSites[0];
-  vec3 shadow = uSites[1];
-  vec3 workshop = uSites[2];
-  float wave = exp(-9.0 * abs(distance(aBrain, origin) - uIgnite.x * .73)) * uIgnite.x;
-  float branch = floor(aRand * 7.0) / 6.0 - .5;
-  float t = fract(aRand * 53.3);
-  float bridge = smoothstep(.02, .83, uIgnite.y) * (1.0-smoothstep(.47,.82,distance(aBrain,origin))) * step(.955,aRand);
-  vec3 arch = mix(origin,shadow,t) + vec3(branch*.75*sin(t*3.14159), (.23+branch*.32)*sin(t*3.14159), .3*sin(t*3.14159));
-  vec3 b = mix(aBrain, arch, bridge);
-  float local = 1.0 - smoothstep(.17,.83,distance(aBrain, workshop));
-  float recognition = uIgnite.z * local;
-  b = mix(b, workshop+(aBrain-workshop)*.58, recognition*.73);
-  // Several tributaries narrow into one crest outside the original silhouette.
-  vec3 crest = vec3(workshop.x*.8,1.14,workshop.z+.06);
-  vec3 root = workshop + vec3(branch*.81,-.24*abs(branch),.09);
-  vec3 strand = mix(root,crest,t) + vec3(branch*.34*sin(t*3.14159),.09*sin(t*3.14159),.1*sin(t*3.14159));
-  float emergence = uDiscovery * smoothstep(.02,.69,local) * step(.83,aRand);
-  b = mix(b,strand,emergence);
-  b += aNormal * (f*.12 + wave*.065 + sin(uTime*.5+aRand*6.283)*.004*uDrift);
-  ign = max(ign*.42,max(wave,max(bridge,recognition)));
+  // The wave and the emergent fold address actual samples of the cortex.
+  // The thin etched fibres in the companion draw share these landing sites.
+  float radial=length((aBrain.xy-vec2(-.40,.14))*vec2(1.,1.18));
+  float front=smoothstep(.08,.94,uIgnite.x);
+  float facingSite=smoothstep(-.06,.46,aBrain.z);
+  float wave=exp(-16.*abs(radial-front*.65))*front*facingSite;
+  float basin=exp(-6.*radial*radial)*front*facingSite;
+  vec2 delta=(aBrain.xy-vec2(.23,.49))*vec2(1.,1.24);
+  float fold=exp(-5.3*dot(delta,delta))*facingSite;
+  float recognition=fold*uIgnite.z;
+  float emergence=fold*uDiscovery;
+  vec3 b=aBrain;
+  b.xy-=delta*.14*recognition;
+  b+=aNormal*(f*.12+wave*.075+basin*.024+emergence*.14);
+  b.y+=emergence*(.18+.09*cos(delta.x*8.));
+  b+=aNormal*sin(uTime*.5+aRand*6.283)*.004*uDrift;
+  ign=max(ign*.30,max(wave,basin*.55)+recognition*.42);
   vec4 wb = modelMatrix * vec4(b, 1.0);
   vec3 nW = normalize(mat3(modelMatrix) * aNormal);
   bool isBook = aRegion < 0.5;
@@ -155,7 +150,8 @@ void main() {
   vStrength = emergence * (1.0 - tm);
   vShape = 0.0;
   a *= 1.0 - uMarginsGlow * (isBook ? 0.20 : 0.62);
-  vAlpha = max(a, .88*max(bridge,emergence)) * mix(shade, 1.0, clamp(max(vHot, vStrength), 0.0, 1.0) * 0.6);
+  vAlpha = max(a, .65*max(basin,emergence)) * mix(shade, 1.0, clamp(max(vHot, vStrength), 0.0, 1.0) * 0.6);
+  vAlpha *= (1.0-uIgnite.x*.43) + wave*.7 + basin*.48;
   vAlpha = mix(vAlpha, (0.3 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.85 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
   float env = smoothstep(0.0, 0.12, rise) * (1.0 - smoothstep(0.82, 1.0, rise));
   vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
@@ -182,7 +178,7 @@ void main() {
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uLit, ascent * 0.62);
-  c = mix(c, uWarm, vStrength * 0.9);
+  c = mix(c, uWarm, vStrength * 0.38);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uInk, vMark * 0.85);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);

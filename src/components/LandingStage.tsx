@@ -40,7 +40,6 @@ function posterMode(): "d" | "m" | null {
 /** Poster first. The WebGL chunk loads after window load, and later on a phone. */
 export function LandingStage() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const net = useRef<SVGSVGElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -77,8 +76,6 @@ export function LandingStage() {
             onEnter: (region) => {
               if (region < 0 || region > 3) return;
               setSelectedPathway(selectedPathway() === region ? -1 : region);
-              const button = document.getElementById(`exposure-${copy.exposure.items[region].id}`);
-              button?.focus({ preventScroll: true });
             },
           }),
         )
@@ -89,17 +86,8 @@ export function LandingStage() {
           }
           handle = next;
           if (posterMode()) return;
-          const [{ startStory }, spikes] = await Promise.all([
-            import("@/brain/story/timeline"),
-            net.current ? import("@/brain/story/spikes") : Promise.resolve(null),
-          ]);
-          if (cancelled) return;
-          const stop = startStory(next);
-          const stopNet = net.current && spikes ? spikes.mountSpikes(net.current, next) : () => {};
-          stopStory = () => {
-            stop();
-            stopNet();
-          };
+          const {startStory}=await import("@/brain/story/timeline");
+          if(!cancelled) stopStory=startStory(next);
         })
         .catch(() => {
           root.dataset.tier = "C";
@@ -153,7 +141,6 @@ export function LandingStage() {
       <div className="ld-stage" aria-hidden="true">
         <div className="ld-poster" />
         <canvas ref={canvas} className="ld-canvas" />
-        <svg ref={net} className="ld-net" />
       </div>
       <div ref={cursor} className="ld-cursor" aria-hidden="true">
         <div className="ld-ring">
