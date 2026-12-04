@@ -3,6 +3,7 @@
 // hemispheres split on z = 0, front-back half-length 1.25.
 import type { BrainMesh } from "./rqb";
 
+/** Mesh slots. Higher Ceiling: 0 College, 1 Skilled Trades, 2 Military, 3 Direct-to-Work / Builder. STRUCT is unlabeled cortex. */
 export const REGION = { BOOKS: 0, PODCASTS: 1, YOUTUBE: 2, IDEAS: 3, STRUCT: 4 } as const;
 export type RegionId = (typeof REGION)[keyof typeof REGION];
 
@@ -19,7 +20,7 @@ export type Samples = {
 /** "sulci": dots gather in the sulci like hatching. "crown": words sit on gyral crowns, legible. */
 export type SampleBias = "none" | "sulci" | "crown";
 
-export type SampleRequest = { count: number; seed: number; bias: SampleBias; only?: RegionId; skip?: RegionId };
+export type SampleRequest = { count: number; seed: number; bias: SampleBias; only?: RegionId };
 
 export interface SamplingSurface {
   readonly id: string;
@@ -34,7 +35,7 @@ const smooth = (a: number, b: number, x: number) => {
 export const aoFromSulc = (sulc: number) => smooth(0.5, 7, sulc);
 
 const BRAINSTEM_CUT = -0.74;
-const SLICE = 6000;
+const SLICE = 12;
 
 export function meshSurface(mesh: BrainMesh, id = "bold5000-sub-CSI1"): SamplingSurface {
   const nt = mesh.ni / 3;
@@ -61,7 +62,7 @@ export function meshSurface(mesh: BrainMesh, id = "bold5000-sub-CSI1"): Sampling
 
   return {
     id,
-    async sample({ count, seed, bias, only, skip }, yieldEvery) {
+    async sample({ count, seed, bias, only }, yieldEvery) {
       let s = seed * 7919 + 13;
       const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
       const out: Samples = {
@@ -86,7 +87,6 @@ export function meshSurface(mesh: BrainMesh, id = "bold5000-sub-CSI1"): Sampling
         const ia = mesh.idx[t * 3], ib = mesh.idx[t * 3 + 1], ic = mesh.idx[t * 3 + 2];
         const region = mesh.reg[w >= u && w >= v ? ia : u >= v ? ib : ic] as RegionId;
         if (only !== undefined && region !== only) continue;
-        if (skip !== undefined && region === skip) continue;
         const sul = w * mesh.sulc[ia] + u * mesh.sulc[ib] + v * mesh.sulc[ic];
         const ao = region === REGION.STRUCT ? 0.25 : aoFromSulc(sul);
         if (bias === "sulci" && r() > 0.3 + 0.7 * ao) continue;

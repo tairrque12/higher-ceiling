@@ -1,0 +1,161 @@
+/* Vendored from tairrque12/RIQMIND @ 42f534d. Theme through these variables. */
+/* RIQMIND design tokens v0.3 — source of truth: docs/design/design-system.md
+   shadcn/ui-compatible names first, RIQMIND role tokens after. Contrast proof: design-system.md §4. */
+
+:root {
+  /* ---- Families (v0.3: Source Serif 4 + Geist + Geist Mono) ---- */
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* ---- shadcn/ui color tokens — light "Paper" ---- */
+  --background: #F7F4EE;
+  --foreground: #1F1C18;
+  --card: #FCFBF8;               /* overlays only (menu, popover, tooltip) */
+  --card-foreground: #1F1C18;
+  --popover: #FCFBF8;
+  --popover-foreground: #1F1C18;
+  --primary: #33507F;            /* the one accent: margin ink */
+  --primary-foreground: #FCFBF8;
+  --secondary: #EFEBE3;
+  --secondary-foreground: #1F1C18;
+  --muted: #EFEBE3;
+  --muted-foreground: #625B51;
+  --accent: #F0ECE4;             /* shadcn hover fill (NOT the brand accent) */
+  --accent-foreground: #1F1C18;
+  --destructive: #A3302A;
+  --destructive-foreground: #FCFBF8;
+  --border: #E4DED3;             /* hairline, decorative */
+  --input: #8A8174;              /* control boundary ≥3:1 */
+  --ring: #33507F;
+  --radius: 0.375rem;
+
+  /* ---- RIQMIND role tokens ---- */
+  --text-reading: #2B2723;
+  --text-annotation: #1F1C18;
+  --annotation-rule: #33507F;
+  --text-citation: #625B51;
+  --text-ai: #4A4F57;            /* RESERVED */
+  --ai-rule: #8A8174;            /* RESERVED */
+  --primary-hover: #2A4370;
+  --selection: #D6DEEC;
+  --row-hover: #F0ECE4;
+  --row-selected: #EAE5DB;
+  --cover-empty: #EDE8DE;        /* no-cover tile fill */
+  --cover-edge: rgb(31 28 24 / 0.12); /* 1px inner edge on real covers */
+
+  --success: #2E6A3B;
+  --warning: #855600;
+  --error: #A3302A;
+  --success-subtle: #E8EFE5;
+  --warning-subtle: #F4ECDA;
+  --error-subtle: #F5E6E2;
+
+  /* ---- Layout ---- */
+  --measure-reading: 36rem;      /* ≈ 60–66 characters of Source Serif 4 at 19–20px */
+  --col-meta: 17rem;             /* book metadata column at ≥1280 (15rem at 1024–1279) */
+  --col-margin: 14rem;           /* margin-note column at ≥1280 */
+  --page-max: 70rem;             /* library */
+
+  /* ---- Motion ---- */
+  --duration-instant: 80ms;
+  --duration-quick: 140ms;
+  --duration-moderate: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* ---- dark "Lamplight" — warm charcoal, never black ---- */
+  --background: #1B1917;
+  --foreground: #EDE7DC;
+  --card: #25221F;
+  --card-foreground: #EDE7DC;
+  --popover: #25221F;
+  --popover-foreground: #EDE7DC;
+  --primary: #A8BAE0;
+  --primary-foreground: #1B1917;
+  --secondary: #26231F;
+  --secondary-foreground: #EDE7DC;
+  --muted: #24211E;
+  --muted-foreground: #A39A8D;
+  --accent: #23201D;
+  --accent-foreground: #EDE7DC;
+  --destructive: #F0928A;
+  --destructive-foreground: #1B1917;
+  --border: #2F2B27;
+  --input: #7D7568;
+  --ring: #A8BAE0;
+
+  --text-reading: #DED7CB;
+  --text-annotation: #EDE7DC;
+  --annotation-rule: #A8BAE0;
+  --text-citation: #A39A8D;
+  --text-ai: #B4B8BF;
+  --ai-rule: #7D7568;
+  --primary-hover: #BCCBEA;
+  --selection: #34425C;
+  --row-hover: #23201D;
+  --row-selected: #2A2622;
+  --cover-empty: #26231F;
+  --cover-edge: rgb(255 255 255 / 0.08);
+
+  --success: #8AC293;
+  --warning: #DAAC58;
+  --error: #F0928A;
+  --success-subtle: #1F2B21;
+  --warning-subtle: #2F2718;
+  --error-subtle: #33201D;
+
+  color-scheme: dark;
+}
+
+/* ---- Type roles: desktop (≥768) defaults, compact overrides below ---- */
+:root {
+  --type-wordmark: 600 1.0625rem/1.5rem var(--font-serif);        /* 17/24, tracking .16em, uppercase */
+  --type-page-title: 600 2.125rem/2.5rem var(--font-serif);       /* 34/40, -0.015em */
+  --type-page-meta: 400 0.875rem/1.25rem var(--font-sans);        /* 14/20 tnum */
+  --type-nav: 500 0.875rem/1.25rem var(--font-sans);              /* 14/20 */
+  --type-label: 500 0.8125rem/1.125rem var(--font-sans);          /* 13/18 buttons, labels */
+  --type-column: 500 0.75rem/1rem var(--font-sans);               /* 12/16 +0.02em column headers only */
+  --type-ui: 400 0.875rem/1.375rem var(--font-sans);              /* 14/22 */
+  --type-row-title: 600 1.125rem/1.5rem var(--font-serif);        /* 18/24 */
+  --type-row-author: 400 0.875rem/1.25rem var(--font-sans);       /* 14/20 */
+  --type-row-num: 400 0.875rem/1.25rem var(--font-sans);          /* 14/20 tnum */
+  --type-book-title: 600 2.25rem/2.625rem var(--font-serif);      /* 36/42 at ≥1280; 32/38 at 768–1279 */
+  --type-book-subtitle: italic 400 1.1875rem/1.625rem var(--font-serif); /* 19/26 */
+  --type-author: 500 0.9375rem/1.375rem var(--font-sans);         /* 15/22 */
+  --type-highlight: 400 1.25rem/2.0625rem var(--font-serif);      /* 20/33 at ≥1280; 19/31 at 768–1279 */
+  --type-annotation: 400 0.9375rem/1.5rem var(--font-sans);       /* 15/24 inline */
+  --type-margin-note: 400 0.875rem/1.375rem var(--font-sans);     /* 14/22 margin column */
+  --type-citation: 400 0.8125rem/1.125rem var(--font-sans);       /* 13/18 tnum */
+  --type-mono: 400 0.75rem/1.125rem var(--font-mono);             /* 12/18 */
+  --type-ai: italic 400 0.9375rem/1.5rem var(--font-sans);        /* RESERVED */
+}
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  :root {
+    --type-book-title: 600 2rem/2.375rem var(--font-serif);       /* 32/38 */
+    --type-highlight: 400 1.1875rem/1.9375rem var(--font-serif);  /* 19/31 */
+  }
+}
+@media (max-width: 767.98px) {
+  :root {
+    --type-wordmark: 600 1rem/1.5rem var(--font-serif);           /* 16/24 */
+    --type-page-title: 600 1.75rem/2.125rem var(--font-serif);    /* 28/34 */
+    --type-nav: 500 0.9375rem/1.375rem var(--font-sans);          /* 15/22 */
+    --type-label: 500 0.875rem/1.25rem var(--font-sans);          /* 14/20 */
+    --type-ui: 400 0.9375rem/1.375rem var(--font-sans);           /* 15/22 */
+    --type-row-title: 600 1.0625rem/1.4375rem var(--font-serif);  /* 17/23 */
+    --type-row-author: 400 0.875rem/1.25rem var(--font-sans);     /* 14/20 */
+    --type-book-title: 600 1.625rem/2rem var(--font-serif);       /* 26/32 */
+    --type-book-subtitle: italic 400 1.0625rem/1.5rem var(--font-serif); /* 17/24 */
+    --type-highlight: 400 1.125rem/1.8125rem var(--font-serif);   /* 18/29 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-instant: 0ms; --duration-quick: 0ms; --duration-moderate: 0ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

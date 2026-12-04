@@ -17,8 +17,7 @@ const nextSlice = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** `greek` draws each word as an ink bar of the same width (posters carry no legible text). */
 export async function buildAtlas(words: Iterable<string>, fontFamily: string, greek = false): Promise<Atlas> {
-  const quoted = fontFamily.includes(" ") ? `"${fontFamily}"` : fontFamily;
-  const font = `500 ${FONT_PX}px ${quoted}`;
+  const font = `500 ${FONT_PX}px ${fontFamily}`;
   await document.fonts.load(font).catch(() => undefined);
 
   const measure = document.createElement("canvas").getContext("2d");

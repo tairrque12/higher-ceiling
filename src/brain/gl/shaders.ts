@@ -66,7 +66,8 @@ void main() {
 export const wordFrag = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uInk, uLit, uBg;
-uniform float uOpacity, uDark;
+uniform float uOpacity, uDark, uAtlasWord;
+uniform vec3 uWarm;
 varying vec2 vUv;
 varying float vAlpha, vLight, vGlow;
 void main() {
@@ -74,62 +75,89 @@ void main() {
   float a = t * vAlpha * uOpacity;
   if (a < 0.02) discard;
   vec3 c = mix(uInk, uLit, clamp(vGlow * 0.9 + (uDark > 0.5 ? vLight * 0.35 : 0.0), 0.0, 1.0));
+  c = mix(c, uWarm, uAtlasWord * 0.85);
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
   gl_FragColor = vec4(c, a);
 }`;
 
 export const pointVert = /* glsl */ `
-uniform float uTime, uPointerAmt, uPx, uHoverAmt, uDrift, uScatter, uDarkV, uMark, uMPAmt;
+uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt;
 uniform vec3 uPointer, uMP;
-attribute vec3 aBrain, aNormal, aMark;
-attribute float aRand, aAO;
-varying float vAlpha, vHot, vMark;
+uniform float uEmbedded, uAtlasAttention[5];
+attribute vec3 aBrain, aNormal, aBook, aMark;
+attribute float aRegion, aRand, aAO;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise;
+${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
   float f = uPointerAmt * exp(-dp * dp / 0.05);
   vec3 b = aBrain + aNormal * (f * 0.12 + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
   vec4 wb = modelMatrix * vec4(b, 1.0);
   vec3 nW = normalize(mat3(modelMatrix) * aNormal);
+  bool isBook = aRegion < 0.5;
+  float tb = clamp(uBook * 1.5 - aRand * 0.5, 0.0, 1.0); tb = tb * tb * (3.0 - 2.0 * tb);
   vec3 w = wb.xyz;
-  w += normalize(w + vec3(0.0001)) * uScatter * (0.45 + aRand * 2.1);
+  if (isBook) w = mix(w, rotY(aBook, uSpin), tb); else w += nW * tb * (0.5 + aRand * 1.6);
+  w += normalize(w + vec3(0.0001)) * uScatter * (0.5 + aRand * 2.0);
   float tm = clamp(uMark * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
   vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
   w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;
+  float rise = uDrift * fract(uTime * 0.07 + aRand);
+  float drifting = step(0.78, aRand);
+  w.y += rise * 0.42 * drifting * (1.0 - tm);
+  vRise = rise * drifting * (1.0 - tm);
   vec2 md = aMark.xy - uMP.xy;
   float f2 = uMPAmt * tm * exp(-dot(md, md) / 0.06);
   w += vec3(md * f2 * 1.5, f2 * 0.12);
   vec4 mv = viewMatrix * vec4(w, 1.0);
+  float hot = uEmbedded > 0.5 ? uAtlasAttention[int(clamp(aRegion, 0.0, 4.0))] : (abs(aRegion - uHoverRegion) < 0.5 ? uHoverAmt : 0.0);
   float light = clamp(dot(nW, normalize(vec3(-0.45, 0.75, 0.55))) * 0.5 + 0.5, 0.0, 1.0);
   float facing = dot(nW, normalize(cameraPosition - w));
   float rim = 1.0 - abs(facing);
   float shade = uDarkV > 0.5
-    ? clamp(0.45 + 0.45 * light + 0.55 * aAO + 0.4 * pow(rim, 3.0), 0.0, 1.0)
-    : clamp(0.62 + 0.32 * (1.0 - light) + 0.45 * aAO + 0.28 * pow(rim, 3.0), 0.0, 1.0);
-  float a = smoothstep(-0.2, 0.15, facing);
-  a = mix(a, 1.0, tm);
-  a *= 1.0 - uScatter * 0.72 * (1.0 - tm);
-  vHot = (uHoverAmt * 0.65 + f) * (1.0 - tm);
-  vAlpha = a * mix(shade, 1.0, clamp(vHot, 0.0, 1.0) * 0.55);
-  vAlpha = mix(vAlpha, (0.35 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.8 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
+    ? clamp(0.25 + 0.55 * light + 0.8 * aAO + 0.5 * pow(rim, 3.0), 0.0, 1.0)
+    : clamp(0.2 + 0.5 * (1.0 - light) + 1.0 * aAO + 0.6 * pow(rim, 3.0), 0.0, 1.0);
+  float a = mix(smoothstep(-0.3, 0.25, facing), 0.35, isBook ? tb : 0.0);
+  if (!isBook) a *= 1.0 - tb;
+  a *= 1.0 - uPage;
+  a *= 1.0 - uScatter * 0.85;
+  vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
+  vShape = 0.0;
+  a *= 1.0 - uMarginsGlow * (isBook ? 0.20 : 0.62);
+  vAlpha = a * mix(shade, 1.0, clamp(vHot, 0.0, 1.0) * 0.6);
+  vAlpha = mix(vAlpha, (0.3 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.85 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
+  float env = smoothstep(0.0, 0.12, rise) * (1.0 - smoothstep(0.82, 1.0, rise));
+  vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
   vMark = tm;
-  float sz = (1.0 + f * 0.55) * mix(1.0, 1.55, tm) * (1.0 + f2 * 0.35 * tm);
-  gl_PointSize = max(1.8, uPx * sz * 2.35 / max(1.0, -mv.z));
+  vRegion = aRegion;
+  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
+  gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
 
 export const pointFrag = /* glsl */ `
-uniform vec3 uInk, uLit, uBg;
-uniform float uOpacity;
-varying float vAlpha, vHot, vMark;
+uniform vec3 uInk, uMuted, uLit, uBg, uWarm;
+uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
-  float m = 1.0 - smoothstep(0.42, 1.0, r);
-  vec3 c = mix(uInk, uLit, clamp(vHot * 0.4, 0.0, 1.0));
-  float a = m * vAlpha * uOpacity;
-  if (a < 0.02) discard;
+  float m = 1.0 - smoothstep(0.45, 1.0, r);
+  if (vShape > 0.5) {
+    if (vRegion < 1.5) m = 1.0 - smoothstep(0.1, 0.25, abs(r - 0.6));                                  // podcasts: ring
+    else if (vRegion < 2.5) { float bx = max(abs(q.x), abs(q.y) * 1.4); m = 1.0 - smoothstep(0.1, 0.24, abs(bx - 0.62)); } // youtube: frame
+    else m = max((1.0 - smoothstep(0.1, 0.22, abs(q.x))) * step(abs(q.y), 0.72), (1.0 - smoothstep(0.1, 0.22, abs(q.y))) * step(abs(q.x), 0.72)); // ideas: plus
+  }
+  float ascent = clamp(vRise * 0.22 + vHot * 0.2, 0.0, 0.42);
+  vec3 c = mix(uInk, uWarm, ascent);
+  c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
+  c = mix(c, uInk, vMark * 0.85);
+  float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
+  float a = m * vAlpha * uOpacity * base;
+  if (a < 0.01) discard;
   float depth = gl_FragCoord.z / gl_FragCoord.w;
-  c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * (1.0 - vMark) * 0.55);
+  c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
   gl_FragColor = vec4(c, a);
 }`;
+

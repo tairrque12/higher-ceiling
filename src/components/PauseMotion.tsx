@@ -1,32 +1,52 @@
 import { useEffect, useRef } from "react";
-import { copy } from "../copy";
-import { MOTION_KEY } from "../landing/tier";
+import { MOTION_KEY } from "@/brain/tier";
 
-function motionLocked() {
-  return document.documentElement.classList.contains("hc-reduce");
-}
-
-export function PauseMotion() {
-  const ref = useRef<HTMLButtonElement>(null);
+/** Both labels are in the DOM. CSS shows the one that matches html.rq-paused. */
+export function PauseMotion({ label, playLabel }: { label: string; playLabel: string }) {
+  const control = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const button = ref.current;
-    if (!button) return;
-    const sync = () => {
-      const locked = motionLocked();
-      button.disabled = locked;
-      button.removeAttribute("aria-pressed");
+    const button = control.current;
+    const landing = button?.closest(".ld");
+    if (!button || !landing) return;
+    const protectedText = [...landing.querySelectorAll(".ld-copy, .ld-sec-copy, .ld-form, .ld-foot-copy")];
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const corner = button.getBoundingClientRect();
+      const collision = protectedText.some((element) => {
+        const bounds = element.getBoundingClientRect();
+        return (
+          bounds.height > 0 &&
+          bounds.width > 0 &&
+          corner.left < bounds.right &&
+          corner.right > bounds.left &&
+          corner.top < bounds.bottom &&
+          corner.bottom > bounds.top
+        );
+      });
+      button.toggleAttribute("data-collision", collision);
     };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resize?.observe(button);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
   function toggle() {
-    if (motionLocked()) return;
-    const next = !document.documentElement.classList.contains("hc-paused");
-    document.documentElement.classList.toggle("hc-paused", next);
+    const root = document.documentElement;
+    const next = !root.classList.contains("rq-paused");
+    root.classList.toggle("rq-paused", next);
     try {
       localStorage.setItem(MOTION_KEY, next ? "off" : "on");
     } catch {
@@ -35,10 +55,9 @@ export function PauseMotion() {
   }
 
   return (
-    <button ref={ref} type="button" className="pause" onClick={toggle}>
-      <span className="when-playing">{copy.mast.pause}</span>
-      <span className="when-paused">{copy.mast.play}</span>
-      <span className="when-reduced">{copy.mast.reduced}</span>
+    <button ref={control} type="button" className="ld-pause" onClick={toggle}>
+      <span className="ld-pause-off">{label}</span>
+      <span className="ld-pause-on">{playLabel}</span>
     </button>
   );
 }

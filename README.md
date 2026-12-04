@@ -6,6 +6,8 @@ Official repository for **Higher Ceiling Foundation** ([higherceiling.org](https
 
 `higherceiling.org` is a static Vite + React app for Cloudflare Pages.
 
+Brain engine and tokens vendored from tairrque12/RIQMIND @ 42f534d.
+
 - `npm run dev` — local preview, including `POST /api/interest`
 - `npm run build` — typecheck, copy checks, static output in `dist/`
 - Pages output directory: `dist`. The founding-list endpoint is `functions/api/interest.ts`.
