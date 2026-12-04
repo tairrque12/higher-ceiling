@@ -2,9 +2,9 @@
 export const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 export function ease(v:number){const t=clamp(v);return t*t*(3-2*t);}
 export const DISCOVERY_BEATS=[
-  {title:"See the work.",description:"A company visit lets you see the work.",signal:"A new possibility"},
-  {title:"Understand the work.",description:"A job shadow lets you ask what it's actually like.",signal:"A new connection"},
-  {title:"Discover your strengths.",description:"A hands-on workshop lets you find out what you can do.",signal:"A strength begins to emerge"},
+  {title:"See the work.",description:"Walk through a workplace and see what a team actually does all day."},
+  {title:"Shadow the work.",description:"Spend time with someone doing the work. Ask how they got started and what their day is really like."},
+  {title:"Try the work.",description:"Try a piece of the work yourself and notice what you want to get better at."},
 ] as const;
 export type DiscoveryState={levels:[number,number,number,number];focus:number;growth:number;links:number};
 export function discoveryState(beats:readonly number[],strength:number,selected=-1,hover=-1):DiscoveryState{

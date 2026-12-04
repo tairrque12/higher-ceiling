@@ -21,7 +21,7 @@ export const copy = {
   },
   exposure: {
     eyebrow: "Firsthand exposure",
-    title: "You don't need to know what you're good at before you start.",
+    title: "You don’t need to know what you’re good at before you start.",
     lede: "Notice what holds your attention and where you improve. When something clicks, get more chances to go deeper.",
     items: [
       { id: "visit", name: "Company visit", line: "A company visit lets you see the work." },
