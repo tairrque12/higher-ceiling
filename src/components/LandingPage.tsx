@@ -7,11 +7,10 @@ import { FooterColophon } from "./FooterColophon";
 import { FounderLetter } from "./FounderLetter";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
-import { JoinSection } from "./SignupForm";
 
 function Cta({ id }: { id?: string }) {
   return (
-    <a id={id} className="ld-cta" href="#join" aria-label={copy.cta}>
+    <a id={id} className="ld-cta" href="/join" aria-label={copy.cta}>
       <span className="ld-cta-full">{copy.cta}</span>
       <span className="ld-cta-short">Join the Fellowship</span>
     </a>
@@ -81,7 +80,7 @@ export function LandingPage() {
 
   return (
     <div className="ld">
-      <a className="ld-skip" href="#join">
+      <a className="ld-skip" href="#main">
         {copy.skip}
       </a>
       <header className="ld-head">
@@ -109,7 +108,7 @@ export function LandingPage() {
               ))}
             </div>
             <div className="ld-actions">
-              <a className="hero-invitation" href="#join"><span>{copy.cta}</span></a>
+              <a className="hero-invitation" href="/join"><span>{copy.cta}</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
               <a className="hero-continuation" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
             </div>
@@ -118,8 +117,13 @@ export function LandingPage() {
 
         <DiscoverySequence />
 
-        <section className="ld-sec join" id="join" aria-labelledby="join-title">
-          <JoinSection />
+        <section id="join" className="ld-sec invitation-section" aria-labelledby="invitation-title">
+            <div className="ld-sec-copy">
+              <p className="ld-eyebrow">The Invitation</p>
+              <h2 className="ld-h2" id="invitation-title">Possibility begins with a first step.</h2>
+              <a className="hero-invitation" href="/join"><span>Join The Higher Ceiling Fellowship</span></a>
+              <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
+            </div>
         </section>
         <FounderLetter />
       </main>

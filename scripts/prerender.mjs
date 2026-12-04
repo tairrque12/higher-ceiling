@@ -16,7 +16,11 @@ try {
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
   if (!html.includes("Think Bigger, Dream Bigger.")) throw new Error("prerender missed the motto");
-  console.log(`prerendered ${html.length} characters`);
+  const join = loaded.render("/join");
+  const joinDir = path.resolve("dist/join");
+  fs.mkdirSync(joinDir, { recursive: true });
+  fs.writeFileSync(path.join(joinDir, "index.html"), template.replace("<!--app-->", join));
+  console.log(`prerendered ${html.length} characters and /join`);
 } finally {
   await vite.close();
 }
