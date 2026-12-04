@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { chapterProgress } from "../ascent/motion";
 
 export function Ascent({hero=false}:{hero?:boolean}){
   const host=useRef<HTMLDivElement>(null);
@@ -8,15 +9,22 @@ export function Ascent({hero=false}:{hero?:boolean}){
     if(!el||!c)return;
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     let disposed=false, frame=0, handle:Awaited<ReturnType<typeof import("../ascent/scene").mountAscent>>|undefined;
-    let visible=false, loading=false;
+    let visible=false, loading=false, lastProgress=0;
     const paused=()=>reduce.matches||document.documentElement.classList.contains("rq-paused");
     const paint=()=>{
       frame=0;
       if(!handle||!visible)return;
       const section=el.closest(".ascent-journey");
-      const bounds=section?.getBoundingClientRect();
-      const p=hero?0:bounds?Math.max(0,Math.min(1,(window.innerHeight*.55-bounds.top)/Math.max(1,bounds.height-window.innerHeight*.45))):0;
-      handle.draw(paused()?(hero?0:.5):p);
+      const chapters=Array.from(section?.querySelectorAll<HTMLElement>(".ascent-chapter")??[]);
+      const centers=chapters.map(chapter=>{const b=chapter.getBoundingClientRect();return b.top+b.height/2;});
+      const focus=window.innerHeight*.55;
+      const p=hero?0:chapterProgress(centers,focus);
+      if(!paused())lastProgress=p;
+      if(section){
+        const active=centers.reduce((best,center,i)=>Math.abs(center-focus)<Math.abs(centers[best]-focus)?i:best,0);
+        chapters.forEach((chapter,i)=>chapter.toggleAttribute("data-active",i===active));
+      }
+      handle.draw(lastProgress);
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
     const start=async()=>{
@@ -24,7 +32,7 @@ export function Ascent({hero=false}:{hero?:boolean}){
       loading=true;
       try{
         const {mountAscent}=await import("../ascent/scene");
-        if(disposed)return;
+        if(disposed||paused())return;
         handle=mountAscent(c);
         el.dataset.live="true"; schedule();
       }catch{delete el.dataset.live;}
