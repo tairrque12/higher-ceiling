@@ -5,6 +5,15 @@ import { Ascent } from "./Ascent";
 import { PauseMotion } from "./PauseMotion";
 import { SignupForm } from "./SignupForm";
 
+function PathArt({index}:{index:number}){
+  return <svg className="ascent-path-art" viewBox="0 0 240 180" aria-hidden="true">
+    <g fill="none" stroke="currentColor" strokeWidth="1.3" opacity=".35"><path d="M20 148 L120 92 L220 148 L120 172 Z M20 148 V60 L120 10 L220 60 V148 M120 10 V92"/></g>
+    <g fill="currentColor" opacity=".8">
+      {index===0?<><path d="M60 112 L120 78 L180 112 L120 145 Z"/><path d="M70 67 L120 42 L170 67 L120 93 Z"/><path d="M115 91 H125 V127 H115 Z"/></>:index===1?<><path d="M64 100 L126 65 L182 97 L120 135 Z"/><path d="M66 105 L76 111 V143 H66 Z M166 108 L176 102 V134 H166 Z"/><circle cx="122" cy="83" r="15"/></>:index===2?<><path d="M120 45 L153 82 L185 91 L184 102 L136 94 L126 132 L114 132 L104 94 L56 102 L55 91 L87 82 Z"/><path d="M95 135 H145 V141 H95 Z"/></>:<><path d="M67 96 L120 65 L173 96 L120 128 Z M67 100 L117 131 V150 L67 120 Z M123 131 L173 100 V120 L123 150 Z"/><path d="M120 28 L148 44 L120 60 L92 44 Z"/></>}
+    </g>
+  </svg>;
+}
+
 function Cta({ id }: { id?: string }) {
   return (
     <a id={id} className="ld-cta" href="#join">
@@ -46,6 +55,7 @@ export function LandingPage() {
             </div>
             <div className="ld-actions">
               <Cta />
+              <a className="ascent-secondary" href="#exposure">Explore the fellowship ↓</a>
             </div>
           </div>
         </section>
@@ -107,10 +117,11 @@ export function LandingPage() {
             <ul className="ld-examples ascent-paths">
               {copy.examples.items.map((item,index) => (
                 <li key={item.name}>
-                  <button type="button" aria-expanded={selected===index} onClick={()=>setSelected(selected===index?-1:index)}>
+                  <PathArt index={index}/>
+                  <button type="button" aria-controls={`ascent-path-${index}`} aria-expanded={selected===index} onClick={()=>setSelected(selected===index?-1:index)}>
                     <span className="ld-example-name">{item.name}</span><span aria-hidden="true">{selected===index?"−":"+"}</span>
                   </button>
-                  {selected===index && <p className="ld-example-hint">{item.hint}</p>}
+                  <p id={`ascent-path-${index}`} className="ld-example-hint" hidden={selected!==index}>{item.hint}</p>
                 </li>
               ))}
             </ul>
