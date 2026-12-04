@@ -1,10 +1,3 @@
 name = "higher-ceiling"
 compatibility_date = "2026-12-03"
 pages_build_output_dir = "dist"
-
-# Workers Builds runs `wrangler preview` on branch pushes. That command serves
-# the built site as static assets; Pages keeps using pages_build_output_dir.
-[assets]
-directory = "./dist"
-
-[previews]
