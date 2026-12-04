@@ -83,6 +83,18 @@ describe("validateInterest", () => {
     assert.equal(result.errors.email, "That email address is too long.");
   });
 
+  it("rejects prototype keys instead of treating them as a role", () => {
+    for (const role of ["__proto__", "constructor", "toString"]) {
+      const byRole = validateInterest({ role, email: "ada@example.com" });
+      const byInvolvement = validateInterest({ involvement: role, email: "ada@example.com" });
+      assert.equal(byRole.ok, false);
+      assert.equal(byInvolvement.ok, false);
+      if (byRole.ok || byInvolvement.ok) return;
+      assert.equal(byRole.errors.involvement, "Choose how you want to be involved.");
+      assert.equal(byInvolvement.errors.involvement, "Choose how you want to be involved.");
+    }
+  });
+
   it("treats a filled honeypot as spam and does not keep a signup", () => {
     const result = validateInterest({
       involvement: "supporter",

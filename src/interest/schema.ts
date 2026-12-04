@@ -73,12 +73,18 @@ function plain(value: unknown): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+function legacyInvolvement(key: string): InvolvementId | "" {
+  if (!Object.hasOwn(LEGACY_ROLE, key)) return "";
+  const mapped = LEGACY_ROLE[key];
+  return typeof mapped === "string" && INVOLVEMENT_IDS.has(mapped) ? mapped : "";
+}
+
 function readInvolvement(body: Record<string, unknown>): InvolvementId | "" {
   const direct = typeof body.involvement === "string" ? body.involvement : "";
   if (INVOLVEMENT_IDS.has(direct)) return direct as InvolvementId;
-  if (direct && LEGACY_ROLE[direct]) return LEGACY_ROLE[direct];
-  const legacy = typeof body.role === "string" ? LEGACY_ROLE[body.role] : undefined;
-  return legacy ?? "";
+  const fromDirect = direct ? legacyInvolvement(direct) : "";
+  if (fromDirect) return fromDirect;
+  return typeof body.role === "string" ? legacyInvolvement(body.role) : "";
 }
 
 function readInterests(value: unknown): { ids: InterestId[]; error?: string } {
