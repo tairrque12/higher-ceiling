@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Higher Ceiling — Think bigger. Dream bigger.</title>
+    <script>
+      (function () {
+        try {
+          var d = document.documentElement;
+          var q = new URLSearchParams(location.search);
+          var t = q.get("theme");
+          var stored = null;
+          try { stored = localStorage.getItem("hc-theme"); } catch (e) {}
+          var dark = t === "dark" ? true : t === "light" ? false : stored === "dark" ? true : stored === "light" ? false : matchMedia("(prefers-color-scheme: dark)").matches;
+          d.classList.toggle("dark", dark);
+          var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "reduce";
+          var conn = navigator.connection;
+          var save = !!(conn && conn.saveData);
+          var memory = navigator.deviceMemory || 8;
+          var tier = (q.get("tier") || "").toUpperCase();
+          var paused = reduced;
+          try { paused = paused || localStorage.getItem("hc-motion") === "off"; } catch (e) {}
+          d.classList.toggle("hc-paused", paused);
+          d.dataset.tier = /^[ABC]$/.test(tier) ? tier : reduced || save || memory < 4 ? "C" : "pending";
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="description" content="The Higher Ceiling Fellowship, founding cohort in Austin. Rising seniors see College, Skilled Trades, Military, and Direct-to-Work up close, then decide with a mentor who has taken that path." />
+    <link rel="canonical" href="https://higherceiling.org/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1B1917" media="(prefers-color-scheme: dark)" />
+    <meta property="og:site_name" content="Higher Ceiling" />
+    <meta property="og:title" content="Higher Ceiling — Think bigger. Dream bigger." />
+    <meta property="og:description" content="See your options after high school up close. Founding Cohort · Austin, Texas." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://higherceiling.org/" />
+    <meta property="og:image" content="https://higherceiling.org/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Higher Ceiling. Think bigger. Dream bigger. Founding Cohort, Austin, Texas." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Higher Ceiling — Think bigger. Dream bigger." />
+    <meta name="twitter:description" content="See your options after high school up close. Founding Cohort · Austin, Texas." />
+    <meta name="twitter:image" content="https://higherceiling.org/og-image.png" />
+    <meta name="twitter:image:alt" content="Higher Ceiling. Think bigger. Dream bigger. Founding Cohort, Austin, Texas." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Higher Ceiling",
+        "url": "https://higherceiling.org/",
+        "email": "hello@higherceiling.org",
+        "description": "Founding cohort in Austin for rising seniors considering College, Skilled Trades, Military, and Direct-to-Work.",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Austin",
+          "addressRegion": "TX",
+          "addressCountry": "US"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
