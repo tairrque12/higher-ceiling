@@ -15,11 +15,8 @@ const SIGN_OFF = "Tairrque";
 const SUBJECT_WITHOUT_NAME = "You’re on the founding list";
 const HELP = `If you need us sooner, or this isn't you, write ${CONTACT_EMAIL}.`;
 
-/**
- * Hidden inbox-preview line. NOT approved yet, so it stays empty and the block
- * is left out of the HTML. To turn it on, change this to the approved line.
- */
-export const PREHEADER = "";
+/** Inbox-preview line for HTML and plain-text confirmation emails. */
+export const PREHEADER = "We saved your details. Here's what happens next.";
 
 export class ConfirmationSendError extends Error {
   override name = "ConfirmationSendError";
@@ -45,8 +42,9 @@ function paragraphs(record: InterestRecord): string[] {
   return [`You're on the founding list. ${role.role_line}`, role.next_step, HELP];
 }
 
-function asText(name: string, parts: string[]): string {
+function asText(name: string, parts: string[], preheader: string): string {
   const lines = [
+    ...(preheader ? [preheader, ""] : []),
     ...(name ? [name + ",", ""] : []),
     parts[0]!,
     "",
@@ -94,7 +92,7 @@ export function renderConfirmation(record: InterestRecord, preheader: string = P
   const name = givenName(record);
   const parts = paragraphs(record);
   const subject = name ? SUBJECT_TEMPLATE.replace("{{first_name}}", name) : SUBJECT_WITHOUT_NAME;
-  return { subject, html: asHtml(subject, name, parts, preheader), text: asText(name, parts) };
+  return { subject, html: asHtml(subject, name, parts, preheader), text: asText(name, parts, preheader) };
 }
 
 /**

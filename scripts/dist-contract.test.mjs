@@ -206,3 +206,49 @@ test("(5) on phones the second poster figure reuses the phone poster, so only on
   assert.ok(phoneBlock, "a media block must point .mind-art at poster-light-m / poster-dark-m");
   assert.match(phoneBlock[0], /^@media[^{]*767\.98px/, "and it must be the stacked-layout breakpoint");
 });
+
+test("join has its own share metadata and the homepage keeps its source metadata", () => {
+  const head = (html) => {
+    const match = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+    assert.ok(match, "missing document head");
+    return match[1];
+  };
+  const source = head(fs.readFileSync(path.resolve("index.html"), "utf8"));
+  const home = head(read("index.html"));
+  const join = head(read("join/index.html"));
+  const metadata = (html) => {
+    const title = html.match(/<title>([^<]*)<\/title>/i);
+    assert.ok(title, "missing title");
+    const result = { title: title[1] };
+    for (const tag of tags(html, "meta")) {
+      const key = attr(tag, "property") || attr(tag, "name");
+      if (["description", "og:title", "og:description", "og:url", "og:image", "twitter:title", "twitter:description"].includes(key)) {
+        assert.equal(result[key], undefined, `duplicate ${key}`);
+        result[key] = attr(tag, "content");
+      }
+    }
+    const canonical = tags(html, "link").filter((tag) => attr(tag, "rel") === "canonical");
+    assert.equal(canonical.length, 1, "exactly one canonical");
+    result.canonical = attr(canonical[0], "href");
+    return result;
+  };
+  assert.deepEqual(metadata(home), metadata(source), "homepage metadata must match index.html");
+  const title = "Join The Higher Ceiling Fellowship";
+  const description = "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.";
+  assert.deepEqual(metadata(join), {
+    title,
+    description,
+    canonical: "https://higherceiling.org/join",
+    "og:title": title,
+    "og:description": description,
+    "og:url": "https://higherceiling.org/join",
+    "og:image": "https://higherceiling.org/og-image.png",
+    "twitter:title": title,
+    "twitter:description": description,
+  });
+  const withoutRouteMetadata = (html) => html
+    .replace(/<title>[^<]*<\/title>/i, "")
+    .replace(/<meta (?:name|property)="(?:description|og:title|og:description|og:url|twitter:title|twitter:description)" content="[^"]*"\s*\/>/gi, "")
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, "");
+  assert.equal(withoutRouteMetadata(join), withoutRouteMetadata(home), "other head content stays unchanged");
+});
