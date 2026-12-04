@@ -47,7 +47,7 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
   const why = sectionStart("why", height, 4.5);
   const join = sectionStart("join", height, 4.4);
   const footer = sectionStart("colophon", height, 5.6);
-  const total = Math.max(0.1, ScrollTrigger.maxScroll(window) / height);
+  const total = Math.max(footer + 1.15, ScrollTrigger.maxScroll(window) / height);
   return gsap
     .timeline({
       defaults: { ease: "power2.inOut" },
@@ -63,7 +63,7 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
     .to(story, { ...p.strength, duration: 0.75 }, Math.max(exposure + 0.5, strength - 0.4))
     .to(story, { ...p.idle, duration: 0.6 }, Math.max(strength + 0.3, why - 0.35))
     .to(story, { ...p.join, duration: 0.55 }, Math.max(why + 0.8, join - 0.35))
-    .to(story, { ...p.mark, duration: Math.min(0.9, Math.max(.1,total-footer+.45)) }, Math.max(join + 0.35, Math.min(total-.1,footer - 0.45)))
+    .to(story, { ...p.mark, duration: 0.9 }, Math.max(join + 0.35, footer - 0.45))
     .set({}, {}, total);
 }
 

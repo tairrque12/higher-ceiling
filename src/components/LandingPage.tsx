@@ -30,10 +30,12 @@ export function LandingPage() {
       const active=(exposure?.top??h)<h*.7&&(why?.top??0)>h*.35;
       const current=selectedPathway();
       const beats=[...document.querySelectorAll<HTMLElement>(".ld-discovery-beat")];
-      const progress=beats.map(el=>clamp((h*.88-el.getBoundingClientRect().top)/(h*.44)));
+      const progress=beats.map(el=>{const rect=(el.querySelector(".ld-discovery-copy")??el).getBoundingClientRect();return clamp((h*.9-rect.top)/(h*.5));});
       const strength=document.getElementById("strength")?.getBoundingClientRect();
-      const growth=strength?clamp((h*.85-strength.top)/(h*.58)):0;
-      const state=discoveryState(active?progress:[0,0,0],active?growth:0,active||inHero?current:-1,active||inHero?igniteHover():-1);
+      const strengthCopy=document.querySelector("#strength>.ld-sec-copy")?.getBoundingClientRect();
+      const growth=strength&&strengthCopy?clamp((h*.9-strengthCopy.top)/(h*.48)):0;
+      const paused=document.documentElement.classList.contains("rq-paused");
+      const state=discoveryState(active?(paused?progress.map(v=>v>.5?1:0):progress):[0,0,0],active?(paused?(growth>.5?1:0):growth):0,active||inHero?current:-1,active||inHero?igniteHover():-1);
       setDiscoveryVisual(state);
       setIgniteLevels(state.levels);
       beats.forEach((el,i)=>el.toggleAttribute("data-entered",active&&progress[i]>.6));
@@ -42,10 +44,13 @@ export function LandingPage() {
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    const motionObserver=new MutationObserver(schedule);
+    motionObserver.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-tier"]});
     const offSelect = subscribePathway(schedule);
     const offHover = subscribeIgniteHover(schedule);
     return () => {
       cancelAnimationFrame(frame);
+      motionObserver.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       offSelect();
@@ -56,7 +61,7 @@ export function LandingPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if ((event.target as HTMLElement | null)?.closest("input, textarea, select, button")) return;
+      if ((event.target as HTMLElement | null)?.closest("input, textarea, select")) return;
       setSelectedPathway(-1);
       setIgniteHover(-1);
     };

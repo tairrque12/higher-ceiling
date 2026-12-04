@@ -8,9 +8,10 @@ export function mountSpikes(svg:SVGSVGElement,handle:StageHandle):()=>void{
   const points=Array.from({length:3},()=>document.createElementNS(ns,"circle"));
   const ring=document.createElementNS(ns,"circle");
   const trail=document.createElementNS(ns,"path");
+  const label=document.createElementNS(ns,"text");label.setAttribute("class","ld-strength-label");label.textContent="Emerging strength";
   ring.setAttribute("class","ld-strength-ring");trail.setAttribute("class","ld-strength-trail");
-  svg.append(...links,...points,ring,trail);
-  return handle.onFrame((ctx:FrameContext)=>{
+  svg.append(...links,...points,ring,trail,label);
+  const off=handle.onFrame((ctx:FrameContext)=>{
     const state=discoveryVisual();
     svg.setAttribute("viewBox",`0 0 ${ctx.width} ${ctx.height}`);
     const projected=handle.anchors.slice(0,3).map(a=>{
@@ -31,6 +32,8 @@ export function mountSpikes(svg:SVGSVGElement,handle:StageHandle):()=>void{
     const p=projected[state.focus];
     const g=p?.visible?state.growth:0;
     ring.style.opacity=String(g*.85);trail.style.opacity=String(g*.7);
-    if(p){ring.setAttribute("cx",String(p.x));ring.setAttribute("cy",String(p.y));ring.setAttribute("r",String(9+g*14));trail.setAttribute("d",`M${p.x} ${p.y-12} Q${p.x+10} ${p.y-32-g*18} ${p.x+6} ${p.y-35-g*42}`);}
+    label.style.opacity=String(Math.max(0,(g-.5)*1.8));
+    if(p){ring.setAttribute("cx",String(p.x));ring.setAttribute("cy",String(p.y));ring.setAttribute("r",String(9+g*14));const endY=Math.max(115,p.y-35-g*42),endX=Math.max(90,Math.min(ctx.width-90,p.x+6));trail.setAttribute("d",`M${p.x} ${p.y-12} Q${p.x+10} ${p.y-32-g*18} ${endX} ${endY}`);label.setAttribute("x",String(endX));label.setAttribute("y",String(endY-9));label.setAttribute("text-anchor","middle");}
   });
+  return ()=>{off();svg.replaceChildren();};
 }

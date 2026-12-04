@@ -9,7 +9,7 @@ export function PauseMotion({ label, playLabel }: { label: string; playLabel: st
     const button = control.current;
     const landing = button?.closest(".ld");
     if (!button || !landing) return;
-    const protectedText = [...landing.querySelectorAll(".ld-copy, .ld-sec-copy, .ld-form, .ld-foot-copy")];
+    const protectedText = [...landing.querySelectorAll(".ld-copy, .ld-sec-copy, .ld-discovery-copy, .ld-form, .ld-foot-copy")];
     let frame = 0;
     const update = () => {
       frame = 0;
