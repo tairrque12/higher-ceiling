@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { copy } from "@/copy";
-import { exposureIgnite, igniteHover, setIgniteHover, setIgniteLevels, subscribeIgniteHover } from "@/brain/ignite";
+import { igniteHover, setIgniteHover, setIgniteLevels, subscribeIgniteHover } from "@/brain/ignite";
 import { selectedPathway, setSelectedPathway, subscribePathway } from "@/brain/selection";
+import { DISCOVERY_BEATS, clamp, discoveryState, setDiscoveryVisual } from "@/brain/discovery";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
 import { SignupForm } from "./SignupForm";
@@ -18,33 +19,40 @@ export function LandingPage() {
   const selected = useSyncExternalStore(subscribePathway, selectedPathway, () => -1);
 
   useEffect(() => {
+    let frame=0;
     const update = () => {
-      const mid = window.innerHeight * 0.42;
-      const hero = document.getElementById("hero")?.getBoundingClientRect();
-      const exposure = document.getElementById("exposure")?.getBoundingClientRect();
-      const why = document.getElementById("why")?.getBoundingClientRect();
-      const inHero = (hero?.bottom ?? 0) > mid;
-      const inExposure = (exposure?.top ?? 1) < mid && (why?.top ?? 0) > mid;
-      const current = selectedPathway();
-      const buttons = [...document.querySelectorAll<HTMLElement>(".ld-exposure")];
-      const entered = buttons.map((button) => button.getBoundingClientRect().top < window.innerHeight * 0.78);
-      setIgniteLevels(
-        exposureIgnite({
-          active: inExposure || (inHero && current >= 0),
-          selected: current,
-          hover: igniteHover(),
-          entered,
-        }),
-      );
+      frame=0;
+      const h=window.innerHeight;
+      const hero=document.getElementById("hero")?.getBoundingClientRect();
+      const exposure=document.getElementById("exposure")?.getBoundingClientRect();
+      const why=document.getElementById("why")?.getBoundingClientRect();
+      const inHero=(hero?.bottom??0)>h*.42;
+      const active=(exposure?.top??h)<h*.7&&(why?.top??0)>h*.35;
+      const current=selectedPathway();
+      const beats=[...document.querySelectorAll<HTMLElement>(".ld-discovery-beat")];
+      const progress=beats.map(el=>{const rect=(el.querySelector(".ld-discovery-copy")??el).getBoundingClientRect();return clamp((h*.9-rect.top)/(h*.5));});
+      const strength=document.getElementById("strength")?.getBoundingClientRect();
+      const strengthCopy=document.querySelector("#strength>.ld-sec-copy")?.getBoundingClientRect();
+      const growth=strength&&strengthCopy?clamp((h*.9-strengthCopy.top)/(h*.48)):0;
+      const paused=document.documentElement.classList.contains("rq-paused");
+      const state=discoveryState(active?(paused?progress.map(v=>v>.5?1:0):progress):[0,0,0],active?(paused?(growth>.5?1:0):growth):0,active||inHero?current:-1,active||inHero?igniteHover():-1);
+      setDiscoveryVisual(state);
+      setIgniteLevels(state.levels);
+      beats.forEach((el,i)=>el.toggleAttribute("data-entered",active&&progress[i]>.6));
     };
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    const offSelect = subscribePathway(update);
-    const offHover = subscribeIgniteHover(update);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const motionObserver=new MutationObserver(schedule);
+    motionObserver.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-tier"]});
+    const offSelect = subscribePathway(schedule);
+    const offHover = subscribeIgniteHover(schedule);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
+      motionObserver.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
       offSelect();
       offHover();
     };
@@ -53,7 +61,7 @@ export function LandingPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if ((event.target as HTMLElement | null)?.closest("input, textarea, select, button")) return;
+      if ((event.target as HTMLElement | null)?.closest("input, textarea, select")) return;
       setSelectedPathway(-1);
       setIgniteHover(-1);
     };
@@ -91,6 +99,7 @@ export function LandingPage() {
             </div>
             <div className="ld-actions">
               <Cta />
+              <a className="ld-discovery-link" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
             </div>
           </div>
         </section>
@@ -102,25 +111,41 @@ export function LandingPage() {
               {copy.exposure.title}
             </h2>
             <p className="ld-sec-lede">{copy.exposure.lede}</p>
-            <div className="ld-exposure-list" role="group" aria-label={copy.exposure.eyebrow}>
-              {copy.exposure.items.map((item, index) => (
-                <button
-                  key={item.id}
-                  id={`exposure-${item.id}`}
-                  type="button"
-                  className="ld-exposure"
-                  aria-pressed={selected === index}
-                  onClick={() => setSelectedPathway(selected === index ? -1 : index)}
-                  onMouseEnter={() => setIgniteHover(index)}
-                  onMouseLeave={() => setIgniteHover(-1)}
-                  onFocus={() => setIgniteHover(index)}
-                  onBlur={() => setIgniteHover(-1)}
-                >
-                  <span className="ld-exposure-name">{item.name}</span>
-                  <span className="ld-exposure-line">{item.line}</span>
-                </button>
-              ))}
-            </div>
+          </div>
+          <div className="ld-discovery-sequence">
+            {DISCOVERY_BEATS.map((beat,index)=>(
+              <article className="ld-discovery-beat" key={copy.exposure.items[index].id}>
+                <div className="ld-discovery-copy">
+                  <button
+                    id={`exposure-${copy.exposure.items[index].id}`}
+                    type="button"
+                    className="ld-exposure ld-discovery-control"
+                    aria-pressed={selected===index}
+                    onClick={()=>setSelectedPathway(selected===index?-1:index)}
+                    onMouseEnter={()=>setIgniteHover(index)}
+                    onMouseLeave={()=>setIgniteHover(-1)}
+                    onFocus={()=>setIgniteHover(index)}
+                    onBlur={()=>setIgniteHover(-1)}
+                  >
+                    <span className="ld-discovery-meta"><span>{index+1} / {copy.exposure.items[index].name}</span><span aria-hidden="true">↗</span></span>
+                    <span className="ld-discovery-title">{beat.title}</span>
+                    <span className="ld-discovery-description">{beat.description}</span>
+                  </button>
+                  <div className="ld-discovery-signal"><span aria-hidden="true"/>{beat.signal}</div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="ld-sec ld-strength" id="strength" aria-labelledby="strength-title">
+          <div className="ld-sec-copy">
+            <p className="ld-eyebrow">When something clicks</p>
+            <h2 className="ld-h2" id="strength-title">Find out what you're good at.</h2>
+            <p className="ld-sec-lede">A strength starts to stand out when you get a chance to try something real. Notice what holds your attention, where you improve, and what you want to explore further.</p>
+            <div className="ld-strength-rule" aria-hidden="true"><span/><span/><span/><span/></div>
+            <p className="ld-strength-conclusion">That's a reason to go deeper, not a decision you have to make today.</p>
+            <p className="ld-note">The brain animation is a visual metaphor for discovery, not an assessment of a student's abilities.</p>
           </div>
         </section>
 

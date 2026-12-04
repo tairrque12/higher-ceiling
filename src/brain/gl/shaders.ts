@@ -85,10 +85,11 @@ export const pointVert = /* glsl */ `
 uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt;
 uniform vec3 uPointer, uMP;
 uniform vec4 uIgnite;
+uniform float uDiscovery, uStrengthRegion;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
 attribute float aRegion, aRand, aAO;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
@@ -98,7 +99,10 @@ void main() {
   else if (aRegion < 1.5) ign = uIgnite.y;
   else if (aRegion < 2.5) ign = uIgnite.z;
   else if (aRegion < 3.5) ign = uIgnite.w;
-  vec3 b = aBrain + aNormal * (f * 0.12 + ign * 0.03 + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
+  float focus = 1.0 - step(0.5, abs(aRegion - uStrengthRegion));
+  float emergence = uDiscovery * focus * smoothstep(0.28, 0.82, aRand);
+  vec3 b = aBrain * (1.0 + 0.035 * uDiscovery) + aNormal * (f * 0.12 + ign * 0.035 + emergence * (0.04 + aRand * 0.26) + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
+  b.y += emergence * 0.14;
   vec4 wb = modelMatrix * vec4(b, 1.0);
   vec3 nW = normalize(mat3(modelMatrix) * aNormal);
   bool isBook = aRegion < 0.5;
@@ -130,15 +134,16 @@ void main() {
   a *= 1.0 - uScatter * 0.85;
   vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
   vIgnite = ign * (1.0 - tm);
+  vStrength = emergence * (1.0 - tm);
   vShape = 0.0;
   a *= 1.0 - uMarginsGlow * (isBook ? 0.20 : 0.62);
-  vAlpha = a * mix(shade, 1.0, clamp(vHot, 0.0, 1.0) * 0.6);
+  vAlpha = a * mix(shade, 1.0, clamp(max(vHot, vStrength), 0.0, 1.0) * 0.6);
   vAlpha = mix(vAlpha, (0.3 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.85 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
   float env = smoothstep(0.0, 0.12, rise) * (1.0 - smoothstep(0.82, 1.0, rise));
   vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
   vMark = tm;
   vRegion = aRegion;
-  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
+  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
   gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -146,7 +151,7 @@ void main() {
 export const pointFrag = /* glsl */ `
 uniform vec3 uInk, uMuted, uLit, uBg, uWarm;
 uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
@@ -158,11 +163,12 @@ void main() {
   }
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
-  vec3 c = mix(uInk, uWarm, ascent);
+  vec3 c = mix(uInk, uLit, ascent * 0.62);
+  c = mix(c, uWarm, vStrength * 0.9);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uInk, vMark * 0.85);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
-  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35);
+  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45);
   if (a < 0.01) discard;
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
