@@ -1075,7 +1075,12 @@ html:not(.rq-paused) .rv.is-in {
 }
 html.rq-paused .rv { opacity: 1; transform: none; }
 @media (scripting: none) {
-  .rv { opacity: 1; transform: none; }
+  /* Same specificity as the hide rule above, later in the file, so the
+     prerender stays readable when no script can add .is-in or .rq-paused. */
+  html:not(.rq-paused) .rv {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 #join {
