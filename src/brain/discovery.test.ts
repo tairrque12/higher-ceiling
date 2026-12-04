@@ -18,3 +18,13 @@ describe("discovery choreography",()=>{
     assert.equal(ease(-1),0);assert.equal(ease(2),1);
   });
 });
+
+it("restores earlier chapters after the emerging strength settles",()=>{
+  const visit=discoveryState([1,0,0],0);
+  const shadow=discoveryState([1,1,0],0);
+  const workshop=discoveryState([1,1,1],0);
+  const strength=discoveryState([1,1,1],1);
+  assert.ok(shadow.links>visit.links && workshop.links>shadow.links);
+  assert.ok(strength.growth>workshop.growth);
+  assert.deepEqual(discoveryState([1,0,0],0),visit);
+});
