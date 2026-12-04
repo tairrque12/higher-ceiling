@@ -15,9 +15,7 @@ try {
   const template = fs.readFileSync(file, "utf8");
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
-  if (!html.includes("your life figured out")) throw new Error("prerender missed the hook");
-  if (!html.includes("out there.")) throw new Error("prerender missed the headline");
-  if (!html.includes("Join the Founding List")) throw new Error("prerender missed the signup");
+  if (!html.includes("Think bigger. Dream bigger.")) throw new Error("prerender missed the tagline");
   console.log(`prerendered ${html.length} characters`);
 } finally {
   await vite.close();

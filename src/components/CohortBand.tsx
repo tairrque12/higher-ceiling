@@ -49,17 +49,9 @@ export function CohortBand() {
   }
 
   return (
-    <section className="chapter close" id="founding-list" aria-labelledby="band-title">
-      <div className="close-inner">
-        <h2 id="band-title">
-          {copy.story.closeTitle.map((line) => (
-            <span className="line" key={line}>
-              {line}
-            </span>
-          ))}
-        </h2>
-        <p className="honest">{copy.story.closeNote}</p>
-        <p className="place">{copy.story.closeMeta}</p>
+    <section className="band" id="founding-list" aria-labelledby="band-title">
+      <div className="wrap band-grid">
+        <h2 id="band-title">{copy.band.title}</h2>
         {status === "done" ? (
           <div className="confirm" role="status">
             <p>{message}</p>
@@ -103,7 +95,7 @@ export function CohortBand() {
                   <small id="name-error">{errors.name}</small>
                 ) : null}
               </label>
-              <label className="field field-email">
+              <label className="field">
                 <span>{copy.band.email}</span>
                 <input
                   name="email"
