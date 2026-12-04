@@ -2,156 +2,169 @@ import { useEffect, useRef } from "react";
 import { clockArmed, clockY, onClock, onClockArm } from "@/brain/story/clock";
 import { getGeo } from "@/brain/story/geometry";
 
-/** Grains are drawn once. Scroll only changes a transform and an opacity. */
+type Grain = { stream: number; along: number; offset: number; weight: number; phase: number };
+
+function makeGrains(): Grain[] {
+  let seed = 19027;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    return (seed >>> 0) / 4294967296;
+  };
+  return Array.from({ length: 4200 }, (_, i) => ({
+    stream: i % 4, along: random(), offset: random() * 2 - 1, weight: random(), phase: random(),
+  }));
+}
+
+const grains = makeGrains();
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const ease = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
+const STEPS = 8;
+
+/** Cached drawings share the site's scroll clock and retain the native scroll position. */
 export function ThresholdField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     const section = canvas?.closest<HTMLElement>(".invitation-section");
+    const button = section?.querySelector<HTMLElement>(".hero-invitation");
     const context = canvas?.getContext("2d");
-    if (!canvas || !section || !context) return;
+    if (!canvas || !section || !button || !context) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let frames: HTMLCanvasElement[] = [];
+    let focusedFrame: HTMLCanvasElement | null = null;
     let sizeKey = "";
-    let colorKey = "";
-    let listening = false;
-    let inView = false;
+    let inView = false, listening = false, hovered = false, focused = false;
     let stopListen = () => {};
+    let frame = 0, intensity = 0, lastTime = 0;
+    const still = () => reduced.matches || document.documentElement.classList.contains("rq-paused") || document.documentElement.dataset.tier === "C";
 
-    const still = () =>
-      reduced.matches ||
-      document.documentElement.classList.contains("rq-paused") ||
-      document.documentElement.dataset.tier === "C";
-
-    const paint = (forceColor = false) => {
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (!width || !height) return;
-      const ratio = Math.min(devicePixelRatio || 1, 1.5);
-      const nextSize = `${width}|${height}|${ratio}`;
-      if (nextSize === sizeKey && !forceColor && colorKey) return;
-      const styles = getComputedStyle(canvas);
-      const ink = styles.getPropertyValue("--ld-ink").trim();
-      const warm = styles.getPropertyValue("--ld-warm").trim();
-      const nextColor = `${ink}|${warm}`;
-      if (nextSize === sizeKey && nextColor === colorKey) return;
-      sizeKey = nextSize;
-      colorKey = nextColor;
-      const targetWidth = Math.round(width * ratio);
-      const targetHeight = Math.round(height * ratio);
-      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-      }
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      context.clearRect(0, 0, width, height);
+    function renderPlate(progress: number, active: boolean, width: number, height: number, ratio: number, ink: string, warm: string) {
+      const plate = document.createElement("canvas");
+      plate.width = Math.round(width * ratio); plate.height = Math.round(height * ratio);
+      const ctx = plate.getContext("2d");
+      if (!ctx) return plate;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const narrow = width < 768;
-      const centerY = height * 0.48;
-      const rx = width * (narrow ? 0.48 : 0.43);
-      const ry = Math.min(height * 0.41, width * (narrow ? 0.69 : 0.3));
-      for (let i = 0; i < 2100; i++) {
-        const angle = i * 2.3999632297;
-        const random = Math.abs((Math.sin(i * 91.17) * 43758.5453) % 1);
-        const band = 0.73 + 0.3 * random;
-        const x = width * 0.5 + Math.cos(angle) * rx * band;
-        const y = centerY + Math.sin(angle) * ry * band;
-        const nx = Math.abs((x - width * 0.5) / width);
-        const ny = Math.abs((y - centerY) / height);
-        if (nx < (narrow ? 0.3 : 0.28) && ny < 0.29) continue;
-        const focal = Math.max(0, 1 - Math.abs(Math.sin(angle) + 0.72) * 2);
-        context.globalAlpha = 0.12 + random * 0.38 + focal * 0.16;
-        context.fillStyle = focal > 0.45 && i % 4 === 0 ? warm : ink;
-        const size = i % 31 === 0 ? 1.8 : 0.55 + random * 0.8;
-        context.beginPath();
-        context.arc(x, y, size, 0, Math.PI * 2);
-        context.fill();
+      const sectionRect = section!.getBoundingClientRect(), buttonRect = button!.getBoundingClientRect();
+      const bx = buttonRect.left - sectionRect.left + buttonRect.width / 2;
+      const by = buttonRect.top - sectionRect.top + buttonRect.height / 2;
+      const edges = [
+        { x: -.04, y: .10, bend: -.18, spread: .17 },
+        { x: .05, y: .94, bend: .13, spread: .14 },
+        { x: 1.03, y: .02, bend: .17, spread: .12 },
+        { x: .94, y: 1.03, bend: -.12, spread: .17 },
+      ];
+      for (const grain of grains) {
+        const end = edges[grain.stream]!;
+        const t = grain.along, release = ease((progress - grain.phase * .18) / .82);
+        const u = .18 + .82 * release, v = t * u, one = 1 - v;
+        const controlX = grain.stream < 2 ? -.05 : 1.10;
+        const controlY = end.y + end.bend * (1 - t);
+        const spread = grain.offset * end.spread * (.18 + v * .82);
+        let x = (one * one * (narrow ? .58 : .70) + 2 * one * v * controlX + v * v * end.x) * width;
+        let y = (one * one * .10 + 2 * one * v * controlY + v * v * end.y + spread) * height;
+        const centerX = (x / width - .5) / (narrow ? .43 : .34);
+        const centerY = (y / height - .49) / .37;
+        const clearance = ease((Math.hypot(centerX, centerY) - .7) / .65);
+        const near = Math.exp(-((x - bx) ** 2 / (width * width * .02) + (y - by) ** 2 / (height * height * .025)));
+        if (active) { x += (bx - x) * near * .09; y += (by - y) * near * .09; }
+        ctx.globalAlpha = (.22 + grain.weight * .62) * (.55 + release * .45) * clearance;
+        ctx.fillStyle = (grain.stream === 3 && grain.weight > .64) || (active && near > .25 && grain.weight > .45) ? warm : ink;
+        const radius = grain.weight > .96 ? 1.8 : .65 + grain.weight * .85;
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
       }
-      context.globalAlpha = 1;
-    };
-
-    const apply = (progress: number) => {
-      const rest = progress >= 0.999;
-      const next = rest ? "1" : progress.toFixed(4);
-      if (canvas.style.getPropertyValue("--thr-p") !== next) canvas.style.setProperty("--thr-p", next);
-      if (canvas.hasAttribute("data-rest") !== rest) canvas.toggleAttribute("data-rest", rest);
-    };
-
-    const tick = () => {
-      if (still()) {
-        apply(1);
-        return;
+      if (active) {
+        ctx.fillStyle = warm; ctx.globalAlpha = .75;
+        for (let i = 0; i < 28; i++) {
+          const x = buttonRect.left - sectionRect.left + (i / 27) * buttonRect.width;
+          const y = buttonRect.bottom - sectionRect.top + 5 + Math.sin(i * 1.7) * 1.4;
+          ctx.fillRect(x, y, 1.4, 1.4);
+        }
       }
+      return plate;
+    }
+
+    function prepare() {
+      const width = canvas!.clientWidth, height = canvas!.clientHeight;
+      if (!width || !height) return;
+      const ratio = 1;
+      const styles = getComputedStyle(canvas!);
+      const ink = styles.getPropertyValue("--ld-ink").trim(), warm = styles.getPropertyValue("--ld-warm").trim();
+      const key = `${width}|${height}|${ratio}|${ink}|${warm}`;
+      if (sizeKey === key && frames.length) return;
+      sizeKey = key;
+      canvas!.width = Math.round(width * ratio); canvas!.height = Math.round(height * ratio);
+      frames = Array.from({ length: STEPS + 1 }, (_, i) => renderPlate(i / STEPS, false, width, height, ratio, ink, warm));
+      focusedFrame = renderPlate(1, true, width, height, ratio, ink, warm);
+    }
+
+    function draw(now = performance.now()) {
+      frame = 0;
+      if (!inView || !frames.length) return;
       const y = clockArmed() ? clockY() : window.scrollY;
       const top = getGeo().invitationTop - y;
-      const progress = Math.max(0, Math.min(1, (window.innerHeight - top) / (window.innerHeight * 1.05)));
-      apply(progress);
-    };
-
-    const unlisten = () => {
-      stopListen();
-      stopListen = () => {};
-      listening = false;
-      canvas.style.willChange = "";
-    };
-
-    const listen = () => {
-      if (listening || still()) return;
+      const height = section!.offsetHeight;
+      const progress = still() ? 1 : ease((innerHeight - top) / ((innerHeight + height) / 2));
+      const fade = still() ? 1 : ease((top + height) / (innerHeight * .48));
+      const goal = hovered || focused ? 1 : 0;
+      const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : .05;
+      lastTime = now;
+      intensity = still() ? goal : intensity + (goal - intensity) * (1 - Math.exp(-dt * 10));
+      if (!still() && Math.abs(intensity - goal) > .01) frame = requestAnimationFrame(draw);
+      else intensity = goal;
+      section!.style.setProperty("--threshold-arrival", String(progress));
+      const index = Math.min(STEPS - 1, Math.floor(progress * STEPS));
+      const fraction = progress * STEPS - index;
+      context!.setTransform(1, 0, 0, 1, 0, 0);
+      context!.clearRect(0, 0, canvas!.width, canvas!.height);
+      context!.globalAlpha = fade * (1 - fraction);
+      context!.drawImage(frames[index]!, 0, 0);
+      context!.globalAlpha = fade * fraction;
+      context!.drawImage(frames[index + 1]!, 0, 0);
+      if (focusedFrame && intensity > .01) {
+        context!.globalAlpha = fade * intensity * progress;
+        context!.drawImage(focusedFrame, 0, 0);
+      }
+      context!.globalAlpha = 1;
+    }
+    const schedule = () => { if (!frame && inView) frame = requestAnimationFrame(draw); };
+    function unlisten() { stopListen(); stopListen = () => {}; listening = false; }
+    function listen() {
+      if (listening || still() || !inView) return;
       listening = true;
-      canvas.style.willChange = "transform, opacity";
-      if (clockArmed()) {
-        const off = onClock(tick);
-        stopListen = () => off();
-      } else {
-        window.addEventListener("scroll", tick, { passive: true });
-        stopListen = () => window.removeEventListener("scroll", tick);
+      if (clockArmed()) stopListen = onClock(schedule);
+      else {
+        window.addEventListener("scroll", schedule, { passive: true });
+        stopListen = () => window.removeEventListener("scroll", schedule);
       }
-      tick();
-    };
-
-    const syncMotion = () => {
-      if (still() || !inView) {
-        unlisten();
-        if (still()) apply(1);
-        return;
-      }
+    }
+    function sync() {
       unlisten();
-      listen();
-    };
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        inView = Boolean(entry?.isIntersecting);
-        if (inView && !still()) listen();
-        else unlisten();
-        if (still()) apply(1);
-      },
-      { rootMargin: "50% 0px" },
-    );
-    const resize = new ResizeObserver(() => {
-      paint();
-      tick();
-    });
-    const theme = new MutationObserver(() => {
-      paint(true);
-      syncMotion();
-    });
-    const onReduced = () => syncMotion();
-    const offArm = onClockArm(() => {
-      if (!listening && !still()) return;
-      syncMotion();
-    });
-    resize.observe(section);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    reduced.addEventListener("change", onReduced);
-    paint();
-    io.observe(section);
-    if (still()) apply(1);
+      if (inView) { prepare(); listen(); schedule(); }
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      if (inView) sync();
+      else {
+        unlisten(); cancelAnimationFrame(frame); frame = 0; lastTime = 0;
+        frames = []; focusedFrame = null; sizeKey = "";
+      }
+    }, { rootMargin: "50% 0px" });
+    const resize = new ResizeObserver(() => { sizeKey = ""; if (inView) { prepare(); schedule(); } });
+    const theme = new MutationObserver(sync);
+    const offArm = onClockArm(sync);
+    const enter = () => { hovered = true; schedule(); }, leave = () => { hovered = false; schedule(); };
+    const focusIn = () => { focused = true; schedule(); }, focusOut = () => { focused = false; schedule(); };
+    button.addEventListener("pointerenter", enter); button.addEventListener("pointerleave", leave);
+    button.addEventListener("focus", focusIn); button.addEventListener("blur", focusOut);
+    reduced.addEventListener("change", sync);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-tier"] });
+    resize.observe(section); io.observe(section);
     return () => {
-      io.disconnect();
-      resize.disconnect();
-      theme.disconnect();
-      offArm();
-      unlisten();
-      reduced.removeEventListener("change", onReduced);
+      io.disconnect(); resize.disconnect(); theme.disconnect(); offArm(); unlisten(); cancelAnimationFrame(frame);
+      button.removeEventListener("pointerenter", enter); button.removeEventListener("pointerleave", leave);
+      button.removeEventListener("focus", focusIn); button.removeEventListener("blur", focusOut);
+      reduced.removeEventListener("change", sync); section.style.removeProperty("--threshold-arrival");
     };
   }, []);
   return <canvas ref={canvasRef} className="threshold-field" aria-hidden="true" />;
