@@ -1,7 +1,8 @@
-// Closing pour: particle targets sampled from the Higher Ceiling wordmark and motto.
-// Two masks are drawn once at boot (wide and stacked). Placement is recomputed on resize.
-// Letterforms are 800-weight Source Serif 4. The motto is the same weight and color, fitted
-// to the same measure, so its cap height is shorter.
+// Closing pour: particle targets sampled from the three-line Higher Ceiling lockup.
+// One mask is drawn at boot. Placement is recomputed on resize.
+// 800-weight Source Serif 4. Cap heights step down: wordmark, then THINK BIGGER
+// at 62.5% of that, then DREAM BIGGER at 82.5% of THINK BIGGER. Lines are centered,
+// not stretched to one width.
 
 import { copy } from "@/copy";
 
@@ -10,7 +11,7 @@ const SAMPLE = 2;
 export type Mask = {
   /** Inked pixels on a 2 px grid, normalised to the ink box (u, v in 0..1, v down). */
   pts: Float32Array;
-  /** 0 = wordmark, 1 = motto. Parallel to pts, one value per point. */
+  /** 0 = wordmark, 1 = THINK BIGGER, 2 = DREAM BIGGER. One value per point. */
   ptLine: Float32Array;
   /** Pixels whose horizontal and vertical neighbours are inked too (for words). */
   core: Float32Array;
@@ -25,13 +26,12 @@ export type Mask = {
 export type MarkRect = { x: number; y: number; w: number; h: number };
 export type MarkBox = { x: number; y: number; w: number; h: number };
 
-type LineSet = { word: readonly string[]; motto: readonly string[] };
-
-function linesFor(stacked: boolean): LineSet {
-  return stacked
-    ? { word: copy.footer.wordmarkLines, motto: copy.footer.mottoLines }
-    : { word: [copy.footer.wordmark], motto: [copy.footer.mottoLine] };
-}
+/** THINK BIGGER is 62.5% of the wordmark. DREAM BIGGER is 82.5% of THINK BIGGER. */
+const TIERS = [
+  { text: () => copy.footer.wordmark, scale: 1, id: 0 },
+  { text: () => copy.footer.think, scale: 0.625, id: 1 },
+  { text: () => copy.footer.dream, scale: 0.625 * 0.825, id: 2 },
+] as const;
 
 function widthAt(g: CanvasRenderingContext2D, text: string, size: number, family: string): number {
   g.font = `800 ${size}px ${family}`;
@@ -39,18 +39,14 @@ function widthAt(g: CanvasRenderingContext2D, text: string, size: number, family
   return g.measureText(text).width;
 }
 
-function fit(g: CanvasRenderingContext2D, lines: readonly string[], target: number, family: string): number {
-  const widest = Math.max(...lines.map((line) => widthAt(g, line, 100, family)));
-  return widest > 0 ? (100 * target) / widest : 100;
-}
-
 function fallbackMask(): Mask {
   const pts: number[] = [];
   const ptLine: number[] = [];
-  for (let row = 0; row < 2; row++) {
-    for (let y = 0; y < 80; y += 2) {
-      for (let x = 0; x < 400; x += 2) {
-        pts.push(x / 400, (row * 120 + y) / 200);
+  for (let row = 0; row < 3; row++) {
+    const width = 400 - row * 90;
+    for (let y = 0; y < 70; y += 2) {
+      for (let x = 0; x < width; x += 2) {
+        pts.push((200 - width / 2 + x) / 400, (row * 100 + y) / 280);
         ptLine.push(row);
       }
     }
@@ -67,41 +63,52 @@ function fallbackMask(): Mask {
   };
 }
 
-function raster(family: string, stacked: boolean): Mask {
-  const { word, motto } = linesFor(stacked);
+function raster(family: string): Mask {
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("2d", { willReadFrequently: true });
   if (!g) return fallbackMask();
-  const target = 2200;
-  const wordSize = fit(g, word, target, family);
-  const mottoSize = fit(g, motto, target, family);
+  const size1 = 280;
+  const sizes = TIERS.map((tier) => size1 * tier.scale);
   const lead = (size: number) => size * 0.9;
-  const wordBlock = lead(wordSize) * word.length;
-  const mottoBlock = lead(mottoSize) * motto.length;
-  const gap = Math.max(wordSize, mottoSize) * 0.22;
-  const pad = 48;
-  canvas.width = target + pad * 2;
-  canvas.height = Math.ceil(pad + wordBlock + gap + mottoBlock + pad);
-
-  const paint = (lines: readonly string[], size: number, top: number) => {
+  const gap = size1 * 0.1;
+  const pad = 36;
+  const widest = widthAt(g, TIERS[0].text(), size1, family);
+  canvas.width = Math.ceil(widest + pad * 2);
+  canvas.height = Math.ceil(pad * 2 + sizes.reduce((sum, size) => sum + lead(size), 0) + gap * (TIERS.length - 1));
+  g.fillStyle = "#fff";
+  g.textBaseline = "alphabetic";
+  const bands: { y0: number; y1: number; id: number }[] = [];
+  let top = pad;
+  TIERS.forEach((tier, i) => {
+    const size = sizes[i] ?? size1;
     g.font = `800 ${size}px ${family}`;
-    g.fillStyle = "#fff";
-    g.textBaseline = "alphabetic";
     if ("letterSpacing" in g) g.letterSpacing = `${-0.05 * size}px`;
-    lines.forEach((line, i) => {
-      const baseline = top + size * 0.76 + i * lead(size);
-      g.fillText(line, (canvas.width - g.measureText(line).width) / 2, baseline);
-    });
-  };
-  paint(word, wordSize, pad);
-  const splitY = pad + wordBlock + gap * 0.45;
-  paint(motto, mottoSize, pad + wordBlock + gap);
+    const text = tier.text();
+    const baseline = top + size * 0.76;
+    g.fillText(text, (canvas.width - g.measureText(text).width) / 2, baseline);
+    bands.push({ y0: top, y1: top + lead(size), id: tier.id });
+    top += lead(size) + gap;
+  });
 
   const { width, height } = canvas;
   const data = g.getImageData(0, 0, width, height).data;
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 140;
-  const rx = Math.max(8, Math.round(Math.min(wordSize, mottoSize) * 0.045));
-  const ry = Math.max(4, Math.round(rx * 0.5));
+  const smallest = sizes[sizes.length - 1] ?? size1;
+  const rx = Math.max(6, Math.round(smallest * 0.045));
+  const ry = Math.max(3, Math.round(rx * 0.5));
+  const lineAt = (y: number) => {
+    let best = 0;
+    let dist = Infinity;
+    for (const band of bands) {
+      const mid = (band.y0 + band.y1) / 2;
+      const d = Math.abs(y - mid);
+      if (d < dist) {
+        dist = d;
+        best = band.id;
+      }
+    }
+    return best;
+  };
 
   let x0 = width;
   let x1 = 0;
@@ -114,7 +121,7 @@ function raster(family: string, stacked: boolean): Mask {
   for (let y = 0; y < height; y += SAMPLE) {
     for (let x = 0; x < width; x += SAMPLE) {
       if (!on(x, y)) continue;
-      const line = y < splitY ? 0 : 1;
+      const line = lineAt(y);
       inside.push(x, y);
       insideLine.push(line);
       if (on(x - rx, y) && on(x + rx, y) && on(x, y - ry) && on(x, y + ry)) {
@@ -158,13 +165,14 @@ function raster(family: string, stacked: boolean): Mask {
 }
 
 export async function buildMasks(fontFamily: string): Promise<{ wide: Mask; stacked: Mask }> {
-  const sample = `${copy.footer.wordmark} ${copy.footer.mottoLine}`;
+  const sample = `${copy.footer.wordmark} ${copy.footer.think} ${copy.footer.dream}`;
   try {
     await document.fonts.load(`800 120px ${fontFamily}`, sample);
   } catch {
     /* draw with whatever face is already available */
   }
-  return { wide: raster(fontFamily, false), stacked: raster(fontFamily, true) };
+  const mask = raster(fontFamily);
+  return { wide: mask, stacked: mask };
 }
 
 const inked = (m: Mask, u: number, v: number) => {
@@ -177,9 +185,8 @@ export type MarkPlacement = { rect: MarkRect; wordH: number };
 
 /**
  * Lands per-word and per-point targets on the z=0 plane, inside the on-screen lockup box.
- * Motto samples are tagged 1 so the pour can start them a beat after the wordmark.
- * Both blocks share one measure; the mask is contained in the box and scaled down together
- * when the stacked pair would overflow it.
+ * Line tags are 0, 1, and 2 so the pour can land HIGHER CEILING, then THINK BIGGER, then DREAM BIGGER.
+ * The mask keeps each line's own width. It is contained in the on-screen lockup.
  */
 export function placeMark(
   mask: Mask,

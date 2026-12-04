@@ -15,7 +15,7 @@ uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uC
 uniform vec3 uPointer, uMP;
 attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
 attribute vec4 aUV;
-attribute float aAspect, aRand, aKind, aAO, aLine; // aKind: 0 surface word, 1 core word (dive only). aLine: 0 wordmark, 1 motto
+attribute float aAspect, aRand, aKind, aAO, aLine; // aKind: 0 surface word, 1 core word. aLine: 0 wordmark, 1 think, 2 dream
 varying vec2 vUv;
 varying float vAlpha, vLight, vGlow, vMark;
 ${ROT_Y}
@@ -30,9 +30,10 @@ void main() {
   vec3 bookW = rotY(aBook, uSpin);
   vec3 w = mix(wb.xyz, bookW, tb);
   w = mix(w, aPage, tp);
-  // the colophon pour: the motto starts a beat after the wordmark, and both have landed when uMark is 1
-  float span = max(0.001, 1.0 - aLine * 0.22);
-  float u = clamp((uMark - aLine * 0.22) / span, 0.0, 1.0);
+  // the colophon pours in three beats. Every particle has landed when uMark is 1.
+  float delay = aLine * 0.30;
+  float span = max(0.001, 1.0 - delay);
+  float u = clamp((uMark - delay) / span, 0.0, 1.0);
   float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
   vMark = tm;
   vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
@@ -127,8 +128,9 @@ void main() {
   vec3 w = wb.xyz;
   if (isBook) w = mix(w, rotY(aBook, uSpin), tb); else w += nW * tb * (0.5 + aRand * 1.6);
   w += normalize(w + vec3(0.0001)) * uScatter * (0.5 + aRand * 2.0);
-  float span = max(0.001, 1.0 - aLine * 0.22);
-  float u = clamp((uMark - aLine * 0.22) / span, 0.0, 1.0);
+  float delay = aLine * 0.30;
+  float span = max(0.001, 1.0 - delay);
+  float u = clamp((uMark - delay) / span, 0.0, 1.0);
   float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
   vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
   w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;

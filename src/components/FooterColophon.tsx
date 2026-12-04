@@ -17,22 +17,9 @@ export function FooterColophon() {
           {copy.footer.mottoLabel}
         </p>
         <div className="ld-mark-fallback" aria-hidden="true">
-          <p className="ld-wm">
-            <span className="ld-lockup-wide">{copy.footer.wordmark}</span>
-            <span className="ld-lockup-stack">
-              {copy.footer.wordmarkLines[0]}
-              <br />
-              {copy.footer.wordmarkLines[1]}
-            </span>
-          </p>
-          <p className="ld-wm-motto">
-            <span className="ld-lockup-wide">{copy.footer.mottoLine}</span>
-            <span className="ld-lockup-stack">
-              {copy.footer.mottoLines[0]}
-              <br />
-              {copy.footer.mottoLines[1]}
-            </span>
-          </p>
+          <p className="ld-tier ld-tier-1">{copy.footer.wordmark}</p>
+          <p className="ld-tier ld-tier-2">{copy.footer.think}</p>
+          <p className="ld-tier ld-tier-3">{copy.footer.dream}</p>
         </div>
         <nav className="ld-elsewhere" aria-label={copy.footer.nav}>
           <ul className="ld-elsewhere-list">
