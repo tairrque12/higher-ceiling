@@ -106,18 +106,30 @@ export function LandingStage() {
         });
     };
 
+    let woke = false;
+    const wake = () => {
+      if (woke || cancelled) return;
+      woke = true;
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("pointerdown", wake);
+      start();
+    };
     const schedule = () => {
       const narrow = window.innerWidth <= 768;
-      const run = () => {
+      if (!narrow) {
         if (typeof window.requestIdleCallback === "function") {
           usedIdle = true;
-          idleId = window.requestIdleCallback(start, { timeout: narrow ? 8000 : 1500 });
+          idleId = window.requestIdleCallback(start, { timeout: 1500 });
         } else {
-          idleId = window.setTimeout(start, narrow ? 3000 : 200);
+          idleId = window.setTimeout(start, 200);
         }
-      };
-      if (narrow) delayId = window.setTimeout(run, 2000);
-      else run();
+        return;
+      }
+      // Poster is the first paint. Compiling WebGL on a phone waits for a scroll
+      // or a long quiet gap, so it does not land in the opening main-thread window.
+      window.addEventListener("scroll", wake, { passive: true });
+      window.addEventListener("pointerdown", wake, { passive: true });
+      delayId = window.setTimeout(wake, 12000);
     };
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true });
@@ -125,6 +137,8 @@ export function LandingStage() {
     return () => {
       cancelled = true;
       window.removeEventListener("load", schedule);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("pointerdown", wake);
       window.clearTimeout(delayId);
       if (usedIdle) window.cancelIdleCallback?.(idleId);
       else window.clearTimeout(idleId);
