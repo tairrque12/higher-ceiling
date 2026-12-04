@@ -2,106 +2,173 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { nextStep, validateInterest } from "./schema.ts";
 
-describe("validateInterest", () => {
-  it("accepts a student who only chooses still figuring it out", () => {
-    const result = validateInterest({
+const valid = {
+  involvement: "student",
+  firstName: "Ada",
+  lastName: "Baker",
+  email: "ada@example.com",
+};
+
+function ok(input: unknown) {
+  const result = validateInterest(input);
+  assert.equal(result.ok, true);
+  if (!result.ok || result.spam) throw new Error("expected a valid, non-spam result");
+  return result.value;
+}
+
+function bad(input: unknown) {
+  const result = validateInterest(input);
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("expected a rejection");
+  return result.errors;
+}
+
+describe("validateInterest: accepted submissions", () => {
+  it("accepts the required fields alone and defaults the optional ones to empty", () => {
+    const value = ok(valid);
+    assert.deepEqual(value, {
       involvement: "student",
+      firstName: "Ada",
+      lastName: "Baker",
       email: "ada@example.com",
-      interests: ["figuring"],
+      phone: "",
+      organization: "",
+      graduationYear: "",
+      field: "",
+      website: "",
+      interests: [],
     });
-    assert.equal(result.ok, true);
-    if (!result.ok || result.spam) return;
-    assert.equal(result.value.involvement, "student");
-    assert.deepEqual(result.value.interests, ["figuring"]);
-    assert.equal(result.value.name, "");
-    assert.equal(result.value.place, "");
   });
 
-  it("accepts a family with several interests and does not require a city", () => {
-    const result = validateInterest({
-      involvement: "family",
-      email: "  parent@example.com ",
-      interests: ["college", "trades", "figuring"],
+  it("trims and collapses whitespace in every text field", () => {
+    const value = ok({
+      ...valid,
+      firstName: "  Ada  ",
+      lastName: " Lovelace   Baker ",
+      email: "  ada@example.com ",
+      organization: "  Acme   Works ",
     });
-    assert.equal(result.ok, true);
-    if (!result.ok || result.spam) return;
-    assert.deepEqual(result.value.interests, ["college", "trades", "figuring"]);
-    assert.equal(result.value.email, "parent@example.com");
+    assert.equal(value.firstName, "Ada");
+    assert.equal(value.lastName, "Lovelace Baker");
+    assert.equal(value.email, "ada@example.com");
+    assert.equal(value.organization, "Acme Works");
   });
 
-  it("accepts a mentor or host with email only", () => {
-    for (const involvement of ["mentor", "host", "supporter"] as const) {
-      const result = validateInterest({ involvement, email: "host@example.com", interests: ["college"] });
-      assert.equal(result.ok, true);
-      if (!result.ok || result.spam) return;
-      assert.deepEqual(result.value.interests, []);
+  it("accepts an optional phone written in common formats", () => {
+    for (const phone of ["(512) 555-0100", "+1 512-555-0100", "512.555.0100", "5125550100"]) {
+      assert.equal(ok({ ...valid, phone }).phone, phone);
     }
   });
 
-  it("still accepts a legacy role, name, email, and place", () => {
-    const result = validateInterest({
-      role: "student-or-parent",
-      name: "  Ada  Baker ",
-      email: "ada@example.com",
-      place: "Somewhere",
-      company: "",
-    });
-    assert.equal(result.ok, true);
-    if (!result.ok || result.spam) return;
-    assert.equal(result.value.involvement, "student");
-    assert.equal(result.value.name, "Ada Baker");
-    assert.equal(result.value.place, "Somewhere");
+  it("accepts every role and keeps interests for all of them", () => {
+    for (const involvement of ["student", "family", "mentor", "host", "supporter"]) {
+      const value = ok({ ...valid, involvement, interests: ["Skilled trades", "Still exploring"] });
+      assert.equal(value.involvement, involvement);
+      assert.deepEqual(value.interests, ["Skilled trades", "Still exploring"]);
+    }
   });
 
-  it("rejects a missing involvement and an invalid email, and does not require a place", () => {
-    const result = validateInterest({ email: "not-an-email" });
-    assert.equal(result.ok, false);
-    if (result.ok) return;
-    assert.equal(result.errors.involvement, "Choose how you want to be involved.");
-    assert.equal(result.errors.email, "Enter a valid email address.");
-    assert.equal("place" in result.errors, false);
-    assert.equal("name" in result.errors, false);
+  it("de-duplicates interests and treats a missing list as empty", () => {
+    assert.deepEqual(ok({ ...valid, interests: ["College", "College", "Military service"] }).interests, ["College", "Military service"]);
+    assert.deepEqual(ok({ ...valid, interests: null }).interests, []);
   });
 
-  it("rejects an unknown interest for a student", () => {
-    const result = validateInterest({
-      involvement: "student",
-      email: "ada@example.com",
-      interests: ["figuring", "secret-path"],
-    });
-    assert.equal(result.ok, false);
-    if (result.ok) return;
-    assert.equal(result.errors.interests, "Choose an interest from the list.");
+  it("accepts the optional graduation year, field and an https website", () => {
+    const value = ok({ ...valid, graduationYear: "2027", field: "Welding", website: "https://example.org/about" });
+    assert.equal(value.graduationYear, "2027");
+    assert.equal(value.field, "Welding");
+    assert.equal(value.website, "https://example.org/about");
   });
 
-  it("rejects an email that is longer than 120 characters", () => {
+  it("still accepts a legacy combined role", () => {
+    assert.equal(ok({ ...valid, involvement: undefined, role: "student-or-parent" }).involvement, "student");
+    assert.equal(ok({ ...valid, involvement: undefined, role: "mentor-or-host" }).involvement, "mentor");
+  });
+});
+
+describe("validateInterest: rejected submissions", () => {
+  it("requires first name, last name and email", () => {
+    const errors = bad({ involvement: "student" });
+    assert.equal(errors.firstName, "Enter your first name.");
+    assert.equal(errors.lastName, "Enter your last name.");
+    assert.equal(errors.email, "Enter a valid email address.");
+  });
+
+  it("rejects a missing involvement and an invalid email", () => {
+    const errors = bad({ ...valid, involvement: undefined, email: "not-an-email" });
+    assert.equal(errors.involvement, "Choose how you want to be involved.");
+    assert.equal(errors.email, "Enter a valid email address.");
+  });
+
+  it("does not require a phone, organization or interests", () => {
+    const errors = validateInterest(valid);
+    assert.equal(errors.ok, true);
+  });
+
+  it("rejects a malformed phone and counts digits loosely (7 to 15)", () => {
+    for (const phone of ["call me", "12345", "1".repeat(16), "555-0100 ext <b>"]) {
+      assert.equal(bad({ ...valid, phone }).phone, "Enter a valid phone number.", phone);
+    }
+  });
+
+  it("rejects a website that is not http or https", () => {
+    for (const website of ["javascript:alert(1)", "ftp://example.org", "example", "https://nodots"]) {
+      assert.equal(bad({ ...valid, website }).website, "Enter a valid website URL beginning with https://.", website);
+    }
+  });
+
+  it("enforces a length limit on every text field", () => {
+    assert.equal(bad({ ...valid, firstName: "a".repeat(81) }).firstName, "That is too long.");
+    assert.equal(bad({ ...valid, lastName: "a".repeat(81) }).lastName, "That is too long.");
+    assert.equal(bad({ ...valid, organization: "a".repeat(121) }).organization, "That is too long.");
+    assert.equal(bad({ ...valid, field: "a".repeat(121) }).field, "That is too long.");
+    assert.equal(bad({ ...valid, graduationYear: "2".repeat(11) }).graduationYear, "That is too long.");
+    assert.equal(bad({ ...valid, website: `https://example.org/${"a".repeat(200)}` }).website, "That is too long.");
+    assert.equal(bad({ ...valid, phone: "5".repeat(31) }).phone, "Enter a valid phone number.");
+  });
+
+  it("rejects an email longer than 120 characters", () => {
     const email = `${"a".repeat(64)}@${"b".repeat(50)}.example.com`;
     assert.ok(email.length > 120);
-    const result = validateInterest({ involvement: "student", email, interests: ["figuring"] });
-    assert.equal(result.ok, false);
-    if (result.ok) return;
-    assert.equal(result.errors.email, "That email address is too long.");
+    assert.equal(bad({ ...valid, email }).email, "That email address is too long.");
+  });
+
+  it("rejects too many or oversized interests, and non-text interests", () => {
+    assert.equal(bad({ ...valid, interests: Array.from({ length: 13 }, (_, i) => `Interest ${i}`) }).interests, "Choose fewer interests.");
+    assert.equal(bad({ ...valid, interests: ["x".repeat(81)] }).interests, "Choose an interest from the list.");
+    assert.equal(bad({ ...valid, interests: [{ a: 1 }] }).interests, "Choose an interest from the list.");
+  });
+
+  it("treats non-string fields as empty instead of throwing", () => {
+    const errors = bad({ involvement: "student", firstName: 5, lastName: { a: 1 }, email: ["a@b.co"] });
+    assert.equal(errors.firstName, "Enter your first name.");
+    assert.equal(errors.lastName, "Enter your last name.");
+    assert.equal(errors.email, "Enter a valid email address.");
+    assert.deepEqual(bad(null).involvement, "Choose how you want to be involved.");
   });
 
   it("rejects prototype keys instead of treating them as a role", () => {
     for (const role of ["__proto__", "constructor", "toString"]) {
-      const byRole = validateInterest({ role, email: "ada@example.com" });
-      const byInvolvement = validateInterest({ involvement: role, email: "ada@example.com" });
-      assert.equal(byRole.ok, false);
-      assert.equal(byInvolvement.ok, false);
-      if (byRole.ok || byInvolvement.ok) return;
-      assert.equal(byRole.errors.involvement, "Choose how you want to be involved.");
-      assert.equal(byInvolvement.errors.involvement, "Choose how you want to be involved.");
+      assert.equal(bad({ ...valid, involvement: undefined, role }).involvement, "Choose how you want to be involved.");
+      assert.equal(bad({ ...valid, involvement: role }).involvement, "Choose how you want to be involved.");
     }
   });
 
-  it("treats a filled honeypot as spam and does not keep a signup", () => {
-    const result = validateInterest({
-      involvement: "supporter",
-      email: "bot@example.com",
-      company: "Acme",
-    });
-    assert.deepEqual(result, { ok: true, spam: true });
+  it("never echoes submitted values in error messages", () => {
+    const secret = "zz-private-value-zz";
+    const errors = bad({ involvement: "student", firstName: "", lastName: "", email: secret, phone: secret, website: secret, interests: [secret.repeat(10)] });
+    assert.doesNotMatch(JSON.stringify(errors), /zz-private-value-zz/);
+  });
+});
+
+describe("validateInterest: honeypot", () => {
+  it("treats a filled honeypot as spam, even when the rest is invalid", () => {
+    assert.deepEqual(validateInterest({ ...valid, company: "Acme" }), { ok: true, spam: true });
+    assert.deepEqual(validateInterest({ company: "Acme" }), { ok: true, spam: true });
+  });
+
+  it("does not treat a blank honeypot as spam", () => {
+    ok({ ...valid, company: "   " });
   });
 });
 
