@@ -37,11 +37,12 @@ function expectedText(role: (typeof ROLES)[number], name: string): string {
   const copy = ROLE_COPY[role];
   const opening = `You're on the founding list. ${copy.role_line}`.replace(/\u2019/g, "'");
   const next = copy.next_step.replace(/\u2019/g, "'");
-  return [name + ",", "", opening, "", next, "", HELP, "", STORY_URL, "", SIGNED].join("\n");
+  return [PREHEADER, "", name + ",", "", opening, "", next, "", HELP, "", STORY_URL, "", SIGNED].join("\n");
 }
 
 function sentenceCount(text: string): number {
   const body = text
+    .replace(PREHEADER + "\n\n", "")
     .replace(/^.*,\n\n/, "") // drop "Ada," greeting
     .replace(/\nhttps?:\/\/\S+\n/, "\n")
     .replace(/\nTairrque\s*$/, "");
@@ -72,7 +73,7 @@ describe("renderConfirmation", () => {
       assert.equal(text, expectedText(role, "Ada"));
       const sentences = sentenceCount(text);
       assert.ok(sentences >= 3 && sentences <= 5, `${role} has ${sentences} sentences`);
-      assert.match(text, new RegExp(`^Ada,\\n`));
+      assert.ok(text.startsWith(PREHEADER + "\n\nAda,\n"));
       assert.match(text, new RegExp(`\\n${SIGNED}$`));
       assert.ok(html.includes(copy.role_line.replace(/\u2019/g, "&#8217;")), `${role} line`);
       assert.ok(html.includes(copy.next_step.replace(/\u2019/g, "&#8217;")));
@@ -94,13 +95,13 @@ describe("renderConfirmation", () => {
 
   it("greets by first name only when one is given, and keeps the subject clean when it is not", () => {
     const named = renderConfirmation(base);
-    assert.match(named.text, /^Ada,\n/);
+    assert.ok(named.text.startsWith(PREHEADER + "\n\nAda,\n"));
     assert.match(named.html, /<p>Ada,<\/p>/);
     const empty = renderConfirmation({ ...base, firstName: "   " });
     assert.doesNotMatch(empty.text, /^Ada,/);
     assert.doesNotMatch(empty.text, /^,/m);
     assert.equal(empty.subject, "You\u2019re on the founding list");
-    assert.ok(empty.text.startsWith("You're on the founding list."));
+    assert.ok(empty.text.startsWith(PREHEADER + "\n\nYou're on the founding list."));
     assert.ok(empty.text.endsWith(SIGNED));
     assert.doesNotMatch(empty.html, /<p>,<\/p>/);
   });
@@ -145,17 +146,21 @@ describe("renderConfirmation", () => {
     assert.doesNotMatch(html, /mailto:/);
   });
 
-  it("omits the hidden preheader block while the preheader is empty (not yet approved)", () => {
-    assert.equal(PREHEADER, "");
-    const { html } = renderConfirmation(base);
-    assert.doesNotMatch(html, /display:none/);
-    assert.doesNotMatch(html, /&#8199;/);
+  it("includes the approved inbox preview in both email formats", () => {
+    assert.equal(PREHEADER, "We saved your details. Here's what happens next.");
+    const { html, text } = renderConfirmation(base);
+    assert.match(html, /<div style="display:none;[^"]*">We saved your details\. Here&#39;s what happens next\./);
+    assert.ok(text.startsWith(PREHEADER + "\n\n"));
   });
 
   it("renders the preheader block when one is supplied", () => {
-    const { html } = renderConfirmation(base, "We saved <your> details.");
+    const { html, text } = renderConfirmation(base, "We saved <your> details.");
     assert.match(html, /display:none/);
     assert.ok(html.includes("We saved &lt;your&gt; details."));
+    assert.ok(text.startsWith("We saved <your> details.\n\n"));
+    const without = renderConfirmation(base, "");
+    assert.doesNotMatch(without.html, /display:none/);
+    assert.ok(without.text.startsWith("Ada,\n"));
   });
 
   it("does not put a Subject line in the text part", () => {
