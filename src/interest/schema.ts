@@ -47,9 +47,9 @@ const INVOLVEMENT_IDS = new Set<string>(INVOLVEMENT.map((item) => item.id));
 const INTEREST_IDS = new Set<string>(INTERESTS.map((item) => item.id));
 
 const FAMILY =
-  "You're on the founding list. You'll hear when fellowship applications open. If you need us sooner, write hello@higherceiling.org.";
+  "You're on the founding list. You'll hear when fellowship applications open. If you need us sooner, write info@higherceiling.org.";
 const SUPPORT =
-  "You're on the founding list. You'll hear how you can help launch the first chapter cohort. If you need us sooner, write hello@higherceiling.org.";
+  "You're on the founding list. You'll hear how you can help launch the first chapter cohort. If you need us sooner, write info@higherceiling.org.";
 
 export function involvementGroup(id: InvolvementId): InvolvementGroup {
   return INVOLVEMENT.find((item) => item.id === id)?.group ?? "support";

@@ -114,15 +114,15 @@ export const copy = {
   footer: {
     name: "Higher Ceiling",
     chapters: "Built to grow through a network of chapters.",
-    email: "hello@higherceiling.org",
+    email: "info@higherceiling.org",
     credit: "Cortical surface from the BOLD5000 dataset, participant sub-CSI1, CC0.",
     mottoLabel: "Higher Ceiling. Think Bigger, Dream Bigger.",
     wordmark: "HIGHER CEILING",
     think: "THINK BIGGER.",
     dream: "DREAM BIGGER.",
     mentor: "Mentor, host, or support",
-    mentorLabel: "Mentor, host, or support (opens an email to hello@higherceiling.org)",
-    emailLabel: "Email hello@higherceiling.org",
+    mentorLabel: "Mentor, host, or support (opens an email to info@higherceiling.org)",
+    emailLabel: "Email info@higherceiling.org",
     nav: "Get involved",
   },
 } as const;

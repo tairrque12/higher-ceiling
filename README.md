@@ -11,7 +11,7 @@ Brain engine and tokens vendored from tairrque12/RIQMIND @ 42f534d.
 - `npm run dev` — local preview, including `POST /api/interest`
 - `npm run build` — typecheck, copy checks, static output in `dist/`
 - Pages output directory: `dist`. The founding-list endpoint is `functions/api/interest.ts`.
-- Bind a KV namespace named `INTEREST` when you want submissions kept. Until then the endpoint validates and confirms, and `hello@higherceiling.org` is the backup.
+- Bind a KV namespace named `INTEREST` when you want submissions kept. Until then the endpoint validates and confirms, and `info@higherceiling.org` is the backup.
 
 ## Playbook & Engineering Docs
 - [Company Bot Operating Standard](docs/COMPANY_STANDARD.md) — company-wide operating rules for bot teams (adopted 2026-12-04).

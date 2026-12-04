@@ -69,7 +69,7 @@ Headlines are serif 600, tight tracking (about −0.03em), optical size pinned h
 3. **Why now.** Three columns, then “Three steps. Built on reality.” A 1.5px cobalt line drops from “Why now” and turns into the timeline. Steps are 1 Inform, 2 Show, 3 Match. On a narrow screen the line stays vertical.
 4. **Pathway cloud.** Below the hero, after first paint. See Motion.
 5. **Ledger.** “Clarity you can act on.” Four hairline rows. Only Pilot 1 facts: 10–12 rising seniors, August–November, 12–14 Saturday mornings, 4 practitioners across 4 pathways, 2–3 group site visits, a week 14 outcome per pathway.
-6. **Cohort band.** Full-bleed cobalt. Role, full name, email, city / state. “Count Me In.” Confirmation says what happens next and points back to hello@higherceiling.org.
+6. **Cohort band.** Full-bleed cobalt. Role, full name, email, city / state. “Count Me In.” Confirmation says what happens next and points back to info@higherceiling.org.
 7. **Founder.** “Why I’m building Higher Ceiling,” signed Tairrque Baker · Founder, with a typographic portrait slot until a real photograph exists.
 8. **Colophon.** `[ Colophon ]`, contact, cohort line, pathways, type.
 

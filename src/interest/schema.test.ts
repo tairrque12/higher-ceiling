@@ -110,9 +110,9 @@ describe("nextStep", () => {
     const family = nextStep("student");
     const support = nextStep("mentor");
     assert.match(family, /fellowship applications open/);
-    assert.match(family, /hello@higherceiling.org/);
+    assert.match(family, /info@higherceiling.org/);
     assert.match(support, /first chapter cohort/);
-    assert.match(support, /hello@higherceiling.org/);
+    assert.match(support, /info@higherceiling.org/);
     assert.equal(nextStep("family"), family);
     assert.equal(nextStep("host"), support);
     assert.equal(nextStep("supporter"), support);
