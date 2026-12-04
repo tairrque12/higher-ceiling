@@ -9,6 +9,11 @@ import { FounderLetter } from "./FounderLetter";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
 
+/** Same breakpoint as the stacked hero layout in landing.css (phones get the smaller poster). */
+const STACKED = "(max-width: 767.98px), (max-aspect-ratio: 21/20)";
+/** A media list ORs at the comma, so "dark and stacked" has to repeat the dark term. */
+const DARK_STACKED = "(prefers-color-scheme: dark) and (max-width: 767.98px), (prefers-color-scheme: dark) and (max-aspect-ratio: 21/20)";
+
 function Cta({ id }: { id?: string }) {
   return (
     <a id={id} className="ld-cta" href="/join" aria-label={copy.cta}>
@@ -94,7 +99,14 @@ export function LandingPage() {
       <main id="main">
         <section className="ld-hero" id="hero" aria-labelledby="ld-h1">
           <LandingStage />
-          <div className="mind-hero-art" aria-hidden="true"/>
+          <div className="mind-hero-art" aria-hidden="true">
+            <picture>
+              <source media={DARK_STACKED} srcSet="/landing/poster-dark-m.webp" width={680} height={589} />
+              <source media="(prefers-color-scheme: dark)" srcSet="/landing/poster-dark-d.webp" width={998} height={811} />
+              <source media={STACKED} srcSet="/landing/poster-light-m.webp" width={680} height={589} />
+              <img src="/landing/poster-light-d.webp" alt="" width={998} height={811} fetchPriority="high" decoding="async" />
+            </picture>
+          </div>
           <div className="ld-copy">
             <h1 className="ld-h1" id="ld-h1">
               {copy.hero.h1}

@@ -101,3 +101,108 @@ test("existing security headers still apply everywhere, and the /api Function is
   }
   assert.ok(fs.existsSync(path.resolve("functions/api/interest.ts")));
 });
+
+// ---------------------------------------------------------------------------
+// Critical-path performance contract (perf/lcp-fonts-poster).
+// Guards the mobile LCP fix from the 2026-12-04 speed audit:
+//   4. the serif font used by the LCP text is preloaded; italic and Geist Mono never are
+//   5. the hero poster is an HTML <img> (discoverable by the preload scanner), high priority,
+//      with a phone-sized variant; /join/ never downloads a poster
+//   6. italic serif and Geist Mono @font-face rules stay out of the render-blocking stylesheet
+// ---------------------------------------------------------------------------
+const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => m[0]);
+const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`, "i"))?.slice(1).find((v) => v !== undefined);
+const preloads = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "preload");
+const stylesheets = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "stylesheet").map((t) => attr(t, "href"));
+const fontFamilies = (css) => [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
+const MOBILE_POSTER_MEDIA = "(max-width: 767.98px), (max-aspect-ratio: 21/20)";
+const DARK_MOBILE_POSTER_MEDIA = "(prefers-color-scheme: dark) and (max-width: 767.98px), (prefers-color-scheme: dark) and (max-aspect-ratio: 21/20)";
+
+test("(4) both pages preload the latin Source Serif file that paints the LCP text", () => {
+  for (const page of ["index.html", "join/index.html"]) {
+    const fonts = preloads(read(page)).filter((t) => attr(t, "as") === "font");
+    assert.equal(fonts.length, 1, `${page}: exactly one font preload, got ${fonts.length}`);
+    const [tag] = fonts;
+    const href = attr(tag, "href");
+    assert.match(href, /^\/assets\/source-serif-4-latin-opsz-normal-[\w-]+\.woff2$/, `${page}: ${href}`);
+    assert.equal(attr(tag, "type"), "font/woff2", `${page}: preload needs type=font/woff2`);
+    assert.ok(/\scrossorigin(?=[\s>=])/i.test(tag), `${page}: font preloads need crossorigin or the file is fetched twice`);
+    assert.ok(exists(href.slice(1)), `${page}: preloaded file is missing from dist`);
+  }
+});
+
+test("(4) italic serif and Geist Mono are never preloaded", () => {
+  for (const page of ["index.html", "join/index.html"]) {
+    for (const tag of preloads(read(page))) {
+      assert.doesNotMatch(attr(tag, "href") || "", /italic|geist-mono|mono/i, `${page}: ${tag}`);
+    }
+  }
+});
+
+test("(5) the homepage hero poster is an HTML-discoverable <img> with a phone variant", () => {
+  const html = read("index.html");
+  const hero = html.match(/<div class="mind-hero-art"[^>]*>([\s\S]*?<\/picture>)/i);
+  assert.ok(hero, "the poster must live inside .mind-hero-art as a <picture>");
+  const inner = hero[1];
+  const sources = tags(inner, "source");
+  const byMedia = (media) => sources.find((s) => attr(s, "media") === media);
+  const lightMobile = byMedia(MOBILE_POSTER_MEDIA);
+  const darkMobile = byMedia(DARK_MOBILE_POSTER_MEDIA);
+  const dark = byMedia("(prefers-color-scheme: dark)");
+  assert.ok(lightMobile && attr(lightMobile, "srcset") === "/landing/poster-light-m.webp", "light phone poster source");
+  assert.ok(darkMobile && attr(darkMobile, "srcset") === "/landing/poster-dark-m.webp", "dark phone poster source");
+  assert.ok(dark && attr(dark, "srcset") === "/landing/poster-dark-d.webp", "dark desktop poster source");
+  assert.ok(sources.indexOf(darkMobile) < sources.indexOf(dark), "dark phone must be listed before dark desktop (first match wins)");
+  const [img] = tags(inner, "img");
+  assert.equal(attr(img, "src"), "/landing/poster-light-d.webp", "light desktop poster is the <img> fallback");
+  assert.equal(attr(img, "fetchpriority"), "high", "the poster is the LCP element");
+  assert.notEqual(attr(img, "loading"), "lazy", "an LCP image must not be lazy");
+  assert.equal(attr(img, "alt"), "", "decorative poster keeps an empty alt");
+  assert.ok(attr(img, "width") && attr(img, "height"), "width and height reserve the box");
+  for (const asset of ["poster-light-m", "poster-dark-m", "poster-light-d", "poster-dark-d"]) {
+    assert.ok(exists(`landing/${asset}.webp`), `${asset}.webp missing from dist`);
+  }
+});
+
+test("(5) fetchpriority=high is used on the LCP poster only, and /join/ has no poster", () => {
+  const home = read("index.html");
+  assert.equal(tags(home, "img").filter((t) => /fetchpriority/i.test(t)).length, 1, "one prioritised <img> on /");
+  assert.equal([...home.matchAll(/fetchpriority/gi)].length, 1, "no other element carries fetchpriority");
+  const join = read("join/index.html");
+  assert.doesNotMatch(join, /fetchpriority|poster-(light|dark)-[dm]\.webp|<picture/i, "/join/ must not fetch the landing poster");
+});
+
+test("(6) italic serif and Geist Mono @font-face rules are not in the render-blocking CSS", () => {
+  for (const page of ["index.html", "join/index.html"]) {
+    const hrefs = stylesheets(read(page));
+    assert.ok(hrefs.length >= 1, `${page}: no stylesheet linked`);
+    for (const href of hrefs) {
+      const faces = fontFamilies(read(href.slice(1))).join("\n");
+      assert.match(faces, /Source Serif 4 Variable/, `${href}: the critical CSS keeps upright Source Serif`);
+      assert.match(faces, /Geist Variable/, `${href}: the critical CSS keeps Geist`);
+      assert.doesNotMatch(faces, /font-style:\s*italic/, `${href}: italic faces must load later`);
+      assert.doesNotMatch(faces, /Geist Mono/, `${href}: Geist Mono must load later`);
+    }
+  }
+});
+
+test("(6) the deferred italic and Geist Mono faces still ship and the entry script loads them", () => {
+  const all = hashed().filter((f) => f.endsWith(".css")).map((f) => [f, fontFamilies(read(`assets/${f}`)).join("\n")]);
+  const italic = all.find(([, faces]) => /Source Serif 4 Variable/.test(faces) && /font-style:\s*italic/.test(faces));
+  const mono = all.find(([, faces]) => /Geist Mono Variable/.test(faces));
+  assert.ok(italic, "a CSS asset must still define italic Source Serif");
+  assert.ok(mono, "a CSS asset must still define Geist Mono");
+  const linked = new Set([...stylesheets(read("index.html")), ...stylesheets(read("join/index.html"))].map((h) => h.split("/").pop()));
+  for (const [file] of [italic, mono]) assert.ok(!linked.has(file), `${file} must not be a <link rel=stylesheet> in the HTML`);
+  const entry = read("index.html").match(/<script type="module"[^>]*src="\/assets\/([^"]+)"/)[1];
+  const js = read(`assets/${entry}`);
+  for (const [file] of [italic, mono]) assert.ok(js.includes(file), `entry script never loads ${file}`);
+});
+
+test("(5) on phones the second poster figure reuses the phone poster, so only one poster is downloaded", () => {
+  // The bundler rewrites media queries (width<=767.98px), so match the rule bodies, not the query text.
+  const css = stylesheets(read("index.html")).map((h) => read(h.slice(1))).join("\n");
+  const phoneBlock = css.match(/@media[^{]*\{html\[data-mind-live\]:not\(\.rq-gl-on\) \.mind-art\{[^}]*poster-light-m\.webp[^}]*\}html\.dark\[data-mind-live\]:not\(\.rq-gl-on\) \.mind-art\{[^}]*poster-dark-m\.webp/);
+  assert.ok(phoneBlock, "a media block must point .mind-art at poster-light-m / poster-dark-m");
+  assert.match(phoneBlock[0], /^@media[^{]*767\.98px/, "and it must be the stacked-layout breakpoint");
+});
