@@ -39,6 +39,10 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
     smoothWheel: true,
     anchors: { offset: -80, duration: 0.9 },
     stopInertiaOnNavigate: true,
+    prevent: (node) => {
+      const scroller = node.classList.contains("beat-windows") ? node : node.closest(".beat-windows");
+      return !!scroller && scroller.scrollHeight > scroller.clientHeight + 1;
+    },
   });
 
   const beats = [...overlay.querySelectorAll<HTMLElement>("[data-beat]")];
@@ -103,11 +107,16 @@ export function mountLive(canvas: HTMLCanvasElement, overlay: HTMLElement) {
       line.classList.toggle("is-on", Number(line.dataset.step) === step && map.how > 0.2);
     });
 
-    const hide = p >= spans.close.start - 0.004;
-    overlay.style.opacity = hide ? "0" : "1";
-    overlay.toggleAttribute("inert", hide);
-    overlay.style.visibility = hide ? "hidden" : "visible";
-    document.documentElement.classList.toggle("is-before-close", !hide);
+    const closeEl = document.getElementById("founding-list");
+    const closeTop = closeEl ? closeEl.getBoundingClientRect().top : Number.POSITIVE_INFINITY;
+    const mast = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mast-h")) || 76;
+    // Anchor links stop 80px before the section so the title clears the header.
+    // Reveal the form as soon as that landing is reached, not a fraction later.
+    const arrived = closeTop <= mast + 24;
+    overlay.style.opacity = arrived ? "0" : "1";
+    overlay.toggleAttribute("inert", arrived);
+    overlay.style.visibility = arrived ? "hidden" : "visible";
+    document.documentElement.classList.toggle("is-before-close", !arrived);
   };
 
   lenis.on("scroll", ScrollTrigger.update);
