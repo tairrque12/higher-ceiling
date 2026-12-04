@@ -412,6 +412,11 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const story: Story = { rotY: 0, rotX: 0, offX: 0, offY: 0, scale: 1, book: 0, page: 0, spin: 0, camZ: 6.2, fov: 35, camY: 0, dive: 0, core: 0, scatter: 0, mark: 0, regionL: 0, bookL: 0, marginsGlow: 0, opacity: 1 };
   const perf = { frames: 0, elapsed: 0, slow: 0, dpr: renderer.getPixelRatio() };
 
+  // On a struggling GPU, thin the background stipple while the page moves.
+  // The active engraving keeps every fibre. Always restore the full print at rest.
+  const scrollQuality = { input: -Infinity, previous: 0, slowFrames: 0, thin: false };
+  const backgroundCount = model.points.getAttribute("position").count;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const control = { value: false };
   const frameHooks = new Set<(ctx: FrameContext) => void>();
   const resizeHooks = new Set<() => void>();
@@ -558,6 +563,20 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     const S = story;
     group.rotation.set(S.rotX + L.tiltX, S.rotY + Math.sin(L.drift) * .085 * (1 - S.book) + L.tiltY, 0);
     const artScale=frameManuscript?.(camera,size.width,size.height) ?? 0;
+    const now = performance.now();
+    const moving = artScale > 0 && !opts.capture && !L.paused && now - scrollQuality.input < 220;
+    if (moving) {
+      const interval = now - scrollQuality.previous;
+      scrollQuality.slowFrames = interval > 38 && interval < 300 ? scrollQuality.slowFrames + 1 : 0;
+      if (scrollQuality.slowFrames >= 2) scrollQuality.thin = true;
+    } else {
+      scrollQuality.slowFrames = 0;
+      scrollQuality.thin = false;
+    }
+    scrollQuality.previous = now;
+    const fraction = scrollQuality.thin ? 0.45 : 1;
+    model.points.setDrawRange(0, Math.ceil(backgroundCount * fraction));
+    model.words.instanceCount = Math.ceil(model.wordCount * fraction);
     if (artScale > 0) {
       group.position.set(0, 0, 0);
       if (L.paused) group.rotation.set(0.10, 0.18, 0);
@@ -676,6 +695,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     P.uDiscovery.value=opts.embedded?0:discovery.growth;
     if(relief) relief.uniforms.uShow.value=artScale>0 ? .76 + .24*discovery.levels[0] : 0;
     if(etching){
+      etching.reveal(discovery.levels[2] > 0 ? 2 : discovery.levels[1] > 0 ? 1 : 0);
       const u=etching.uniforms;
       etching.field.visible=discovery.levels[0]>0 && artScale>0;
       u.uChapter.value.set(discovery.levels[0],discovery.levels[1],discovery.levels[2],discovery.growth);
@@ -758,7 +778,14 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     framesDrawn = 0;
     setRunning(!document.hidden);
   };
-  const onScroll = () => wake();
+  const onScroll = () => {
+    if (etching && !opts.capture) {
+      scrollQuality.input = performance.now();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(wake, 240);
+    }
+    wake();
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("hc-ignite", wake);
@@ -834,6 +861,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       clearTimeout(markBox.timer);
       hitTarget.removeEventListener("click", onClick as EventListener);
       (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");
+      clearTimeout(settleTimer);
       etching?.dispose();
       occ.material.dispose();
     },

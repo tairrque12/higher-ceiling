@@ -68,6 +68,7 @@ export function makeEtching(mesh: BrainMesh, coarse: boolean) {
     detail: number[] = [],
     relief: number[] = [];
   const segments: number[] = [];
+  const runs: { grains: number; indices: number }[] = [];
   // The first network junction sits inside the retained discovery wave. Its
   // upper limb ends at the foot of the third study's emerging fold.
   const placement = [
@@ -97,6 +98,7 @@ export function makeEtching(mesh: BrainMesh, coarse: boolean) {
       detail.push(stage, g.birth, g.phase, g.weight);
       relief.push(g.lift);
     });
+    runs.push({ grains: target.length / 3, indices: segments.length });
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(target), 3));
@@ -184,6 +186,10 @@ export function makeEtching(mesh: BrainMesh, coarse: boolean) {
   return {
     field,
     uniforms,
+    reveal(stage: Study) {
+      geometry.setDrawRange(0, runs[stage].grains);
+      fibres.setDrawRange(0, runs[stage].indices);
+    },
     dispose() {
       fibres.dispose();
       geometry.dispose();
