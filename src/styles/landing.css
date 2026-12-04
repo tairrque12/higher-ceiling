@@ -1609,3 +1609,12 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
   .threshold-copy .ld-h2 { font-size: clamp(3rem, 11.2vw, 4.5rem); max-width: 12ch; }
   .threshold-copy .hero-invitation { width: min(100%, 22rem); }
 }
+
+/* The field itself interpolates the scroll states. */
+.threshold-field { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.rq-paused):not([data-tier="C"]) .threshold-copy .ld-h2 {
+    transform: translateY(calc((1 - var(--threshold-arrival, 1)) * 12px));
+    opacity: calc(.84 + .16 * var(--threshold-arrival, 1));
+  }
+}
