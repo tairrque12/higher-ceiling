@@ -1,8 +1,9 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { copy } from "@/copy";
 import { igniteHover, setIgniteHover, setIgniteLevels, subscribeIgniteHover } from "@/brain/ignite";
 import { selectedPathway, setSelectedPathway, subscribePathway } from "@/brain/selection";
-import { DISCOVERY_BEATS, clamp, discoveryState, setDiscoveryVisual } from "@/brain/discovery";
+import { ExposureSequence } from "./ExposureSequence";
+import { clamp, discoveryState, setDiscoveryVisual } from "@/brain/discovery";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
 import { SignupForm } from "./SignupForm";
@@ -16,7 +17,7 @@ function Cta({ id }: { id?: string }) {
 }
 
 export function LandingPage() {
-  const selected = useSyncExternalStore(subscribePathway, selectedPathway, () => -1);
+
 
   useEffect(() => {
     let frame=0;
@@ -29,8 +30,17 @@ export function LandingPage() {
       const inHero=(hero?.bottom??0)>h*.42;
       const active=(exposure?.top??h)<h*.7&&(why?.top??0)>h*.35;
       const current=selectedPathway();
-      const beats=[...document.querySelectorAll<HTMLElement>(".ld-discovery-beat")];
-      const progress=beats.map(el=>{const rect=(el.querySelector(".ld-discovery-copy")??el).getBoundingClientRect();return clamp((h*.9-rect.top)/(h*.5));});
+      const sequence=document.querySelector<HTMLElement>(".exposure-track");
+      const panel=sequence?.querySelector<HTMLElement>(".exposure-panel");
+      const travel=sequence && panel ? sequence.offsetHeight-panel.offsetHeight : 0;
+      const position=sequence && travel>0 ? clamp(-sequence.getBoundingClientRect().top/travel)*3 : 0;
+      const step=Math.min(2,Math.floor(position));
+      const progress=[0,1,2].map(i=>clamp((position-i)*3));
+      if(sequence){
+        sequence.dataset.step=String(step);
+        const still=document.documentElement.classList.contains("rq-paused") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+        progress.forEach((value,i)=>sequence.style.setProperty(`--beat-${i}`,String(still ? Number(i<=step) : value)));
+      }
       const strength=document.getElementById("strength")?.getBoundingClientRect();
       const strengthCopy=document.querySelector("#strength>.ld-sec-copy")?.getBoundingClientRect();
       const growth=strength&&strengthCopy?clamp((h*.9-strengthCopy.top)/(h*.48)):0;
@@ -38,7 +48,6 @@ export function LandingPage() {
       const state=discoveryState(active?(paused?progress.map(v=>v>.5?1:0):progress):[0,0,0],active?(paused?(growth>.5?1:0):growth):0,active||inHero?current:-1,active||inHero?igniteHover():-1);
       setDiscoveryVisual(state);
       setIgniteLevels(state.levels);
-      beats.forEach((el,i)=>el.toggleAttribute("data-entered",active&&progress[i]>.6));
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
     update();
@@ -105,37 +114,7 @@ export function LandingPage() {
         </section>
 
         <section className="ld-sec" id="exposure" aria-labelledby="exposure-title">
-          <div className="ld-sec-copy">
-            <p className="ld-eyebrow">{copy.exposure.eyebrow}</p>
-            <h2 className="ld-h2" id="exposure-title">
-              {copy.exposure.title}
-            </h2>
-            <p className="ld-sec-lede">{copy.exposure.lede}</p>
-          </div>
-          <div className="ld-discovery-sequence">
-            {DISCOVERY_BEATS.map((beat,index)=>(
-              <article className="ld-discovery-beat" key={copy.exposure.items[index].id}>
-                <div className="ld-discovery-copy">
-                  <button
-                    id={`exposure-${copy.exposure.items[index].id}`}
-                    type="button"
-                    className="ld-exposure ld-discovery-control"
-                    aria-pressed={selected===index}
-                    onClick={()=>setSelectedPathway(selected===index?-1:index)}
-                    onMouseEnter={()=>setIgniteHover(index)}
-                    onMouseLeave={()=>setIgniteHover(-1)}
-                    onFocus={()=>setIgniteHover(index)}
-                    onBlur={()=>setIgniteHover(-1)}
-                  >
-                    <span className="ld-discovery-meta"><span>{index+1} / {copy.exposure.items[index].name}</span><span aria-hidden="true">↗</span></span>
-                    <span className="ld-discovery-title">{beat.title}</span>
-                    <span className="ld-discovery-description">{beat.description}</span>
-                  </button>
-                  <div className="ld-discovery-signal"><span aria-hidden="true"/>{beat.signal}</div>
-                </div>
-              </article>
-            ))}
-          </div>
+          <ExposureSequence />
         </section>
 
         <section className="ld-sec ld-strength" id="strength" aria-labelledby="strength-title">
