@@ -19,7 +19,7 @@ function memoryKv(): KvLike & { data: Map<string, string> } {
 }
 
 function deps(extra: { sent?: InterestRecord[] } = {}) {
-  return { now: () => NOW, id: () => "fixed-id", sendConfirmation: async (_env: unknown, record: InterestRecord) => { extra.sent?.push(record); } };
+  return { now: () => NOW, id: () => "fixed-id", sendConfirmation: async (_env: unknown, record: InterestRecord) => { extra.sent?.push(record); return true; } };
 }
 
 async function read(res: Response) { return (await res.json()) as Record<string, any>; }
@@ -59,7 +59,7 @@ describe("handleInterest: stored", () => {
     kv.put = async (k, v) => { order.push("put"); await put(k, v); };
     const res = await handleInterest(post(valid), { INTEREST: kv }, {
       ...deps(),
-      sendConfirmation: async (_env, record) => { order.push("send"); sent.push(record); },
+      sendConfirmation: async (_env, record) => { order.push("send"); sent.push(record); return true; },
     });
     assert.equal(res.status, 200);
     assert.deepEqual(order, ["put", "send"]);
@@ -74,8 +74,73 @@ describe("handleInterest: stored", () => {
       sendConfirmation: async () => { throw new Error("mail down for ada@example.com"); },
     });
     assert.equal(res.status, 200);
-    assert.equal((await read(res)).stored, true);
+    const body = await read(res);
+    assert.equal(body.stored, true);
+    assert.equal(body.emailed, false);
     assert.equal(kv.data.size, 1);
+  });
+
+  it("returns emailed:true only after the confirmation send is accepted", async () => {
+    const res = await handleInterest(post(valid), { INTEREST: memoryKv() }, deps());
+    const body = await read(res);
+    assert.equal(body.stored, true);
+    assert.equal(body.emailed, true);
+  });
+
+  it("returns emailed:false with stored:true when the send is skipped (for example the key is missing)", async () => {
+    const res = await handleInterest(post(valid), { INTEREST: memoryKv() }, { ...deps(), sendConfirmation: async () => false });
+    const body = await read(res);
+    assert.equal(body.stored, true);
+    assert.equal(body.emailed, false);
+  });
+
+  it("waits for the send before answering, so emailed is never optimistic", async () => {
+    let finished = false;
+    const res = await handleInterest(post(valid), { INTEREST: memoryKv() }, {
+      ...deps(),
+      sendConfirmation: async () => { await new Promise((r) => setTimeout(r, 20)); finished = true; return true; },
+    });
+    assert.equal(finished, true);
+    assert.equal((await read(res)).emailed, true);
+  });
+
+  it("logs only the error class when the send throws, and the response carries no PII", async () => {
+    const logged: string[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => { logged.push(args.map(String).join(" ")); };
+    try {
+      const res = await handleInterest(post(valid), { INTEREST: memoryKv() }, {
+        ...deps(),
+        sendConfirmation: async () => { throw new Error("mail down for ada@example.com"); },
+      });
+      const text = JSON.stringify(await read(res));
+      for (const secret of ["ada@example.com", "Ada", "Baker", "555-0100", "Acme"]) {
+        assert.equal(text.includes(secret), false, `body leaked ${secret}`);
+        assert.equal(logged.join("\n").includes(secret), false, `log leaked ${secret}`);
+      }
+      assert.ok(logged.join("\n").includes("Error"));
+    } finally {
+      console.error = original;
+    }
+  });
+
+  it("wires the real hook: key present -> Resend accepts -> emailed:true; key missing -> emailed:false", async () => {
+    const realFetch = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string | URL | Request) => { calls.push(String(url)); return Response.json({ id: "x" }); }) as typeof fetch;
+    const original = console.error;
+    console.error = () => {};
+    try {
+      const withKey = await read(await handleInterest(post(valid), { INTEREST: memoryKv(), RESEND_API_KEY: "re_test" }, { now: () => NOW, id: () => "a" }));
+      assert.equal(withKey.emailed, true);
+      const noKey = await read(await handleInterest(post(valid), { INTEREST: memoryKv() }, { now: () => NOW, id: () => "b" }));
+      assert.equal(noKey.emailed, false);
+      assert.equal(noKey.stored, true);
+      assert.deepEqual(calls, ["https://api.resend.com/emails"]);
+    } finally {
+      globalThis.fetch = realFetch;
+      console.error = original;
+    }
   });
 });
 
@@ -130,6 +195,7 @@ describe("handleInterest: honeypot", () => {
     const body = await read(res);
     assert.equal(body.ok, true);
     assert.equal(body.stored, false);
+    assert.equal(body.emailed, false);
     assert.equal(kv.data.size, 0);
     assert.equal(sent.length, 0);
   });
