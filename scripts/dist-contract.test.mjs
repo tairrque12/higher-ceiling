@@ -252,3 +252,18 @@ test("join has its own share metadata and the homepage keeps its source metadata
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, "");
   assert.equal(withoutRouteMetadata(join), withoutRouteMetadata(home), "other head content stays unchanged");
 });
+
+test("sitemap and prerendered pages expose the join route and touch icon", () => {
+  const sitemap = read("sitemap.xml");
+  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
+  assert.ok(exists("apple-touch-icon.png"), "touch icon must be in dist");
+  const icon = fs.readFileSync(path.join(dist, "apple-touch-icon.png"));
+  assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "touch icon is PNG");
+  assert.equal(icon.readUInt32BE(16), 180, "touch icon width");
+  assert.equal(icon.readUInt32BE(20), 180, "touch icon height");
+  for (const page of ["index.html", "join/index.html"]) {
+    const icons = tags(read(page), "link").filter((tag) => attr(tag, "rel") === "apple-touch-icon");
+    assert.equal(icons.length, 1, `${page}: exactly one touch icon`);
+    assert.equal(attr(icons[0], "href"), "/apple-touch-icon.png");
+  }
+});
