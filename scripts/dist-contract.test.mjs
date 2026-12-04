@@ -206,3 +206,64 @@ test("(5) on phones the second poster figure reuses the phone poster, so only on
   assert.ok(phoneBlock, "a media block must point .mind-art at poster-light-m / poster-dark-m");
   assert.match(phoneBlock[0], /^@media[^{]*767\.98px/, "and it must be the stacked-layout breakpoint");
 });
+
+test("join has its own share metadata and the homepage keeps its source metadata", () => {
+  const head = (html) => {
+    const match = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+    assert.ok(match, "missing document head");
+    return match[1];
+  };
+  const source = head(fs.readFileSync(path.resolve("index.html"), "utf8"));
+  const home = head(read("index.html"));
+  const join = head(read("join/index.html"));
+  const metadata = (html) => {
+    const title = html.match(/<title>([^<]*)<\/title>/i);
+    assert.ok(title, "missing title");
+    const result = { title: title[1] };
+    for (const tag of tags(html, "meta")) {
+      const key = attr(tag, "property") || attr(tag, "name");
+      if (["description", "og:title", "og:description", "og:url", "og:image", "twitter:title", "twitter:description"].includes(key)) {
+        assert.equal(result[key], undefined, `duplicate ${key}`);
+        result[key] = attr(tag, "content");
+      }
+    }
+    const canonical = tags(html, "link").filter((tag) => attr(tag, "rel") === "canonical");
+    assert.equal(canonical.length, 1, "exactly one canonical");
+    result.canonical = attr(canonical[0], "href");
+    return result;
+  };
+  assert.deepEqual(metadata(home), metadata(source), "homepage metadata must match index.html");
+  const title = "Join The Higher Ceiling Fellowship";
+  const description = "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.";
+  assert.deepEqual(metadata(join), {
+    title,
+    description,
+    canonical: "https://higherceiling.org/join",
+    "og:title": title,
+    "og:description": description,
+    "og:url": "https://higherceiling.org/join",
+    "og:image": "https://higherceiling.org/og-image.png",
+    "twitter:title": title,
+    "twitter:description": description,
+  });
+  const withoutRouteMetadata = (html) => html
+    .replace(/<title>[^<]*<\/title>/i, "")
+    .replace(/<meta (?:name|property)="(?:description|og:title|og:description|og:url|twitter:title|twitter:description)" content="[^"]*"\s*\/>/gi, "")
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, "");
+  assert.equal(withoutRouteMetadata(join), withoutRouteMetadata(home), "other head content stays unchanged");
+});
+
+test("sitemap and prerendered pages expose the join route and touch icon", () => {
+  const sitemap = read("sitemap.xml");
+  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
+  assert.ok(exists("apple-touch-icon.png"), "touch icon must be in dist");
+  const icon = fs.readFileSync(path.join(dist, "apple-touch-icon.png"));
+  assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "touch icon is PNG");
+  assert.equal(icon.readUInt32BE(16), 180, "touch icon width");
+  assert.equal(icon.readUInt32BE(20), 180, "touch icon height");
+  for (const page of ["index.html", "join/index.html"]) {
+    const icons = tags(read(page), "link").filter((tag) => attr(tag, "rel") === "apple-touch-icon");
+    assert.equal(icons.length, 1, `${page}: exactly one touch icon`);
+    assert.equal(attr(icons[0], "href"), "/apple-touch-icon.png");
+  }
+});
