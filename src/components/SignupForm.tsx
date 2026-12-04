@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { copy } from "@/copy";
+import { roleLabel } from "@/join/roleCopy";
 import {
   INTERESTS,
   INVOLVEMENT,
@@ -218,8 +219,8 @@ export function SignupForm({ onDone }: { onDone: () => void }) {
   const chosen = INTERESTS.filter((item) => picked.includes(item.id)).map((item) => interestLabel(item.id, item.label));
   const recap = role
     ? chosen.length
-      ? `${copy.join.recapYou} ${role.label} · ${copy.join.recapInterests} ${chosen.join(", ")}`
-      : `${copy.join.recapYou} ${role.label}`
+      ? `${copy.join.recapYou} ${roleLabel(role.id)} · ${copy.join.recapInterests} ${chosen.join(", ")}`
+      : `${copy.join.recapYou} ${roleLabel(role.id)}`
     : "";
   const hint =
     current === "interests" ? copy.join.hintSupport : current === "who" && role && !showsInterests(role.id) ? copy.join.hintSupport : current === "who" ? copy.join.hintFamily : "";
@@ -280,7 +281,7 @@ export function SignupForm({ onDone }: { onDone: () => void }) {
                       ✓
                     </span>
                   ) : null}
-                  {item.label}
+                  {roleLabel(item.id)}
                 </button>
               );
             })}
