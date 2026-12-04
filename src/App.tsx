@@ -17,6 +17,10 @@ export function App() {
       <Masthead />
       <main id="content" tabIndex={-1}>
         <Hero />
+        <div className="bridge" aria-hidden="true">
+          <div className="bridge-inner" />
+        </div>
+        <div id="how" className="how-anchor" />
         <WhyNow />
         <BrainMoment />
         <Ledger />
