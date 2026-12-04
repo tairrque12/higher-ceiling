@@ -89,7 +89,7 @@ uniform float uDiscovery;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
 attribute float aRegion, aRand, aAO;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength, vHoverGold;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
@@ -145,6 +145,7 @@ void main() {
   if (!isBook) a *= 1.0 - tb;
   a *= 1.0 - uPage;
   a *= 1.0 - uScatter * 0.85;
+  vHoverGold = uEmbedded < 0.5 ? uPointerAmt * exp(-dp * dp / 0.24) * (1.0 - tm) : 0.0;
   vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
   vIgnite = ign * (1.0 - tm);
   vStrength = emergence * (1.0 - tm);
@@ -165,7 +166,7 @@ void main() {
 export const pointFrag = /* glsl */ `
 uniform vec3 uInk, uMuted, uLit, uBg, uWarm;
 uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength, vHoverGold;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
@@ -178,11 +179,11 @@ void main() {
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uLit, ascent * 0.62);
-  c = mix(c, uWarm, vStrength * 0.38);
+  c = mix(c, uWarm, max(vStrength * 0.38, vHoverGold * 0.95));
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uInk, vMark * 0.85);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
-  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45);
+  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45 + vHoverGold * 0.7);
   if (a < 0.01) discard;
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);

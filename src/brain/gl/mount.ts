@@ -618,7 +618,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     }
     markBox.amt += ((lens ? (L.paused ? 0.6 : 1) : 0) - markBox.amt) * (opts.capture ? 1 : k);
     if (over) cur.lerp(target, opts.capture ? 1 : 1 - Math.exp(-dt * 14));
-    L.amt += ((over ? 1 : 0) - L.amt) * (opts.capture ? 1 : k);
+    L.amt += ((over ? 1 : 0) - L.amt) * (opts.capture || L.paused ? 1 : k);
     const tilting = pointer.has && !pointer.touch && !opts.embedded?.staticMotion;
     const tx = tilting ? -Math.max(-1, Math.min(1, pointer.ndc.y)) * TILT_MAX * (1 - S.book) : 0;
     const ty = tilting ? Math.max(-1, Math.min(1, pointer.ndc.x)) * TILT_MAX * (1 - S.book) : 0;
