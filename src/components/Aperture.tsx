@@ -111,11 +111,12 @@ export function Aperture() {
                 <img
                   src={path.src}
                   alt={path.alt}
-                  width={864}
-                  height={1152}
+                  width={768}
+                  height={1024}
                   decoding="async"
                   fetchPriority={index === 0 ? "high" : undefined}
                 />
+                <span className="plate-mark" style={{ left: path.mark[0], top: path.mark[1] }} aria-hidden="true" />
               </div>
               <div className="notes" id={notesId} aria-hidden={open ? undefined : true}>
                 <div className="notes-in">

@@ -10,7 +10,7 @@ export function Masthead() {
             <rect x="1" y="1" width="30" height="30" />
             <rect x="7" y="10" width="8" height="10" fill="currentColor" />
             <path d="M1 1 L7 10 M1 31 L7 20 M31 1 L15 10 M31 31 L15 20" />
-            <path d="M15 15 H31" />
+            <path className="sight" d="M15 15 H31" />
           </svg>
           <span className="wordmark">{copy.mast.wordmark}</span>
         </a>
