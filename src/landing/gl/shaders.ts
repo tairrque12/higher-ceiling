@@ -1,0 +1,135 @@
+// Engraving shaders, ported from the S-002 v0.3.1 prototype (sculpted brain). Stipple density and darkness follow the
+// sulcus AO term; Lambert from the upper left plus a silhouette rim; dark mode inverts so lit gyri
+// glow cream. Depth fog fades toward the page background.
+
+const ROT_Y = /* glsl */ `
+uniform vec3 uPivot;
+vec3 rotY(vec3 p, float a) {
+  p -= uPivot;
+  float c = cos(a), s = sin(a);
+  return uPivot + vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}`;
+
+export const wordVert = /* glsl */ `
+uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uCore, uPageH, uDarkV, uSpin, uMark, uMarkH, uMPAmt;
+uniform vec3 uPointer, uMP;
+attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
+attribute vec4 aUV;
+attribute float aAspect, aRand, aKind, aAO; // aKind: 0 surface word, 1 core word (dive only)
+varying vec2 vUv;
+varying float vAlpha, vLight, vGlow;
+${ROT_Y}
+void main() {
+  float dp = distance(aBrain, uPointer);
+  float f = uPointerAmt * exp(-dp * dp / 0.06);
+  vec3 b = aBrain + aNormal * (f * 0.16 + sin(uTime * 0.55 + aRand * 6.283) * 0.006 * uDrift);
+  vec4 wb = modelMatrix * vec4(b, 1.0);
+  vec3 nW = normalize(mat3(modelMatrix) * aNormal);
+  float tb = clamp(uBook * 1.5 - aRand * 0.5, 0.0, 1.0); tb = tb * tb * (3.0 - 2.0 * tb);
+  float tp = clamp(uPage * 1.5 - aRand * 0.5, 0.0, 1.0); tp = tp * tp * (3.0 - 2.0 * tp);
+  vec3 bookW = rotY(aBook, uSpin);
+  vec3 w = mix(wb.xyz, bookW, tb);
+  w = mix(w, aPage, tp);
+  // the colophon pour: each word dips below its target along a quadratic curve, staggered by aRand, then the lens spreads it
+  float tm = clamp(uMark * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
+  vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
+  w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;
+  vec2 md = aMark.xy - uMP.xy;
+  float f2 = uMPAmt * tm * exp(-dot(md, md) / 0.06);
+  w += vec3(md * f2 * 1.5, f2 * 0.12);
+  // quad axes: tangent to the surface on the brain, camera-facing as a cluster or a page
+  vec3 R = normalize(cross(vec3(0.0, 1.0, 0.0), nW) + vec3(1e-4, 0.0, 0.0));
+  vec3 U = normalize(cross(nW, R));
+  float flat_ = max(max(max(tb, tp), aKind), tm);
+  R = normalize(mix(R, vec3(1.0, 0.0, 0.0), flat_));
+  U = normalize(mix(U, vec3(0.0, 1.0, 0.0), flat_));
+  float sm = aKind > 0.5 ? 1.0 : (fract(aRand * 31.7) < 0.1 ? 1.75 : (fract(aRand * 31.7) < 0.35 ? 1.2 : 0.9));
+  float h = aKind > 0.5 ? uSize * 1.7 : mix(uSize * sm * (1.0 + f * 0.9 + uHover * 0.25) * mix(1.0, 0.62, tb), uPageH, tp);
+  h = mix(h, uMarkH * mix(1.0, sm, 0.35) * (1.0 + f2 * 1.9), tm);
+  vec3 pos = w + R * position.x * h * aAspect + U * position.y * h;
+  vec3 toCam = normalize(cameraPosition - w);
+  float facing = dot(nW, toCam);
+  vLight = clamp(dot(nW, normalize(vec3(-0.5, 0.8, 0.6))) * 0.5 + 0.5, 0.0, 1.0);
+  float back = smoothstep(-0.15, 0.35, (bookW.z - rotY(aCenter, uSpin).z) / max(0.05, distance(aBook, aCenter))) * 0.85 + 0.15;
+  float a = mix(smoothstep(-0.25, 0.3, facing), 1.0, flat_) * mix(1.0, back, tb * (1.0 - tp));
+  a *= mix(1.0, uCore, aKind);
+  float ink = mix(0.72, 1.0, fract(aRand * 13.7));
+  float shade = mix(uDarkV > 0.5 ? 0.6 + 0.4 * vLight + aAO * 0.3 : 0.55 + 0.45 * (1.0 - vLight) + aAO * 0.35, 1.0, flat_);
+  vAlpha = a * ink * clamp(shade, 0.0, 1.0) * (1.0 - 0.3 * tp * step(0.6, fract(aRand * 7.0)));
+  float keep = step(fract(aRand * 3.17), 0.13);
+  vAlpha *= mix(1.0, mix(0.45 + 0.45 * fract(aRand * 5.3), keep, clamp(f2 * 1.6, 0.0, 1.0)), tm);
+  vGlow = (f + uHover * 0.35) * (1.0 - tm) + f2 * 0.45 * uDarkV;
+  vUv = aUV.xy + uv * aUV.zw;
+  gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
+}`;
+
+export const wordFrag = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform vec3 uInk, uLit, uBg;
+uniform float uOpacity, uDark;
+varying vec2 vUv;
+varying float vAlpha, vLight, vGlow;
+void main() {
+  float t = smoothstep(0.08, 0.55, texture2D(uAtlas, vUv).r);
+  float a = t * vAlpha * uOpacity;
+  if (a < 0.02) discard;
+  vec3 c = mix(uInk, uLit, clamp(vGlow * 0.9 + (uDark > 0.5 ? vLight * 0.35 : 0.0), 0.0, 1.0));
+  float depth = gl_FragCoord.z / gl_FragCoord.w;
+  c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
+  gl_FragColor = vec4(c, a);
+}`;
+
+export const pointVert = /* glsl */ `
+uniform float uTime, uPointerAmt, uPx, uHoverAmt, uDrift, uScatter, uDarkV, uMark, uMPAmt;
+uniform vec3 uPointer, uMP;
+attribute vec3 aBrain, aNormal, aMark;
+attribute float aRand, aAO;
+varying float vAlpha, vHot, vMark;
+void main() {
+  float dp = distance(aBrain, uPointer);
+  float f = uPointerAmt * exp(-dp * dp / 0.05);
+  vec3 b = aBrain + aNormal * (f * 0.12 + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
+  vec4 wb = modelMatrix * vec4(b, 1.0);
+  vec3 nW = normalize(mat3(modelMatrix) * aNormal);
+  vec3 w = wb.xyz;
+  w += normalize(w + vec3(0.0001)) * uScatter * (0.45 + aRand * 2.1);
+  float tm = clamp(uMark * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
+  vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
+  w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;
+  vec2 md = aMark.xy - uMP.xy;
+  float f2 = uMPAmt * tm * exp(-dot(md, md) / 0.06);
+  w += vec3(md * f2 * 1.5, f2 * 0.12);
+  vec4 mv = viewMatrix * vec4(w, 1.0);
+  float light = clamp(dot(nW, normalize(vec3(-0.45, 0.75, 0.55))) * 0.5 + 0.5, 0.0, 1.0);
+  float facing = dot(nW, normalize(cameraPosition - w));
+  float rim = 1.0 - abs(facing);
+  float shade = uDarkV > 0.5
+    ? clamp(0.45 + 0.45 * light + 0.55 * aAO + 0.4 * pow(rim, 3.0), 0.0, 1.0)
+    : clamp(0.62 + 0.32 * (1.0 - light) + 0.45 * aAO + 0.28 * pow(rim, 3.0), 0.0, 1.0);
+  float a = smoothstep(-0.2, 0.15, facing);
+  a = mix(a, 1.0, tm);
+  a *= 1.0 - uScatter * 0.72 * (1.0 - tm);
+  vHot = (uHoverAmt * 0.65 + f) * (1.0 - tm);
+  vAlpha = a * mix(shade, 1.0, clamp(vHot, 0.0, 1.0) * 0.55);
+  vAlpha = mix(vAlpha, (0.35 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.8 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
+  vMark = tm;
+  float sz = (1.0 + f * 0.55) * mix(1.0, 1.55, tm) * (1.0 + f2 * 0.35 * tm);
+  gl_PointSize = max(1.8, uPx * sz * 2.35 / max(1.0, -mv.z));
+  gl_Position = projectionMatrix * mv;
+}`;
+
+export const pointFrag = /* glsl */ `
+uniform vec3 uInk, uLit, uBg;
+uniform float uOpacity;
+varying float vAlpha, vHot, vMark;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float r = length(q);
+  float m = 1.0 - smoothstep(0.42, 1.0, r);
+  vec3 c = mix(uInk, uLit, clamp(vHot * 0.4, 0.0, 1.0));
+  float a = m * vAlpha * uOpacity;
+  if (a < 0.02) discard;
+  float depth = gl_FragCoord.z / gl_FragCoord.w;
+  c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * (1.0 - vMark) * 0.55);
+  gl_FragColor = vec4(c, a);
+}`;
