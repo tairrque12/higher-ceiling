@@ -23,7 +23,6 @@
           try { paused = paused || localStorage.getItem("hc-motion") === "off"; } catch (e) {}
           d.classList.toggle("hc-reduce", reduced);
           d.classList.toggle("hc-paused", paused);
-          if (!reduced) d.classList.add("is-live");
           d.dataset.tier = /^[ABC]$/.test(tier) ? tier : reduced || save || memory < 4 ? "C" : "pending";
         } catch (e) {}
       })();
@@ -31,8 +30,8 @@
     <meta name="description" content="A free fellowship in Austin, Texas for rising seniors to explore college, skilled trades, military service, and going straight to work — with real visits and a mentor." />
     <link rel="canonical" href="https://higherceiling.org/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#F3F1E9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#11151D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1B1917" media="(prefers-color-scheme: dark)" />
     <meta property="og:site_name" content="Higher Ceiling" />
     <meta property="og:title" content="Higher Ceiling — See what's actually out there." />
     <meta property="og:description" content="A free fellowship in Austin, Texas. Explore college, skilled trades, military service, and going straight to work — with real visits and a mentor." />

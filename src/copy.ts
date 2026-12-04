@@ -17,27 +17,6 @@ export const copy = {
     themeToDark: "Switch to dark mode",
     skip: "Skip to content",
   },
-  story: {
-    hook: ["You don't have to have", "your life figured out", "by graduation."] as const,
-    problemTitle: ["You usually hear about", "one or two options."] as const,
-    problem:
-      "After high school, college gets most of the explanation. A trade, the military, or a job might come up in passing. You are asked to choose before you have seen the work.",
-    windowsTitle: ["See what's actually", "out there."] as const,
-    windowsNote:
-      "Drawn studies, not partner sites. Photographs from real visits replace them once Cohort 1 begins.",
-    windowsLabel: "The four paths. Choose one to read what a visit covers. Arrow keys move between them. Escape closes.",
-    showPath: "Show what a visit covers.",
-    howTitle: ["See it.", "Then decide."] as const,
-    how: [
-      "Visit real workplaces and training programs.",
-      "Meet a mentor who has taken the path you're considering.",
-      "Then decide what fits you.",
-    ] as const,
-    closeTitle: ["Join the", "Founding List"] as const,
-    closeNote:
-      "We write from hello@higherceiling.org when there is a real next step. Joining decides nothing for you.",
-    closeMeta: "Austin, Texas · Founding cohort · Free for selected fellows.",
-  },
   hero: {
     eyebrow: "The Higher Ceiling Fellowship",
     meta: "Austin, Texas · Founding Cohort · Free for selected fellows",
@@ -163,12 +142,12 @@ export const copy = {
     ],
   },
   band: {
-    title: "Join the Founding List",
+    title: "Be part of Cohort 1.",
     legend: "I’m interested as a…",
     name: "Full name",
     email: "Email address",
     place: "City / State",
-    submit: "Join the Founding List",
+    submit: "Count Me In",
     sending: "Sending",
     company: "Company",
   },
