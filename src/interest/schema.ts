@@ -18,6 +18,7 @@ export type Field = "role" | "name" | "email" | "place" | "form";
 export type InterestErrors = Partial<Record<Field, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_MAX = 120;
 const ROLE_IDS = new Set<string>(ROLES.map((role) => role.id));
 
 const DETAIL: Record<RoleId, string> = {
@@ -32,8 +33,13 @@ export function nextStep(role: RoleId): string {
 }
 
 function text(value: unknown, max: number): string {
+  return plain(value).slice(0, max);
+}
+
+/** Trim only. Never shorten an email before it is checked. */
+function plain(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.replace(/\s+/g, " ").trim().slice(0, max);
+  return value.replace(/\s+/g, " ").trim();
 }
 
 export type InterestResult =
@@ -48,12 +54,13 @@ export function validateInterest(input: unknown): InterestResult {
   const errors: InterestErrors = {};
   const role = typeof body.role === "string" ? body.role : "";
   const name = text(body.name, 80);
-  const email = text(body.email, 120);
+  const email = plain(body.email);
   const place = text(body.place, 80);
 
   if (!ROLE_IDS.has(role)) errors.role = "Choose how you want to take part.";
   if (name.length < 2) errors.name = "Enter your full name.";
-  if (!EMAIL.test(email)) errors.email = "Enter a valid email address.";
+  if (email.length > EMAIL_MAX) errors.email = "That email address is too long.";
+  else if (!EMAIL.test(email)) errors.email = "Enter a valid email address.";
   if (place.length < 2) errors.place = "Enter your city and state.";
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };

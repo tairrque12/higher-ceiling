@@ -26,6 +26,20 @@ describe("validateInterest", () => {
     assert.equal(result.errors.place, "Enter your city and state.");
   });
 
+  it("rejects an email that is longer than 120 characters", () => {
+    const email = `${"a".repeat(64)}@${"b".repeat(50)}.example.com`;
+    assert.ok(email.length > 120);
+    const result = validateInterest({
+      role: "student-or-parent",
+      name: "Ada Baker",
+      email,
+      place: "Austin, TX",
+    });
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.errors.email, "That email address is too long.");
+  });
+
   it("treats a filled honeypot as spam", () => {
     const result = validateInterest({
       role: "supporter",
