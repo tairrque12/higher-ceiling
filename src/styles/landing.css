@@ -656,15 +656,22 @@ html.rq-foot-in .ld-pause { visibility: hidden; pointer-events: none; }
   aspect-ratio: 1.28;
   pointer-events: none;
 }
+/* The poster is a real <img> (LandingPage) so the browser finds and prioritises it from the HTML. */
 .mind-hero-art {
   z-index: 1;
-  background: url("/landing/poster-light-d.webp") center/contain no-repeat;
 }
-.dark .mind-hero-art {
-  background-image: url("/landing/poster-dark-d.webp");
+.mind-hero-art picture,
+.mind-hero-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.rq-gl-on .mind-hero-art {
-  background: none;
+.mind-hero-art img {
+  object-fit: contain;
+  object-position: center;
+}
+.rq-gl-on .mind-hero-art picture {
+  visibility: hidden;
 }
 .ld-stage .ld-poster {
   display: none;
@@ -801,6 +808,12 @@ html[data-mind-live]:not(.rq-gl-on) .mind-art {
   background: url("/landing/poster-light-d.webp") center / contain no-repeat;
 }
 html.dark[data-mind-live]:not(.rq-gl-on) .mind-art { background-image: url("/landing/poster-dark-d.webp"); }
+/* Stacked layouts show the same phone-sized poster here as in the hero, so a phone downloads one poster.
+   Kept above the per-beat rules below so those still win. */
+@media (max-width: 767.98px), (max-aspect-ratio: 21/20) {
+  html[data-mind-live]:not(.rq-gl-on) .mind-art { background-image: url("/landing/poster-light-m.webp"); }
+  html.dark[data-mind-live]:not(.rq-gl-on) .mind-art { background-image: url("/landing/poster-dark-m.webp"); }
+}
 html[data-mind-live]:not(.rq-gl-on) .mind-track:where([data-beat="0"], [data-beat="1"], [data-beat="2"], [data-beat="3"]) .mind-art {
   background-image: var(--plates);
   background-size: 400% 100%;
@@ -811,12 +824,6 @@ html[data-mind-live]:not(.rq-gl-on) .mind-track[data-beat="2"] .mind-art { backg
 html[data-mind-live]:not(.rq-gl-on) .mind-track[data-beat="3"] .mind-art { background-position-x: 100%; }
 html[data-mind-static] .ld-stage {
   visibility: hidden;
-}
-html[data-mind-static] .mind-hero-art {
-  background: url("/landing/poster-light-d.webp") center/contain no-repeat;
-}
-html.dark[data-mind-static] .mind-hero-art {
-  background-image: url("/landing/poster-dark-d.webp");
 }
 .mind-static-art {
   float: right;
