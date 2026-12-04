@@ -1091,11 +1091,19 @@ html.dark .band {
   text-transform: none;
 }
 
-.when-paused { display: none; }
+.when-paused,
+.when-reduced { display: none; }
 
 html.hc-paused .when-playing { display: none; }
 
 html.hc-paused .when-paused { display: inline; }
+
+html.hc-reduce .when-playing,
+html.hc-reduce .when-paused { display: none; }
+
+html.hc-reduce .when-reduced { display: inline; }
+
+html.hc-reduce .pause { pointer-events: none; }
 
 .colo-label { margin-bottom: 1.25rem; }
 
