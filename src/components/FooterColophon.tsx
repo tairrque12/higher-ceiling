@@ -24,7 +24,7 @@ export function FooterColophon() {
         <nav className="ld-elsewhere" aria-label={copy.footer.nav}>
           <ul className="ld-elsewhere-list">
             <li>
-              <a className="ld-elsewhere-link" href="#join">
+              <a className="ld-elsewhere-link" href="/join">
                 <Icon d="M5 12.5l4.5 4.5L19 7" />
                 <span className="ld-elsewhere-text">
                   Join The Higher Ceiling Fellowship <span aria-hidden="true">↑</span>
