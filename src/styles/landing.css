@@ -1527,3 +1527,32 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
 
 .invitation-section .hero-invitation { margin-top: 1.8rem; }
 .invitation-section .hero-invitation-note { margin-top: .75rem; }
+
+/* The invitation gathers the existing particle language around the reading space. */
+.invitation-section {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: min(100svh, 68rem);
+  padding: clamp(7rem, 13vh, 10rem) 1.5rem;
+  overflow: hidden;
+  background: var(--background);
+}
+.threshold-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.threshold-copy { width: min(100%, 62rem); text-align: center; }
+.threshold-copy .ld-eyebrow { color: var(--primary); }
+.threshold-copy .ld-h2 {
+  max-width: 13ch;
+  margin: 1.1rem auto 0;
+  font: 450 clamp(3.4rem, 7.2vw, 7.25rem)/.98 var(--font-serif);
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.threshold-copy .hero-invitation { margin-top: clamp(2rem, 5vh, 3.5rem); }
+.threshold-copy .hero-invitation-note { margin: .9rem auto 0; max-width: 37rem; }
+@media (max-width: 767.98px) {
+  .invitation-section { min-height: 76svh; padding: 7rem 1.25rem; }
+  .threshold-copy .ld-h2 { font-size: clamp(3rem, 11.2vw, 4.5rem); max-width: 12ch; }
+  .threshold-copy .hero-invitation { width: min(100%, 22rem); }
+}

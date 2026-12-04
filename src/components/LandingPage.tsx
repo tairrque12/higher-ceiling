@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { setIgniteHover } from "@/brain/ignite";
 import { setSelectedPathway } from "@/brain/selection";
 import { DiscoverySequence } from "./DiscoverySequence";
+import { ThresholdField } from "./ThresholdField";
 import { FooterColophon } from "./FooterColophon";
 import { FounderLetter } from "./FounderLetter";
 import { LandingStage } from "./LandingStage";
@@ -118,7 +119,8 @@ export function LandingPage() {
         <DiscoverySequence />
 
         <section id="join" className="ld-sec invitation-section" aria-labelledby="invitation-title">
-            <div className="ld-sec-copy">
+            <ThresholdField />
+            <div className="threshold-copy">
               <p className="ld-eyebrow">The Invitation</p>
               <h2 className="ld-h2" id="invitation-title">Possibility begins with a first step.</h2>
               <a className="hero-invitation" href="/join"><span>Join The Higher Ceiling Fellowship</span></a>
