@@ -1,8 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useState } from "react";
+import "./Ascent.css";
 import { copy } from "@/copy";
-import { exposureIgnite, igniteHover, setIgniteHover, setIgniteLevels, subscribeIgniteHover } from "@/brain/ignite";
-import { selectedPathway, setSelectedPathway, subscribePathway } from "@/brain/selection";
-import { LandingStage } from "./LandingStage";
+import { Ascent } from "./Ascent";
 import { PauseMotion } from "./PauseMotion";
 import { SignupForm } from "./SignupForm";
 
@@ -15,54 +14,10 @@ function Cta({ id }: { id?: string }) {
 }
 
 export function LandingPage() {
-  const selected = useSyncExternalStore(subscribePathway, selectedPathway, () => -1);
-
-  useEffect(() => {
-    const update = () => {
-      const mid = window.innerHeight * 0.42;
-      const hero = document.getElementById("hero")?.getBoundingClientRect();
-      const exposure = document.getElementById("exposure")?.getBoundingClientRect();
-      const why = document.getElementById("why")?.getBoundingClientRect();
-      const inHero = (hero?.bottom ?? 0) > mid;
-      const inExposure = (exposure?.top ?? 1) < mid && (why?.top ?? 0) > mid;
-      const current = selectedPathway();
-      const buttons = [...document.querySelectorAll<HTMLElement>(".ld-exposure")];
-      const entered = buttons.map((button) => button.getBoundingClientRect().top < window.innerHeight * 0.78);
-      setIgniteLevels(
-        exposureIgnite({
-          active: inExposure || (inHero && current >= 0),
-          selected: current,
-          hover: igniteHover(),
-          entered,
-        }),
-      );
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    const offSelect = subscribePathway(update);
-    const offHover = subscribeIgniteHover(update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      offSelect();
-      offHover();
-    };
-  }, []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if ((event.target as HTMLElement | null)?.closest("input, textarea, select, button")) return;
-      setSelectedPathway(-1);
-      setIgniteHover(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const [selected, setSelected] = useState(-1);
 
   return (
-    <div className="ld">
+    <div className="ld ascent-page">
       <a className="ld-skip" href="#join">
         {copy.skip}
       </a>
@@ -75,7 +30,7 @@ export function LandingPage() {
       <PauseMotion label={copy.pause} playLabel={copy.play} />
       <main id="main">
         <section className="ld-hero" id="hero" aria-labelledby="ld-h1">
-          <LandingStage />
+          <Ascent hero />
           <div className="ld-copy">
             <h1 className="ld-h1" id="ld-h1">
               {copy.hero.h1}
@@ -102,23 +57,16 @@ export function LandingPage() {
               {copy.exposure.title}
             </h2>
             <p className="ld-sec-lede">{copy.exposure.lede}</p>
-            <div className="ld-exposure-list" role="group" aria-label={copy.exposure.eyebrow}>
-              {copy.exposure.items.map((item, index) => (
-                <button
-                  key={item.id}
-                  id={`exposure-${item.id}`}
-                  type="button"
-                  className="ld-exposure"
-                  aria-pressed={selected === index}
-                  onClick={() => setSelectedPathway(selected === index ? -1 : index)}
-                  onMouseEnter={() => setIgniteHover(index)}
-                  onMouseLeave={() => setIgniteHover(-1)}
-                  onFocus={() => setIgniteHover(index)}
-                  onBlur={() => setIgniteHover(-1)}
-                >
-                  <span className="ld-exposure-name">{item.name}</span>
-                  <span className="ld-exposure-line">{item.line}</span>
-                </button>
+          </div>
+          <div className="ascent-journey">
+            <div className="ascent-sticky"><Ascent /></div>
+            <div className="ascent-chapters">
+              {copy.exposure.items.slice(0, 3).map((item,index) => (
+                <article key={item.id} className="ascent-chapter">
+                  <span className="ascent-index">{index+1} / Firsthand exposure</span>
+                  <h3>{["See the work.","Shadow the work.","Try the work."][index]}</h3>
+                  <p>{item.line}</p>
+                </article>
               ))}
             </div>
           </div>
@@ -156,11 +104,13 @@ export function LandingPage() {
               {copy.examples.title}
             </h2>
             <p className="ld-note">{copy.examples.note}</p>
-            <ul className="ld-examples">
-              {copy.examples.items.map((item) => (
+            <ul className="ld-examples ascent-paths">
+              {copy.examples.items.map((item,index) => (
                 <li key={item.name}>
-                  <span className="ld-example-name">{item.name}</span>
-                  <span className="ld-example-hint">{item.hint}</span>
+                  <button type="button" aria-expanded={selected===index} onClick={()=>setSelected(selected===index?-1:index)}>
+                    <span className="ld-example-name">{item.name}</span><span aria-hidden="true">{selected===index?"−":"+"}</span>
+                  </button>
+                  {selected===index && <p className="ld-example-hint">{item.hint}</p>}
                 </li>
               ))}
             </ul>
@@ -202,7 +152,7 @@ export function LandingPage() {
                 {copy.footer.email}
               </a>
             </p>
-            <p className="ld-credit">{copy.footer.credit}</p>
+
           </div>
         </div>
       </footer>
