@@ -13,15 +13,12 @@ function toggleTheme() {
 
 export function ThemeToggle() {
   return (
-    <button type="button" className="icon-btn" onClick={toggleTheme}>
+    <button type="button" className="toggle" onClick={toggleTheme}>
       <span className="sr-only to-dark">{copy.mast.themeToDark}</span>
       <span className="sr-only to-light">{copy.mast.themeToLight}</span>
-      <svg className="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M14.5 3.2a8.2 8.2 0 1 0 6.3 12.4A7.2 7.2 0 0 1 14.5 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.75" />
-      </svg>
-      <svg className="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="3.25" fill="none" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor" />
       </svg>
     </button>
   );

@@ -16,7 +16,7 @@ Never write: “Unlock your potential.” “Empower the next generation.” Sav
 
 ## Color
 
-Warm paper carries the page. Cobalt is the only accent. It is ink on paper, the guide line, the solid hero button, and one full-bleed band. No gradients, glass, glow, or a third hue. Pathways are not color-coded.
+Warm paper carries the page. The masthead and hero calls to action are near-black ink (`#141311` with paper text `#F7F4EE` in light; paper `#EDE7DC` with ink text `#1B1917` in lamplight). Cobalt stays on the guide line below the hero and on the full-bleed cohort band. Aperture hairlines — the mark’s inner sightline, the active ruler, and the bridge — are monochrome ink. No gradients, glass, glow, or a third hue. Pathways are not color-coded.
 
 ### Paper (light)
 
@@ -64,8 +64,8 @@ Headlines are serif 600, tight tracking (about −0.03em), optical size pinned h
 
 ## Page spine
 
-1. **Masthead.** “Higher Ceiling” left. “Join the Founding List ↗” in cobalt. Theme toggle and a Pause motion pill. No bar, shadow, preloader, or popup. Targets at least 44×44px.
-2. **Hero.** Static, in the first HTML. Eyebrow, the headline “Don’t guess what comes after high school.”, italic tagline, one cobalt button, caption “Austin, TX · Free for selected fellows.” Right: a framed ceiling diagram — four arcs, one height — ready for Pilot 1 photography.
+1. **Masthead.** Aperture mark and tracked “Higher Ceiling.” “Explore Paths” and “How It Works.” Quiet theme toggle. “Join the Founding List →” in near-black ink. Nearly full width, 1400px. No bar shadow, preloader, or popup. Targets at least 44×44px.
+2. **Hero.** Static, in the first HTML. Eyebrow, the headline “See what's actually out there.”, a three-part deck, one ink button, then the Aperture: College, Skilled Trades, Military, and Direct-to-Work / Builder at equal standing. Drawn studies, not partner sites. Photographs from real visits replace them once Cohort 1 begins.
 3. **Why now.** Three columns, then “Three steps. Built on reality.” A 1.5px cobalt line drops from “Why now” and turns into the timeline. Steps are 1 Inform, 2 Show, 3 Match. On a narrow screen the line stays vertical.
 4. **Pathway cloud.** Below the hero, after first paint. See Motion.
 5. **Ledger.** “Clarity you can act on.” Four hairline rows. Only Pilot 1 facts: 10–12 rising seniors, August–November, 12–14 Saturday mornings, 4 practitioners across 4 pathways, 2–3 group site visits, a week 14 outcome per pathway.
