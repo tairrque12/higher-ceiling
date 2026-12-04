@@ -21,6 +21,7 @@
           try { paused = paused || localStorage.getItem("rq-motion") === "off"; } catch (e) {}
           d.classList.toggle("rq-paused", paused);
           d.dataset.tier = /^[ABC]$/.test(tier) ? tier : reduced || save || memory < 4 ? "C" : "pending";
+          d.toggleAttribute("data-mind-live", !reduced && d.dataset.tier !== "C" && innerHeight > 540);
         } catch (e) {}
       })();
     </script>

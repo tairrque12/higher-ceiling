@@ -1,30 +1,40 @@
 import assert from "node:assert/strict";
-import {describe,it} from "node:test";
-import {discoveryState,ease} from "./discovery.ts";
-describe("discovery choreography",()=>{
-  it("starts quiet and accumulates experiences",()=>{
-    assert.deepEqual(discoveryState([0,0,0],0).levels,[0,0,0,0]);
-    assert.deepEqual(discoveryState([1,1,0],0).levels,[.8,.88,0,0]);
-    assert.equal(discoveryState([1,1,0],0).links,.65);
-  });
-  it("reveals a strength without implying a fourth experience",()=>{
-    const s=discoveryState([1,1,1],1);
-    assert.equal(s.growth,1);assert.equal(s.focus,2);assert.equal(s.levels[2],1);assert.equal(s.levels[3],0);
-  });
-  it("reverses deterministically and respects selection",()=>{
-    assert.deepEqual(discoveryState([.2,.1,0],0),discoveryState([.2,.1,0],0));
-    assert.equal(discoveryState([1,1,1],1,0).focus,0);
-    assert.equal(discoveryState([0,0,0],0,-1,1).levels[1],1);
-    assert.equal(ease(-1),0);assert.equal(ease(2),1);
-  });
-});
+import { describe, it } from "node:test";
+import { discoveryAt } from "./discovery.ts";
+import { grainsFor, grainTravel } from "./engraving.ts";
 
-it("restores earlier chapters after the emerging strength settles",()=>{
-  const visit=discoveryState([1,0,0],0);
-  const shadow=discoveryState([1,1,0],0);
-  const workshop=discoveryState([1,1,1],0);
-  const strength=discoveryState([1,1,1],1);
-  assert.ok(shadow.links>visit.links && workshop.links>shadow.links);
-  assert.ok(strength.growth>workshop.growth);
-  assert.deepEqual(discoveryState([1,0,0],0),visit);
+describe("exposure manuscript", () => {
+  const atBeat = (beat: number, offset: number, still = false) => discoveryAt((0.5 + beat + offset) / 4.5, still);
+  it("draws each experience, holds it and preserves it in the next spread", () => {
+    assert.equal(discoveryAt(0).beat, -1);
+    for (let i = 0; i < 3; i++) {
+      const early = atBeat(i, 0.14),
+        held = atBeat(i, 0.75);
+      assert.equal(early.beat, i);
+      assert.ok(early.levels[i] > 0 && early.levels[i] < 1);
+      assert.equal(held.levels[i], 1);
+      assert.equal(held.growth, 0);
+      for (let j = 0; j < i; j++) assert.equal(early.levels[j], 1);
+    }
+    assert.equal(discoveryAt(1).growth, 1);
+    assert.equal(atBeat(1, 0.2).growth, 0);
+  });
+  it("shows the settled plate immediately with motion paused", () => {
+    for (let i = 0; i < 3; i++) assert.equal(atBeat(i, 0.02, true).levels[i], 1);
+    assert.equal(atBeat(3, 0.02, true).growth, 1);
+    assert.deepEqual(discoveryAt(-2), discoveryAt(0));
+    assert.deepEqual(discoveryAt(7), discoveryAt(1));
+  });
+  it("prints stable, finite grain coordinates in both the detail and the scene", () => {
+    for (const stage of [0, 1, 2] as const) {
+      const grains = grainsFor(stage);
+      assert.deepEqual(grains, grainsFor(stage));
+      assert.ok(grains.length > 2000);
+      for (const g of grains) {
+        assert.ok(Object.values(g).every(Number.isFinite));
+        assert.equal(grainTravel(0, g.birth), 0);
+        assert.equal(grainTravel(1, g.birth), 1);
+      }
+    }
+  });
 });
