@@ -1,11 +1,10 @@
-import { BrainMoment } from "./components/BrainMoment";
 import { CohortBand } from "./components/CohortBand";
-import { Colophon } from "./components/Colophon";
-import { Founder } from "./components/Founder";
-import { Hero } from "./components/Hero";
-import { Ledger } from "./components/Ledger";
+import { Hook } from "./components/Hook";
+import { How } from "./components/How";
+import { LiveStory } from "./components/LiveStory";
 import { Masthead } from "./components/Masthead";
-import { WhyNow } from "./components/WhyNow";
+import { Problem } from "./components/Problem";
+import { Windows } from "./components/Windows";
 import { copy } from "./copy";
 
 export function App() {
@@ -15,19 +14,20 @@ export function App() {
         {copy.mast.skip}
       </a>
       <Masthead />
+      <LiveStory />
+      <a className="sticky-cta cta" href="#founding-list">
+        {copy.mast.cta}
+      </a>
       <main id="content" tabIndex={-1}>
-        <Hero />
-        <div className="bridge" aria-hidden="true">
-          <div className="bridge-inner" />
-        </div>
-        <div id="how" className="how-anchor" />
-        <WhyNow />
-        <BrainMoment />
-        <Ledger />
+        <Hook />
+        <Problem />
+        <Windows />
+        <How />
         <CohortBand />
-        <Founder />
       </main>
-      <Colophon />
+      <footer className="foot">
+        <a href={`mailto:${copy.colophon.email}`}>{copy.colophon.email}</a>
+      </footer>
     </>
   );
 }
