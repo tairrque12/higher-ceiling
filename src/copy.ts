@@ -12,6 +12,7 @@ export const copy = {
     cta: "Join the Founding List",
     pause: "Pause motion",
     play: "Play motion",
+    reduced: "Motion reduced",
     themeToLight: "Switch to light mode",
     themeToDark: "Switch to dark mode",
     skip: "Skip to content",

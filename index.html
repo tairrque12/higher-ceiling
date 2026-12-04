@@ -21,6 +21,7 @@
           var tier = (q.get("tier") || "").toUpperCase();
           var paused = reduced;
           try { paused = paused || localStorage.getItem("hc-motion") === "off"; } catch (e) {}
+          d.classList.toggle("hc-reduce", reduced);
           d.classList.toggle("hc-paused", paused);
           d.dataset.tier = /^[ABC]$/.test(tier) ? tier : reduced || save || memory < 4 ? "C" : "pending";
         } catch (e) {}
