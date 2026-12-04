@@ -1,160 +1,379 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { copy } from "@/copy";
-import { INTERESTS, INVOLVEMENT, showsInterests, type Field, type InterestErrors, type InterestId, type InvolvementId } from "@/interest/schema";
+import {
+  INTERESTS,
+  INVOLVEMENT,
+  showsInterests,
+  type InterestErrors,
+  type InterestId,
+  type InvolvementId,
+} from "@/interest/schema";
 
-const ORDER = ["involvement", "interests", "email", "form"] as const;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_MAX = 254;
 
-function fieldId(field: Field): string {
-  if (field === "email") return "join-email";
-  if (field === "form") return "join-form-error";
-  return `join-${field}-error`;
+type StepId = "who" | "interests" | "email";
+
+function stepsFor(involvement: InvolvementId | ""): StepId[] {
+  if (involvement === "mentor" || involvement === "host" || involvement === "supporter") return ["who", "email"];
+  return ["who", "interests", "email"];
 }
 
-export function SignupForm() {
+function interestLabel(id: InterestId, label: string): string {
+  return id === "figuring" ? copy.join.figuring : label;
+}
+
+function MailLink() {
+  return (
+    <a className="ld-inline" href={`mailto:${copy.footer.email}`}>
+      {copy.footer.email}
+    </a>
+  );
+}
+
+export function JoinSection() {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="join-grid">
+      <header className="join-head rv">
+        <p className="ld-eyebrow">{copy.join.eyebrow}</p>
+        <h2 className="ld-h2" id="join-title">
+          {copy.cta}
+        </h2>
+        <p className="ld-sec-lede">{copy.join.lede}</p>
+      </header>
+      <div className="join-form rv">
+        <SignupForm onDone={() => setDone(true)} />
+      </div>
+      <aside className="ld-next" aria-label={copy.join.nextTitle}>
+        <h3>{copy.join.nextTitle}</h3>
+        <p>{copy.join.nextFamily}</p>
+        <p>{copy.join.nextSupport}</p>
+        <p className="ld-fallback" hidden={done}>
+          {copy.join.fallbackBefore} <MailLink />.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+export function SignupForm({ onDone }: { onDone: () => void }) {
   const [involvement, setInvolvement] = useState<InvolvementId | "">("");
   const [picked, setPicked] = useState<InterestId[]>([]);
-  const [errors, setErrors] = useState<InterestErrors>({});
-  const [message, setMessage] = useState("");
+  const [index, setIndex] = useState(0);
+  const [leave, setLeave] = useState<StepId | null>(null);
+  const [live, setLive] = useState(false);
+  const [whoError, setWhoError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [formError, setFormError] = useState(false);
   const [pending, setPending] = useState(false);
-  const [focusRequest, setFocusRequest] = useState<{ id: string; n: number }>();
-  const interestsOpen = showsInterests(involvement);
+  const [success, setSuccess] = useState<"family" | "support" | "">("");
+  const [announce, setAnnounce] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const skipFocus = useRef(true);
+  const statusId = useId();
+  const steps = stepsFor(involvement);
+  const current = steps[Math.min(index, steps.length - 1)] ?? "who";
+  const stepNumber = Math.min(index, steps.length - 1) + 1;
 
   useEffect(() => {
-    if (focusRequest) document.getElementById(focusRequest.id)?.focus();
-  }, [focusRequest]);
+    setLive(true);
+  }, []);
+
+  const stepKey = `${index}:${current}`;
+  useEffect(() => {
+    if (skipFocus.current) {
+      skipFocus.current = false;
+      return;
+    }
+    const heading = panelsRef.current?.querySelector<HTMLElement>(".ld-panel.is-on .ld-q");
+    heading?.focus();
+    if (heading?.textContent) setAnnounce(`Step ${stepNumber} of ${steps.length}. ${heading.textContent}`);
+  }, [stepKey]);
+
+  useEffect(() => {
+    if (!success) return;
+    document.getElementById("join-status")?.focus();
+  }, [success]);
+
+  function go(next: number) {
+    const from = steps[index];
+    if (from) setLeave(from);
+    setIndex(next);
+    window.setTimeout(() => setLeave(null), 260);
+  }
 
   function chooseInvolvement(id: InvolvementId) {
     const next = involvement === id ? "" : id;
     setInvolvement(next);
     if (!showsInterests(next)) setPicked([]);
-    setErrors((current) => ({ ...current, involvement: undefined, interests: undefined }));
+    setWhoError("");
   }
 
   function toggleInterest(id: InterestId) {
-    setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
-    setErrors((current) => ({ ...current, interests: undefined }));
+    setPicked((items) => (items.includes(id) ? items.filter((item) => item !== id) : [...items, id]));
+  }
+
+  function back() {
+    if (index > 0) go(index - 1);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Escape" || index === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    back();
+  }
+
+  function forward() {
+    if (current === "who") {
+      if (!involvement) {
+        setWhoError(copy.join.choose);
+        return;
+      }
+      setWhoError("");
+      go(1);
+    } else if (current === "interests") {
+      go(index + 1);
+    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (current !== "email") {
+      forward();
+      return;
+    }
+    const email = emailRef.current?.value.trim() ?? "";
+    if (email.length > EMAIL_MAX) {
+      setEmailError(copy.join.emailLong);
+      setFormError(false);
+      emailRef.current?.focus();
+      return;
+    }
+    if (!EMAIL.test(email)) {
+      setEmailError(copy.join.emailInvalid);
+      setFormError(false);
+      emailRef.current?.focus();
+      return;
+    }
+    const interests = showsInterests(involvement)
+      ? INTERESTS.map((item) => item.id).filter((id) => picked.includes(id))
+      : [];
     const data = new FormData(event.currentTarget);
     const body = {
       involvement,
-      interests: interestsOpen ? picked : [],
-      email: String(data.get("email") ?? ""),
+      interests,
+      email,
       company: String(data.get("company") ?? ""),
     };
     setPending(true);
+    setEmailError("");
+    setFormError(false);
     try {
       const res = await fetch("/api/interest", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const json = (await res.json()) as { ok?: boolean; message?: string; errors?: InterestErrors };
+      const json = (await res.json()) as { ok?: boolean; errors?: InterestErrors };
       if (!res.ok || !json.ok) {
-        const next = json.errors ?? { form: copy.join.fallback };
-        setErrors(next);
-        const first = ORDER.find((field) => next[field]) ?? "form";
-        setFocusRequest({ id: fieldId(first), n: Date.now() });
+        const errors = json.errors ?? {};
+        if (errors.email) {
+          setEmailError(errors.email);
+          emailRef.current?.focus();
+        } else if (errors.involvement) {
+          setWhoError(errors.involvement);
+          go(0);
+        } else {
+          setFormError(true);
+        }
         return;
       }
-      setErrors({});
-      setMessage(json.message ?? "");
-      setFocusRequest({ id: "join-status", n: Date.now() });
+      const group = showsInterests(involvement) ? "family" : "support";
+      setSuccess(group);
+      onDone();
     } catch {
-      setErrors({ form: copy.join.fallback });
-      setFocusRequest({ id: "join-form-error", n: Date.now() });
+      setFormError(true);
     } finally {
       setPending(false);
     }
   }
 
-  if (message) {
+  if (success) {
     return (
-      <p id="join-status" className="ld-status-msg" tabIndex={-1} role="status">
-        {message}
-      </p>
+      <div className="ld-success" id="join-status" tabIndex={-1} role="status">
+        <span className="ld-rule" aria-hidden="true" />
+        <p className="ld-eyebrow">{copy.join.successEyebrow}</p>
+        <p>
+          {success === "family" ? copy.join.successFamily : copy.join.successSupport} <MailLink />.
+        </p>
+      </div>
     );
   }
 
+  const role = INVOLVEMENT.find((item) => item.id === involvement);
+  const chosen = INTERESTS.filter((item) => picked.includes(item.id)).map((item) => interestLabel(item.id, item.label));
+  const recap = role
+    ? chosen.length
+      ? `${copy.join.recapYou} ${role.label} · ${copy.join.recapInterests} ${chosen.join(", ")}`
+      : `${copy.join.recapYou} ${role.label}`
+    : "";
+  const hint =
+    current === "interests" ? copy.join.hintSupport : current === "who" && role && !showsInterests(role.id) ? copy.join.hintSupport : current === "who" ? copy.join.hintFamily : "";
+
+  function panelClass(id: StepId) {
+    return `ld-panel${current === id ? " is-on" : ""}${leave === id ? " is-leave" : ""}`;
+  }
+
   return (
-    <form className="ld-form" noValidate onSubmit={onSubmit}>
+    <form className={`ld-form${live ? " is-live" : ""}`} noValidate onSubmit={onSubmit} onKeyDown={onKeyDown} aria-busy={pending || undefined}>
       <div className="ld-hp" aria-hidden="true">
         <label htmlFor="company">{copy.join.company}</label>
         <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
       </div>
-      <fieldset className="ld-field">
-        <legend id="join-involvement">{copy.join.involvement}</legend>
-        <div className="ld-chips" role="group" aria-labelledby="join-involvement">
-          {INVOLVEMENT.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="ld-chip"
-              aria-pressed={involvement === item.id}
-              onClick={() => chooseInvolvement(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {errors.involvement ? (
-          <p id="join-involvement-error" className="ld-field-error" role="alert" tabIndex={-1}>
-            {errors.involvement}
-          </p>
-        ) : null}
-      </fieldset>
-      {interestsOpen ? (
-        <fieldset className="ld-field" id="join-interests">
-          <legend>{copy.join.interests}</legend>
-          <div className="ld-chips" role="group" aria-label={copy.join.interests}>
-            {INTERESTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`ld-chip${item.id === "figuring" ? " is-open" : ""}`}
-                aria-pressed={picked.includes(item.id)}
-                onClick={() => toggleInterest(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+      <div className="ld-rail-row">
+        <ol className="ld-rail" aria-label={copy.join.progress}>
+          {steps.map((id, step) => {
+            const label = id === "who" ? copy.join.whoStep : id === "interests" ? copy.join.interestsStep : copy.join.emailStep;
+            const status = step < index ? "done" : step === index ? "current" : "future";
+            return (
+              <li key={id}>
+                {status === "done" ? (
+                  <button type="button" className="ld-rail-btn" onClick={() => go(step)}>
+                    <span className="ld-rail-dot is-done" aria-hidden="true">
+                      ✓
+                    </span>
+                    <span className="ld-rail-name">{label}</span>
+                  </button>
+                ) : (
+                  <span className="ld-rail-btn" aria-current={status === "current" ? "step" : undefined}>
+                    <span className={`ld-rail-dot is-${status}`} aria-hidden="true">
+                      {step + 1}
+                    </span>
+                    <span className="ld-rail-name">{label}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="ld-stepcount">
+          Step {stepNumber} of {steps.length}
+        </p>
+      </div>
+      <div className="ld-panels" ref={panelsRef}>
+        <fieldset className={panelClass("who")} inert={current === "who" ? undefined : true} aria-hidden={current === "who" ? undefined : true}>
+          <legend className="sr">{copy.join.whoLegend}</legend>
+          <h3 className="ld-q" tabIndex={-1} id="q-involvement">
+            {copy.join.who}
+          </h3>
+          <div className="ld-chips" role="group" aria-labelledby="q-involvement">
+            {INVOLVEMENT.map((item) => {
+              const pressed = involvement === item.id;
+              return (
+                <button key={item.id} type="button" className="ld-chip" aria-pressed={pressed} onClick={() => chooseInvolvement(item.id)}>
+                  {pressed ? (
+                    <span className="ld-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : null}
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
-          {errors.interests ? (
-            <p id="join-interests-error" className="ld-field-error" role="alert" tabIndex={-1}>
-              {errors.interests}
+          {whoError ? (
+            <p id="join-involvement-error" className="ld-field-error" role="alert">
+              {whoError}
             </p>
           ) : null}
         </fieldset>
-      ) : null}
-      <div className="ld-field">
-        <label htmlFor="join-email">{copy.join.email}</label>
-        <input
-          id="join-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          required
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? "join-email-error" : undefined}
-        />
-        {errors.email ? (
-          <p id="join-email-error" className="ld-field-error" role="alert">
-            {errors.email}
-          </p>
-        ) : null}
+        <fieldset
+          className={panelClass("interests")}
+          inert={current === "interests" ? undefined : true}
+          aria-hidden={current === "interests" ? undefined : true}
+        >
+          <legend className="sr">{copy.join.interestsLegend}</legend>
+          <h3 className="ld-q" tabIndex={-1} id="q-interests">
+            {copy.join.interests}
+          </h3>
+          <p className="ld-qnote">{copy.join.interestsNote}</p>
+          <div className="ld-chips" role="group" aria-labelledby="q-interests">
+            {INTERESTS.map((item) => {
+              const pressed = picked.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`ld-chip${item.id === "figuring" ? " is-open" : ""}`}
+                  aria-pressed={pressed}
+                  onClick={() => toggleInterest(item.id)}
+                >
+                  {pressed ? (
+                    <span className="ld-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : null}
+                  {interestLabel(item.id, item.label)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <fieldset className={panelClass("email")} inert={current === "email" ? undefined : true} aria-hidden={current === "email" ? undefined : true}>
+          <legend className="sr">{copy.join.emailLegend}</legend>
+          <h3 className="ld-q" tabIndex={-1} id="q-email">
+            {copy.join.emailTitle}
+          </h3>
+          {recap ? <p className="ld-recap">{recap}</p> : null}
+          <label className="ld-email-label" htmlFor="join-email">
+            {copy.join.email}
+          </label>
+          <input
+            ref={emailRef}
+            className="ld-email"
+            id="join-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder={copy.join.emailPlaceholder}
+            aria-invalid={emailError ? true : undefined}
+            aria-describedby={emailError ? "join-email-error" : undefined}
+            onChange={() => {
+              if (emailError) setEmailError("");
+            }}
+          />
+          {emailError ? (
+            <p id="join-email-error" className="ld-field-error" role="alert">
+              {emailError}
+            </p>
+          ) : null}
+          {formError ? (
+            <p id="join-form-error" className="ld-field-error" role="alert">
+              {copy.join.fallbackBefore} <MailLink />.
+            </p>
+          ) : null}
+        </fieldset>
       </div>
-      {errors.form ? (
-        <p id="join-form-error" className="ld-field-error" role="alert" tabIndex={-1}>
-          {errors.form}
-        </p>
-      ) : null}
-      <button className="ld-cta ld-submit" type="submit" disabled={pending} aria-busy={pending}>
-        <span className="ld-cta-text">{pending ? copy.join.sending : copy.cta}</span>
-      </button>
+      <div className="ld-form-actions">
+        {index > 0 ? (
+          <button className="ld-back" type="button" onClick={back}>
+            <span aria-hidden="true">← </span>
+            {copy.join.back}
+          </button>
+        ) : null}
+        <button className="hero-invitation" type={current === "email" ? "submit" : "button"} onClick={current === "email" ? undefined : forward} disabled={pending}>
+          <span>{pending ? copy.join.sending : current === "email" ? copy.cta : copy.join.continue}</span>
+        </button>
+        {hint ? <p className="ld-hint">{hint}</p> : null}
+      </div>
+      <div className="sr" id={statusId} aria-live="polite" aria-atomic="true">
+        {announce}
+      </div>
     </form>
   );
 }

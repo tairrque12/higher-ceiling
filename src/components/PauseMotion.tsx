@@ -14,7 +14,7 @@ export function PauseMotion({ label, playLabel }: { label: string; playLabel: st
     // first screen even when nothing is underneath the control.
     const protectedText = [
       ...landing.querySelectorAll(
-        ".ld-h1, .ld-lede, .hero-invitation, .hero-invitation-note, .hero-continuation, .ld-audience, .ld-sec-copy, .mind-caption, .ld-form, .ld-foot-copy",
+        ".ld-h1, .ld-lede, .hero-invitation, .hero-invitation-note, .hero-continuation, .ld-audience, .ld-sec-copy, .mind-caption, .ld-form, .ld-next, .join-head, .ld-elsewhere, .ld-foot-legal, .founder-letter",
       ),
     ];
     const audience = landing.querySelector<HTMLElement>(".ld-hero .ld-audience");
