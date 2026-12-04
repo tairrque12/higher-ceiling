@@ -1,4 +1,5 @@
 import { copy } from "../copy";
+import { PauseMotion } from "./PauseMotion";
 
 export function Colophon() {
   return (
@@ -23,6 +24,7 @@ export function Colophon() {
             <strong>{copy.colophon.type}</strong>
           </p>
         </div>
+        <PauseMotion />
       </div>
     </footer>
   );

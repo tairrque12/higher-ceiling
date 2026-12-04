@@ -117,7 +117,7 @@ export function Aperture() {
                   fetchPriority={index === 0 ? "high" : undefined}
                 />
               </div>
-              <div className="notes" id={notesId}>
+              <div className="notes" id={notesId} aria-hidden={open ? undefined : true}>
                 <div className="notes-in">
                   <p className="r02-mono">{path.visit}</p>
                   <p className="note-title" role="heading" aria-level={2}>
