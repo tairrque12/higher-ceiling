@@ -32,19 +32,45 @@ const LEGACY_ROLE: Record<string, InvolvementId> = {
 
 export type Interest = {
   involvement: InvolvementId;
+  firstName: string;
+  lastName: string;
   email: string;
-  interests: InterestId[];
-  name: string;
-  place: string;
+  phone: string;
+  organization: string;
+  graduationYear: string;
+  field: string;
+  website: string;
+  /** Labels the person chose on the form. Role-specific, so they are length-limited rather than enumerated. */
+  interests: string[];
 };
 
-export type Field = "involvement" | "interests" | "email" | "form";
+export type Field =
+  | "involvement"
+  | "interests"
+  | "firstName"
+  | "lastName"
+  | "email"
+  | "phone"
+  | "organization"
+  | "graduationYear"
+  | "field"
+  | "website"
+  | "form";
 export type InterestErrors = Partial<Record<Field, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_CHARS = /^[+\d\s().-]+$/;
 const EMAIL_MAX = 120;
+const NAME_MAX = 80;
+const ORGANIZATION_MAX = 120;
+const FIELD_MAX = 120;
+const YEAR_MAX = 10;
+const WEBSITE_MAX = 200;
+const PHONE_MAX = 30;
+const INTEREST_MAX = 80;
+const INTERESTS_MAX = 12;
+const TOO_LONG = "That is too long.";
 const INVOLVEMENT_IDS = new Set<string>(INVOLVEMENT.map((item) => item.id));
-const INTEREST_IDS = new Set<string>(INTERESTS.map((item) => item.id));
 
 const FAMILY =
   "You're on the founding list. You'll hear when fellowship applications open. If you need us sooner, write info@higherceiling.org.";
@@ -63,11 +89,7 @@ export function nextStep(involvement: InvolvementId): string {
   return involvementGroup(involvement) === "family" ? FAMILY : SUPPORT;
 }
 
-function text(value: unknown, max: number): string {
-  return plain(value).slice(0, max);
-}
-
-/** Trim only. Never shorten an email before it is checked. */
+/** Collapse whitespace and trim. Non-strings become empty. */
 function plain(value: unknown): string {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim();
@@ -87,18 +109,26 @@ function readInvolvement(body: Record<string, unknown>): InvolvementId | "" {
   return typeof body.role === "string" ? legacyInvolvement(body.role) : "";
 }
 
-function readInterests(value: unknown): { ids: InterestId[]; error?: string } {
-  if (value == null || value === "") return { ids: [] };
-  const list = Array.isArray(value) ? value : [value];
-  const ids: InterestId[] = [];
-  for (const item of list) {
-    if (typeof item !== "string" || !INTEREST_IDS.has(item)) {
-      return { ids: [], error: "Choose an interest from the list." };
-    }
-    const id = item as InterestId;
-    if (!ids.includes(id)) ids.push(id);
+function readInterests(value: unknown): { list: string[]; error?: string } {
+  if (value == null || value === "") return { list: [] };
+  const raw = Array.isArray(value) ? value : [value];
+  if (raw.length > INTERESTS_MAX) return { list: [], error: "Choose fewer interests." };
+  const list: string[] = [];
+  for (const item of raw) {
+    const label = plain(item);
+    if (!label || label.length > INTEREST_MAX) return { list: [], error: "Choose an interest from the list." };
+    if (!list.includes(label)) list.push(label);
   }
-  return { ids };
+  return { list };
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
 }
 
 export type InterestResult =
@@ -112,23 +142,42 @@ export function validateInterest(input: unknown): InterestResult {
 
   const errors: InterestErrors = {};
   const involvement = readInvolvement(body);
+  const firstName = plain(body.firstName);
+  const lastName = plain(body.lastName);
   const email = plain(body.email);
+  const phone = plain(body.phone);
+  const organization = plain(body.organization);
+  const graduationYear = plain(body.graduationYear);
+  const field = plain(body.field);
+  const website = plain(body.website);
   const parsed = readInterests(body.interests);
+
   if (!involvement) errors.involvement = "Choose how you want to be involved.";
+  if (!firstName) errors.firstName = "Enter your first name.";
+  else if (firstName.length > NAME_MAX) errors.firstName = TOO_LONG;
+  if (!lastName) errors.lastName = "Enter your last name.";
+  else if (lastName.length > NAME_MAX) errors.lastName = TOO_LONG;
   if (email.length > EMAIL_MAX) errors.email = "That email address is too long.";
   else if (!EMAIL.test(email)) errors.email = "Enter a valid email address.";
-  if (parsed.error && involvement && showsInterests(involvement)) errors.interests = parsed.error;
+  if (phone) {
+    const digits = phone.replace(/\D/g, "");
+    if (phone.length > PHONE_MAX || !PHONE_CHARS.test(phone) || digits.length < 7 || digits.length > 15) {
+      errors.phone = "Enter a valid phone number.";
+    }
+  }
+  if (organization.length > ORGANIZATION_MAX) errors.organization = TOO_LONG;
+  if (field.length > FIELD_MAX) errors.field = TOO_LONG;
+  if (graduationYear.length > YEAR_MAX) errors.graduationYear = TOO_LONG;
+  if (website) {
+    if (website.length > WEBSITE_MAX) errors.website = TOO_LONG;
+    else if (!isHttpUrl(website)) errors.website = "Enter a valid website URL beginning with https://.";
+  }
+  if (parsed.error) errors.interests = parsed.error;
 
   if (Object.keys(errors).length > 0 || !involvement) return { ok: false, errors };
   return {
     ok: true,
     spam: false,
-    value: {
-      involvement,
-      email,
-      interests: showsInterests(involvement) ? parsed.ids : [],
-      name: text(body.name, 80),
-      place: text(body.place, 80),
-    },
+    value: { involvement, firstName, lastName, email, phone, organization, graduationYear, field, website, interests: parsed.list },
   };
 }

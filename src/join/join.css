@@ -77,3 +77,4 @@
  @keyframes join-arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
  @keyframes join-field-in { from { opacity:.35; transform:scale(.985); } to { opacity:1; transform:scale(1); } }
 }
+.join-hp { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }

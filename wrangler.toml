@@ -1,3 +1,15 @@
 name = "higher-ceiling"
 compatibility_date = "2026-12-03"
 pages_build_output_dir = "dist"
+
+# Signups from /join (POST /api/interest). Production and preview use SEPARATE
+# KV namespaces so test data never mixes with real signups. This file is the
+# source of truth for Pages bindings (the dashboard shows them read-only).
+# Local `vite` dev does not use KV. Nothing here is a secret.
+[[env.production.kv_namespaces]]
+binding = "INTEREST"
+id = "a4d64a1e210d4630a6ba9b3571dd3525" # higher-ceiling-interest
+
+[[env.preview.kv_namespaces]]
+binding = "INTEREST"
+id = "8485a8bcb4ee48ca85939e38c181ee42" # higher-ceiling-interest-preview
