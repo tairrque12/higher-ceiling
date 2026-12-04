@@ -63,23 +63,16 @@ export function LandingPage() {
 
   useEffect(() => {
     const pin = document.querySelector(".ld-foot-pin");
-    if (!pin) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const top = pin.getBoundingClientRect().top;
-      document.documentElement.classList.toggle("rq-foot-in", top < window.innerHeight * 0.6);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    if (!pin || !("IntersectionObserver" in window)) return;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) document.documentElement.classList.add("rq-foot-in");
+      },
+      { rootMargin: "0px 0px -20% 0px", threshold: [0, 0.15, 1] },
+    );
+    seen.observe(pin);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      seen.disconnect();
       document.documentElement.classList.remove("rq-foot-in");
     };
   }, []);
@@ -93,9 +86,9 @@ export function LandingPage() {
         <a className="ld-mark-link" href="/" aria-label={copy.wordmarkLabel}>
           {copy.wordmark}
         </a>
+        <PauseMotion label={copy.pause} playLabel={copy.play} />
         <Cta id="header-join" />
       </header>
-      <PauseMotion label={copy.pause} playLabel={copy.play} />
       <main id="main">
         <section className="ld-hero" id="hero" aria-labelledby="ld-h1">
           <LandingStage />

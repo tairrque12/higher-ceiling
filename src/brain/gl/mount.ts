@@ -34,16 +34,17 @@ import { igniteLevels } from "@/brain/ignite";
 import {reliefVert, reliefFrag} from "./relief";
 import { makeEtching } from "./etching";
 import { discoveryFrame } from "../story/framing";
-import { discoveryVisual } from "@/brain/discovery";
+import { clamp, discoveryVisual } from "@/brain/discovery";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
 import { BRAIN_MESH_URL, loadRQB, type BrainMesh } from "@/brain/brain/rqb";
-import { meshSurface, occluderPositions, regionAnchors, REGION, type Samples } from "@/brain/brain/surface";
+import { BRAINSTEM_CUT, meshSurface, occluderPositions, regionAnchors, REGION, type Samples } from "@/brain/brain/surface";
 import { DPR_CAP, MOBILE_MAX } from "@/brain/tier";
 import type { ScenePayload } from "@/brain/words";
 import { clusterCenter, clusterRadius, layoutPage, pageMetrics, pivot, seeded, shellPoint } from "@/brain/story/layout";
 import { buildAtlas, type Atlas } from "./atlas";
 import { buildMasks, placeMark, type MarkBox, type Mask, type MarkRect } from "./mark";
+import { createPerf } from "./perf";
 import { pointFrag, pointVert, wordFrag, wordVert } from "./shaders";
 
 export type StageOptions = {
@@ -337,6 +338,7 @@ function buildModel(
       uAtlas: { value: texture },
       uAtlasWord: { value: 0 },
       uWarm: { value: pal.warm },
+      uHoverWarm: { value: 0 },
     },
   });
   const pointMat = new ShaderMaterial({
@@ -392,7 +394,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     vertexShader:reliefVert, fragmentShader:reliefFrag, transparent:true, depthWrite:true,
     uniforms:{
       uInk:model.pointMat.uniforms.uInk, uDark:model.pointMat.uniforms.uDark,
-      uStory:{value:new Vector4()}, uShow:{value:0},
+      uStory:{value:new Vector4()}, uShow:{value:0}, uCut:{value:BRAINSTEM_CUT * 0.965},
     },
   });
   const occ = new Mesh(model.occluder, relief ?? new MeshBasicMaterial({colorWrite:false}));
@@ -414,7 +416,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   scene.add(group, coreWords);
 
   const size: Size = { width: 0, height: 0 };
-  const live = { time: 0, drift: 0, paused: false, amt: 0, tiltX: 0, tiltY: 0, hover: -1, over: false, tint: 0, tapped: -2, lens: false };
+  const live = { time: 0, drift: 0, yawGain: 1, paused: false, amt: 0, tiltX: 0, tiltY: 0, hover: -1, lastRegion: -1, hoverSmooth: 0, over: false, tint: 0, tapped: -2, lens: false };
   const target = new Vector3(9, 9, 9);
   const lensAt = new Vector3(9, 9, 0);
   const cur = new Vector3(9, 9, 9);
@@ -465,7 +467,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     model.pointMark.needsUpdate = true;
     model.wordLine.needsUpdate = true;
     model.pointLine.needsUpdate = true;
-    model.wordMat.uniforms.uMarkH.value = placed.wordH;
+    model.wordMat.uniforms.uMarkH.value = placed.wordH * (size.width < 768 ? 1.15 : 1);
     markBox.rect = placed.rect;
   };
   // The Library atlas is wider than the original portrait-like field. Fit the
@@ -597,15 +599,42 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     return (opts.embedded ? opts.embedded.hasRegion(region) : region !== REGION.STRUCT) ? region : -1;
   };
 
+  const YAW_AMP = 0.14;
+  const YAW_W = (Math.PI * 2) / 24;
+  const perfMon = createPerf(opts.tier, backgroundCount);
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const timerExt = perfMon.flag ? gl.getExtension("EXT_disjoint_timer_query_webgl2") : null;
+  let gpuQuery: WebGLQuery | null = null;
+  const renderScene = () => {
+    if (!timerExt) {
+      renderer.render(scene, camera);
+      return;
+    }
+    if (gpuQuery) {
+      const available = gl.getQueryParameter(gpuQuery, gl.QUERY_RESULT_AVAILABLE);
+      const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+      if (available && !disjoint) perfMon.setGpu((gl.getQueryParameter(gpuQuery, gl.QUERY_RESULT) as number) / 1e6);
+      if (available || disjoint) {
+        gl.deleteQuery(gpuQuery);
+        gpuQuery = null;
+      }
+    }
+    if (!gpuQuery) {
+      gpuQuery = gl.createQuery();
+      if (gpuQuery) gl.beginQuery(timerExt.TIME_ELAPSED_EXT, gpuQuery);
+      renderer.render(scene, camera);
+      if (gpuQuery) gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+    } else renderer.render(scene, camera);
+  };
   const frame = (rawDt: number) => {
+    const cpu0 = perfMon.flag ? performance.now() : 0;
     const L = live;
     const dt = opts.capture ? 0 : Math.min(0.05, rawDt);
     if (!L.paused) {
       L.time += dt;
-      L.drift += dt * 0.05;
+      L.drift += dt * YAW_W;
     }
     const S = story;
-    group.rotation.set(S.rotX + L.tiltX, S.rotY + Math.sin(L.drift) * .085 * (1 - S.book) + L.tiltY, 0);
     const artScale=frameManuscript?.(camera,size.width,size.height) ?? 0;
     const now = performance.now();
     const moving = artScale > 0 && !opts.capture && !L.paused && now - scrollQuality.input < 220;
@@ -621,13 +650,17 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     const fraction = scrollQuality.thin ? 0.45 : 1;
     model.points.setDrawRange(0, Math.ceil(backgroundCount * fraction));
     model.words.instanceCount = Math.ceil(model.wordCount * fraction);
-    if (artScale > 0) {
-      group.position.set(0, 0, 0);
-      if (L.paused) group.rotation.set(0.10, 0.18, 0);
-    } else {
-      group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
-    }
+    if (artScale > 0) group.position.set(0, 0, 0);
+    else group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
     group.scale.setScalar(artScale || S.scale);
+    const discoveryNow = discoveryVisual();
+    if (!L.paused) {
+      const chapter = Math.max(discoveryNow.levels[0], discoveryNow.levels[1], discoveryNow.levels[2], discoveryNow.growth);
+      const chapterAmt = chapter <= 0 ? 0 : chapter >= 0.45 ? 1 : chapter / 0.45;
+      const yawTarget = 1 - clamp(Math.max(L.amt, chapterAmt, S.mark, S.book));
+      L.yawGain += (yawTarget - L.yawGain) * (1 - Math.exp(-dt * 2.5));
+    }
+    group.rotation.set(S.rotX + L.tiltX, S.rotY + Math.sin(L.drift) * YAW_AMP * L.yawGain + L.tiltY, 0);
     occ.visible = S.book < 0.05 && S.mark < 0.02;
     coreWords.visible = S.core > 0.001;
     group.updateMatrixWorld();
@@ -680,7 +713,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     }
     if (region !== L.hover) {
       L.hover = region;
-      L.tint = 0;
+      if (!L.paused) L.tint = 0;
       opts.cursorLabel.textContent = opts.labels.names[region] ?? opts.labels.enter;
       if (opts.embedded?.onHoverRegion) {
         opts.embedded.onHoverRegion(region);
@@ -719,11 +752,22 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     W.uSpin.value = S.spin * 0.35;
     W.uCore.value = S.core;
     W.uDive.value = S.dive;
-    L.tint = opts.capture ? 1 : Math.min(1, L.tint + dt / REGION_FADE_S);
     const emphasized = opts.embedded?.emphasizedRegion() ?? selectedPathway();
-    const picked = region >= 0 ? region : emphasized;
-    P.uHoverRegion.value = picked;
-    P.uHoverAmt.value = region >= 0 ? L.tint : picked >= 0 ? 1 : 0;
+    if (region >= 0) L.lastRegion = region;
+    else if (emphasized >= 0) L.lastRegion = emphasized;
+    const hovering = region >= 0 || emphasized >= 0;
+    if (L.paused || opts.capture) {
+      L.tint = 1;
+      L.hoverSmooth = hovering ? 1 : 0;
+    } else {
+      L.tint = Math.min(1, L.tint + dt / REGION_FADE_S);
+      const aim = hovering ? 1 : 0;
+      L.hoverSmooth += (aim - L.hoverSmooth) * (1 - Math.exp(-dt * (hovering ? 8 : 5)));
+    }
+    if (L.hoverSmooth < 0.01) L.lastRegion = -1;
+    P.uHoverRegion.value = L.lastRegion;
+    P.uHoverAmt.value = L.hoverSmooth * (region >= 0 ? L.tint : 1);
+    W.uHoverWarm.value = opts.embedded ? 0 : L.hoverSmooth;
     if (opts.embedded) {
       // Label, keyboard and canvas previews share one attention target. The
       // previous region eases out while the next responds on this frame.
@@ -738,7 +782,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     (P.uIgnite.value as Vector4).set(spike[0], spike[1], spike[2], spike[3]);
     const discovery=discoveryVisual();
     P.uDiscovery.value=opts.embedded?0:discovery.growth;
-    if(relief) relief.uniforms.uShow.value=artScale>0 ? .76 + .24*discovery.levels[0] : 0;
+    if(relief) relief.uniforms.uShow.value=artScale>0 ? .20 + .30*discovery.levels[0] : 0;
     if(etching){
       etching.reveal(discovery.levels[2] > 0 ? 2 : discovery.levels[1] > 0 ? 1 : 0);
       const u=etching.uniforms;
@@ -758,23 +802,32 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     ctx.width = size.width;
     ctx.height = size.height;
     frameHooks.forEach((fn) => fn(ctx));
-    renderer.render(scene, camera);
+    renderScene();
+    if (perfMon.flag) perfMon.pushCpu(performance.now(), performance.now() - cpu0);
 
     if (!opts.capture) {
       perf.frames += 1;
       perf.elapsed += rawDt;
       if (perf.frames >= 24) {
         const fps = perf.frames / perf.elapsed;
+        const before = perf.dpr;
         perf.slow = fps < (opts.tier === "A" ? 50 : 40) ? perf.slow + 1 : 0;
         if (perf.slow >= 1 && perf.dpr > 1) {
           perf.dpr = Math.max(1, perf.dpr - 0.25);
           renderer.setPixelRatio(perf.dpr);
           renderer.setSize(size.width, size.height);
           perf.slow = 0;
+          perfMon.noteStep({ t: performance.now(), from: before, to: perf.dpr, fps });
+          if (perfMon.flag === 2) {
+            const pix = new Uint8Array(4);
+            gl.readPixels((gl.drawingBufferWidth / 2) | 0, (gl.drawingBufferHeight / 2) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pix);
+            if (pix[3] === 0) perfMon.noteBlank();
+          }
         }
         perf.frames = 0;
         perf.elapsed = 0;
       }
+      perfMon.setView(renderer.getPixelRatio(), renderer.domElement.width, renderer.domElement.height);
     }
   };
 
@@ -784,20 +837,25 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const loop = (now: number) => {
     const started = performance.now();
     const dt = last ? (now - last) / 1000 : 0;
+    if (perfMon.flag && last) perfMon.pushRaf(now, now - last);
     last = now;
     frame(dt);
     framesDrawn += 1;
+    perfMon.paint(now);
     // Let the driver queue draws without a synchronous GPU readback.
     const slow = performance.now() - started > 16;
     // Phones draw a couple of frames, then hold a still. Scroll wakes the field
     // again. Pause, a hidden tab, and a slow frame stop the loop.
     if (live.paused || document.hidden || (opts.tier === "B" && framesDrawn >= 2) || slow) {
+      if (slow) perfMon.noteStop();
       raf = 0;
       return;
     }
     raf = requestAnimationFrame(loop);
   };
+  let booted = false;
   const setRunning = (on: boolean) => {
+    if (!booted) return;
     if (on && !raf) {
       last = 0;
       raf = requestAnimationFrame(loop);
@@ -808,16 +866,20 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   };
 
   const root = document.documentElement;
+  let visible = true;
   const sync = () => {
     live.paused = root.classList.contains("rq-paused") || Boolean(opts.embedded?.staticMotion);
     applyPalette(model);
     framesDrawn = 0;
-    setRunning(true);
+    if (booted) setRunning(true);
   };
   sync();
   const mo = new MutationObserver(sync);
   mo.observe(root, { attributes: true, attributeFilter: ["class"] });
-  const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting && !document.hidden));
+  const io = new IntersectionObserver(([entry]) => {
+    visible = Boolean(entry?.isIntersecting) && !document.hidden;
+    setRunning(visible);
+  });
   io.observe(opts.canvas);
   const wake = () => {
     framesDrawn = 0;
@@ -873,11 +935,24 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const hitTarget = opts.embedded ? opts.canvas : document;
   hitTarget.addEventListener("click", onClick as EventListener);
 
-  frame(0);
-  setRunning(true);
-  let liveRaf = requestAnimationFrame(() => {
-    liveRaf = requestAnimationFrame(() => opts.onLive());
-  });
+  let disposed = false;
+  let liveRaf = 0;
+  const boot = async () => {
+    const compile = (renderer as WebGLRenderer & { compileAsync?: (scene: Scene, camera: PerspectiveCamera) => Promise<void> }).compileAsync;
+    if (compile) {
+      try {
+        await compile.call(renderer, scene, camera);
+      } catch {
+        /* a driver without parallel compile falls back to the first draw */
+      }
+    }
+    if (disposed) return;
+    frame(0);
+    opts.onLive();
+    booted = true;
+    setRunning(visible && !document.hidden);
+  };
+  void boot();
 
   return {
     resize,
@@ -893,9 +968,13 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       return () => void resizeHooks.delete(fn);
     },
     dispose() {
+      disposed = true;
       frameHooks.clear();
       resizeHooks.clear();
+      booted = true;
       setRunning(false);
+      perfMon.dispose();
+      if (gpuQuery) gl.deleteQuery(gpuQuery);
       cancelAnimationFrame(liveRaf);
       mo.disconnect();
       io.disconnect();
@@ -987,7 +1066,9 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   const wordSamples = concatSamples(parts);
   const points = await surface.sample({ count: TIERS[opts.tier].points, seed: 5, bias: "sulci" }, nextSlice);
   const atlas = await buildAtlas(payload.words, fontFamily, opts.poster !== null);
+  await nextSlice();
   const masks = await buildMasks(fontFamily);
+  await nextSlice();
   const stacked = isStacked(window.innerWidth, window.innerHeight);
   const model = buildModel(wordSamples, points, occMesh, payload, atlas, opts.tier, stacked, masks);
   opts.onStatus("");
@@ -1035,6 +1116,8 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   };
   let last = measure();
   const anchors = regionAnchors(occMesh);
+  await nextSlice();
+  renderer.initTexture(model.wordMat.uniforms.uAtlas.value as DataTexture);
   const stage = startScene(renderer, model, opts, pointer, last);
   poke = stage.wake;
   const ro = new ResizeObserver(() => {

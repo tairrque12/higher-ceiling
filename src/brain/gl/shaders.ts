@@ -17,7 +17,7 @@ attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
 attribute vec4 aUV;
 attribute float aAspect, aRand, aKind, aAO, aLine; // aKind: 0 surface word, 1 core word. aLine: 0 wordmark, 1 think, 2 dream
 varying vec2 vUv;
-varying float vAlpha, vLight, vGlow, vMark;
+varying float vAlpha, vLight, vGlow, vMark, vNear;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
@@ -63,6 +63,7 @@ void main() {
   float keep = step(fract(aRand * 3.17), 0.13);
   vAlpha *= mix(1.0, mix(0.6 + 0.35 * fract(aRand * 5.3), max(keep, 0.45), clamp(f2 * 1.2, 0.0, 1.0)), tm);
   vGlow = (f + uHover * 0.35) * (1.0 - tm) + f2 * 0.45 * uDarkV;
+  vNear = f * (1.0 - tm);
   vUv = aUV.xy + uv * aUV.zw;
   gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
 }`;
@@ -70,15 +71,16 @@ void main() {
 export const wordFrag = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uInk, uLit, uBg, uPrimary;
-uniform float uOpacity, uDark, uAtlasWord;
+uniform float uOpacity, uDark, uAtlasWord, uHoverWarm;
 uniform vec3 uWarm;
 varying vec2 vUv;
-varying float vAlpha, vLight, vGlow, vMark;
+varying float vAlpha, vLight, vGlow, vMark, vNear;
 void main() {
   float t = smoothstep(0.08, 0.55, texture2D(uAtlas, vUv).r);
   float a = t * vAlpha * uOpacity;
   if (a < 0.02) discard;
   vec3 c = mix(uInk, uLit, clamp(vGlow * 0.9 + (uDark > 0.5 ? vLight * 0.35 : 0.0), 0.0, 1.0));
+  c = mix(c, uWarm, clamp(vNear * 1.2, 0.0, 1.0) * uHoverWarm * 0.85);
   c = mix(c, uPrimary, vMark);
   c = mix(c, uWarm, uAtlasWord * 0.85);
   float depth = gl_FragCoord.z / gl_FragCoord.w;
@@ -94,7 +96,7 @@ uniform float uDiscovery;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
 attribute float aRegion, aRand, aAO, aLine;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength, vHover;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
@@ -154,6 +156,7 @@ void main() {
   a *= 1.0 - uPage;
   a *= 1.0 - uScatter * 0.85;
   vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
+  vHover = hot * (1.0 - tb) * (1.0 - tm);
   vIgnite = ign * (1.0 - tm);
   vStrength = emergence * (1.0 - tm);
   vShape = 0.0;
@@ -173,7 +176,7 @@ void main() {
 export const pointFrag = /* glsl */ `
 uniform vec3 uInk, uMuted, uLit, uBg, uWarm, uPrimary;
 uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength, vHover;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
@@ -186,6 +189,7 @@ void main() {
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uLit, ascent * 0.62);
+  c = mix(c, uWarm, clamp(vHover, 0.0, 1.0) * 0.90);
   c = mix(c, uWarm, vStrength * 0.38);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uPrimary, vMark);

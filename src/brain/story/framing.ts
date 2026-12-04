@@ -1,29 +1,50 @@
 import type { PerspectiveCamera } from "three";
+import { getGeo, type Box } from "./geometry";
+
+type View = { left: number; top: number; width: number; height: number };
+
+function scrolling(box: Box, scrollY: number): View {
+  return {
+    left: box.left - window.scrollX,
+    top: box.top - scrollY,
+    width: box.width,
+    height: box.height,
+  };
+}
+
+/** Viewport box of an element inside the sticky sheet, derived from cached document offsets. */
+function stuck(box: Box, sheetTop: number, scrollY: number, scrollable: number): View {
+  const natural = sheetTop - scrollY;
+  const sheetView = scrollY <= sheetTop ? natural : scrollY >= sheetTop + scrollable ? natural + scrollable : 0;
+  return {
+    left: box.left - window.scrollX,
+    top: sheetView + (box.top - sheetTop),
+    width: box.width,
+    height: box.height,
+  };
+}
 
 /** Apply an off-axis projection so the brain stays optically centred in the
  * actual column. Nothing is clipped or painted over to make room for the type. */
 export function discoveryFrame() {
-  const hero = document.querySelector<HTMLElement>(".mind-hero-art");
-  const plate = document.querySelector<HTMLElement>(".mind-art");
-  const track = document.getElementById("exposure");
   return (camera: PerspectiveCamera, width: number, height: number) => {
-    if (!hero || !plate || !track || !document.documentElement.hasAttribute("data-mind-live")) {
+    if (!document.documentElement.hasAttribute("data-mind-live")) {
       if (camera.view?.enabled) camera.clearViewOffset();
       return 0;
     }
-    const page = track.getBoundingClientRect();
-    if (page.bottom <= 0) {
+    const geo = getGeo();
+    const scrollY = window.scrollY;
+    const pageBottom = geo.trackTop + geo.trackHeight - scrollY;
+    if (pageBottom <= 0) {
       if (camera.view?.enabled) camera.clearViewOffset();
       return 0;
     }
-    const first = hero.getBoundingClientRect(),
-      next = plate.getBoundingClientRect();
     const stacked = width < 768 || width / height <= 1.05;
-    // On a phone, both figures travel with their own text until the exposure
-    // sheet pins. A brain never sweeps through the reading line during handoff.
-    const rect = stacked && (first.bottom > 40 || next.top >= height) ? first : next;
+    const hero = scrolling(geo.heroArt, scrollY);
+    const plate = stuck(geo.mindArt, geo.sheetTop, scrollY, geo.scrollable);
+    const rect = stacked && (hero.top + hero.height > 40 || plate.top >= height) ? hero : plate;
     const x = rect.left + rect.width / 2;
-    const y = stacked ? rect.top + rect.height / 2 : height * 0.525 - Math.max(0, height - page.bottom);
+    const y = stacked ? rect.top + rect.height / 2 : height * 0.525 - Math.max(0, height - pageBottom);
     const dx = width / 2 - x,
       dy = height / 2 - y;
     if (
@@ -36,6 +57,6 @@ export function discoveryFrame() {
       camera.setViewOffset(width, height, dx, dy, width, height);
     }
     const lens = 2 * Math.tan((camera.fov * Math.PI) / 360);
-    return (lens * camera.position.z) / (height * Math.max(2.6 / rect.width, 2.03 / rect.height) + lens * 0.78);
+    return (lens * camera.position.z) / (height * Math.max(2.6 / Math.max(1, rect.width), 2.03 / Math.max(1, rect.height)) + lens * 0.78);
   };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { discoveryAt, studyPlate } from "./discovery.ts";
+import { captionAt, discoveryAt, studyPlate } from "./discovery.ts";
 import { grainsFor, grainTravel } from "./engraving.ts";
 
 describe("exposure manuscript", () => {
@@ -19,12 +19,14 @@ describe("exposure manuscript", () => {
     assert.equal(discoveryAt(1).growth, 1);
     assert.equal(atBeat(1, 0.2).growth, 0);
   });
-  it("leads each marginal study so the opening frame is already readable", () => {
+  it("forms each marginal study across the caption crossfade", () => {
     for (let i = 0; i < 3; i++) {
       const opening = atBeat(i, 0);
       assert.equal(opening.beat, i);
-      assert.ok(studyPlate(opening.levels[i]) >= 0.8);
-      assert.ok(studyPlate(opening.levels[i]) < 1);
+      const plate = studyPlate(opening.levels[i]);
+      assert.ok(plate > 0.64 && plate < 0.68, `beat ${i} plate ${plate}`);
+      const early = studyPlate(atBeat(i, -20 / 468).levels[i]);
+      assert.ok(early > 0.62 && early < 0.65, `beat ${i} early plate ${early}`);
     }
     assert.equal(studyPlate(0), 0);
     assert.equal(studyPlate(1), 1);
@@ -35,6 +37,20 @@ describe("exposure manuscript", () => {
     assert.equal(atBeat(3, 0.02, true).growth, 1);
     assert.deepEqual(discoveryAt(-2), discoveryAt(0));
     assert.deepEqual(discoveryAt(7), discoveryAt(1));
+  });
+  it("crossfades captions across 80px ramps that meet near 0.16", () => {
+    const b = 1602;
+    const outAt = captionAt(b, b, "out", false);
+    const inAt = captionAt(b, b, "in", false);
+    assert.ok(Math.abs(outAt - 0.15625) < 1e-6);
+    assert.ok(Math.abs(inAt - 0.15625) < 1e-6);
+    assert.equal(captionAt(b - 60, b, "out", false), 1);
+    assert.equal(captionAt(b + 20, b, "out", false), 0);
+    assert.equal(captionAt(b - 20, b, "in", false), 0);
+    assert.equal(captionAt(b + 60, b, "in", false), 1);
+    assert.equal(captionAt(b - 1, b, "out", true), 1);
+    assert.equal(captionAt(b, b, "in", true), 1);
+    assert.equal(captionAt(b, b, "out", true), 0);
   });
   it("prints stable, finite grain coordinates in both the detail and the scene", () => {
     for (const stage of [0, 1, 2] as const) {
