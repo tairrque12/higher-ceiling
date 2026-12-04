@@ -3,7 +3,7 @@
 // hemispheres split on z = 0, front-back half-length 1.25.
 import type { BrainMesh } from "./rqb";
 
-/** Mesh slots. Higher Ceiling: 0 College, 1 Skilled Trades, 2 Military, 3 Direct-to-Work / Builder. STRUCT is unlabeled cortex. */
+/** Mesh slots. Higher Ceiling: 0 company visit, 1 job shadow, 2 workshop, 3 mentor. STRUCT is unlabeled cortex. */
 export const REGION = { BOOKS: 0, PODCASTS: 1, YOUTUBE: 2, IDEAS: 3, STRUCT: 4 } as const;
 export type RegionId = (typeof REGION)[keyof typeof REGION];
 

@@ -1,35 +1,66 @@
-export const ROLES = [
-  { id: "student-or-parent", label: "Student or parent" },
-  { id: "mentor-or-host", label: "Mentor or host" },
-  { id: "school-or-partner", label: "School or community partner" },
-  { id: "supporter", label: "Supporter" },
+export const INVOLVEMENT = [
+  { id: "student", label: "Student", group: "family" },
+  { id: "family", label: "Family", group: "family" },
+  { id: "mentor", label: "Mentor", group: "support" },
+  { id: "host", label: "Host", group: "support" },
+  { id: "supporter", label: "Supporter", group: "support" },
 ] as const;
 
-export type RoleId = (typeof ROLES)[number]["id"];
+export const INTERESTS = [
+  { id: "college", label: "College" },
+  { id: "trades", label: "Trades" },
+  { id: "military", label: "Military service" },
+  { id: "work-build", label: "Working or building something" },
+  { id: "figuring", label: "I'm still figuring it out" },
+] as const;
+
+export type InvolvementId = (typeof INVOLVEMENT)[number]["id"];
+export type InterestId = (typeof INTERESTS)[number]["id"];
+export type InvolvementGroup = (typeof INVOLVEMENT)[number]["group"];
+
+/** Older clients sent a combined role. Map them onto the brief's roles. */
+const LEGACY_ROLE: Record<string, InvolvementId> = {
+  "student-or-parent": "student",
+  "mentor-or-host": "mentor",
+  "school-or-partner": "supporter",
+  student: "student",
+  family: "family",
+  mentor: "mentor",
+  host: "host",
+  supporter: "supporter",
+};
 
 export type Interest = {
-  role: RoleId;
-  name: string;
+  involvement: InvolvementId;
   email: string;
+  interests: InterestId[];
+  name: string;
   place: string;
 };
 
-export type Field = "role" | "name" | "email" | "place" | "form";
+export type Field = "involvement" | "interests" | "email" | "form";
 export type InterestErrors = Partial<Record<Field, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 120;
-const ROLE_IDS = new Set<string>(ROLES.map((role) => role.id));
+const INVOLVEMENT_IDS = new Set<string>(INVOLVEMENT.map((item) => item.id));
+const INTEREST_IDS = new Set<string>(INTERESTS.map((item) => item.id));
 
-const DETAIL: Record<RoleId, string> = {
-  "student-or-parent": "what Cohort 1 asks of a student or parent, and how the 10–12 fellows are chosen",
-  "mentor-or-host": "what Cohort 1 asks of a mentor or host, including site visits",
-  "school-or-partner": "what Cohort 1 asks of a school or community partner",
-  supporter: "what support Cohort 1 can use, such as a workplace visit or a ride that gets a student there",
-};
+const FAMILY =
+  "You're on the founding list. You'll hear when fellowship applications open. If you need us sooner, write hello@higherceiling.org.";
+const SUPPORT =
+  "You're on the founding list. You'll hear how you can help launch the first chapter cohort. If you need us sooner, write hello@higherceiling.org.";
 
-export function nextStep(role: RoleId): string {
-  return `Count you in. Next is a note from hello@higherceiling.org: ${DETAIL[role]}. We send it when there is something specific to say. The list is free, and it decides nothing for you. If a note does not arrive, write hello@higherceiling.org and mention Cohort 1.`;
+export function involvementGroup(id: InvolvementId): InvolvementGroup {
+  return INVOLVEMENT.find((item) => item.id === id)?.group ?? "support";
+}
+
+export function showsInterests(id: InvolvementId | ""): boolean {
+  return id === "student" || id === "family";
+}
+
+export function nextStep(involvement: InvolvementId): string {
+  return involvementGroup(involvement) === "family" ? FAMILY : SUPPORT;
 }
 
 function text(value: unknown, max: number): string {
@@ -42,6 +73,28 @@ function plain(value: unknown): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+function readInvolvement(body: Record<string, unknown>): InvolvementId | "" {
+  const direct = typeof body.involvement === "string" ? body.involvement : "";
+  if (INVOLVEMENT_IDS.has(direct)) return direct as InvolvementId;
+  if (direct && LEGACY_ROLE[direct]) return LEGACY_ROLE[direct];
+  const legacy = typeof body.role === "string" ? LEGACY_ROLE[body.role] : undefined;
+  return legacy ?? "";
+}
+
+function readInterests(value: unknown): { ids: InterestId[]; error?: string } {
+  if (value == null || value === "") return { ids: [] };
+  const list = Array.isArray(value) ? value : [value];
+  const ids: InterestId[] = [];
+  for (const item of list) {
+    if (typeof item !== "string" || !INTEREST_IDS.has(item)) {
+      return { ids: [], error: "Choose an interest from the list." };
+    }
+    const id = item as InterestId;
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return { ids };
+}
+
 export type InterestResult =
   | { ok: true; spam: true }
   | { ok: true; spam: false; value: Interest }
@@ -52,17 +105,24 @@ export function validateInterest(input: unknown): InterestResult {
   if (typeof body.company === "string" && body.company.trim() !== "") return { ok: true, spam: true };
 
   const errors: InterestErrors = {};
-  const role = typeof body.role === "string" ? body.role : "";
-  const name = text(body.name, 80);
+  const involvement = readInvolvement(body);
   const email = plain(body.email);
-  const place = text(body.place, 80);
-
-  if (!ROLE_IDS.has(role)) errors.role = "Choose how you want to take part.";
-  if (name.length < 2) errors.name = "Enter your full name.";
+  const parsed = readInterests(body.interests);
+  if (!involvement) errors.involvement = "Choose how you want to be involved.";
   if (email.length > EMAIL_MAX) errors.email = "That email address is too long.";
   else if (!EMAIL.test(email)) errors.email = "Enter a valid email address.";
-  if (place.length < 2) errors.place = "Enter your city and state.";
+  if (parsed.error && involvement && showsInterests(involvement)) errors.interests = parsed.error;
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, spam: false, value: { role: role as RoleId, name, email, place } };
+  if (Object.keys(errors).length > 0 || !involvement) return { ok: false, errors };
+  return {
+    ok: true,
+    spam: false,
+    value: {
+      involvement,
+      email,
+      interests: showsInterests(involvement) ? parsed.ids : [],
+      name: text(body.name, 80),
+      place: text(body.place, 80),
+    },
+  };
 }

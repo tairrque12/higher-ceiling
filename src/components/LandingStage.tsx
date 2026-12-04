@@ -1,6 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { copy } from "@/copy";
-import { selectedPathway, setSelectedPathway, subscribePathway } from "@/brain/selection";
+import { setSelectedPathway, selectedPathway } from "@/brain/selection";
 import { decideTier, type Tier } from "@/brain/tier";
 import type { StageHandle } from "@/brain/gl/mount";
 
@@ -37,14 +37,13 @@ function posterMode(): "d" | "m" | null {
   return value === "d" || value === "m" ? value : null;
 }
 
-/** Poster first. The WebGL chunk loads after window load and an idle callback. */
+/** Poster first. The WebGL chunk loads after window load, and later on a phone. */
 export function LandingStage() {
-  const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const net = useRef<SVGSVGElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const selected = useSyncExternalStore(subscribePathway, selectedPathway, () => -1);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -52,6 +51,7 @@ export function LandingStage() {
     let stopStory: (() => void) | null = null;
     let cancelled = false;
     let idleId = 0;
+    let delayId = 0;
     let usedIdle = false;
 
     const start = () => {
@@ -67,7 +67,7 @@ export function LandingStage() {
             cursor: cursor.current!,
             cursorLabel: label.current!,
             tip: tip.current!,
-            labels: { enter: "See", names: copy.pathways.items.map((item) => item.name) },
+            labels: { enter: "See", names: copy.exposure.items.map((item) => item.name) },
             capture: posterMode() !== null || new URLSearchParams(location.search).has("capture"),
             poster: posterMode(),
             onStatus: () => {},
@@ -76,8 +76,9 @@ export function LandingStage() {
             },
             onEnter: (region) => {
               if (region < 0 || region > 3) return;
-              setSelectedPathway(region);
-              document.getElementById(`path-${copy.pathways.items[region].id}`)?.focus();
+              setSelectedPathway(selectedPathway() === region ? -1 : region);
+              const button = document.getElementById(`exposure-${copy.exposure.items[region].id}`);
+              button?.focus({ preventScroll: true });
             },
           }),
         )
@@ -87,17 +88,17 @@ export function LandingStage() {
             return;
           }
           handle = next;
-          if (posterMode() || !layer.current) return;
-          const [{ startStory }, { mountLabels }] = await Promise.all([
+          if (posterMode()) return;
+          const [{ startStory }, spikes] = await Promise.all([
             import("@/brain/story/timeline"),
-            import("@/brain/story/labels"),
+            net.current ? import("@/brain/story/spikes") : Promise.resolve(null),
           ]);
           if (cancelled) return;
-          const stopLabels = mountLabels(layer.current, next);
           const stop = startStory(next);
+          const stopNet = net.current && spikes ? spikes.mountSpikes(net.current, next) : () => {};
           stopStory = () => {
             stop();
-            stopLabels();
+            stopNet();
           };
         })
         .catch(() => {
@@ -106,12 +107,17 @@ export function LandingStage() {
     };
 
     const schedule = () => {
-      if (typeof window.requestIdleCallback === "function") {
-        usedIdle = true;
-        idleId = window.requestIdleCallback(start, { timeout: 1200 });
-      } else {
-        idleId = window.setTimeout(start, 200);
-      }
+      const narrow = window.innerWidth <= 768;
+      const run = () => {
+        if (typeof window.requestIdleCallback === "function") {
+          usedIdle = true;
+          idleId = window.requestIdleCallback(start, { timeout: narrow ? 8000 : 1500 });
+        } else {
+          idleId = window.setTimeout(start, narrow ? 3000 : 200);
+        }
+      };
+      if (narrow) delayId = window.setTimeout(run, 2000);
+      else run();
     };
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true });
@@ -119,6 +125,7 @@ export function LandingStage() {
     return () => {
       cancelled = true;
       window.removeEventListener("load", schedule);
+      window.clearTimeout(delayId);
       if (usedIdle) window.cancelIdleCallback?.(idleId);
       else window.clearTimeout(idleId);
       stopStory?.();
@@ -132,13 +139,7 @@ export function LandingStage() {
       <div className="ld-stage" aria-hidden="true">
         <div className="ld-poster" />
         <canvas ref={canvas} className="ld-canvas" />
-      </div>
-      <div ref={layer} className="ld-labels" aria-hidden="true">
-        {copy.pathways.items.map((item, index) => (
-          <div key={item.id} className={`ld-lbl ld-lbl-region${selected === index ? " is-lit" : ""}`} data-region={index}>
-            <b>{item.name}</b>
-          </div>
-        ))}
+        <svg ref={net} className="ld-net" />
       </div>
       <div ref={cursor} className="ld-cursor" aria-hidden="true">
         <div className="ld-ring">
@@ -146,10 +147,10 @@ export function LandingStage() {
         </div>
       </div>
       <div ref={tip} className="ld-tip" aria-hidden="true" hidden>
-        {copy.pathways.items.map((item, index) => (
+        {copy.exposure.items.map((item, index) => (
           <div key={item.id} data-for={index}>
             <b>{item.name}</b>
-            <span className="ld-tip-meta">{item.hint}</span>
+            <span className="ld-tip-meta">{item.line}</span>
           </div>
         ))}
       </div>

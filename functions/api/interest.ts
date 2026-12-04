@@ -30,5 +30,5 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     await env.INTEREST.put(`interest:${crypto.randomUUID()}`, JSON.stringify(record));
     stored = true;
   }
-  return json({ ok: true, stored, message: nextStep(result.value.role) });
+  return json({ ok: true, stored, message: nextStep(result.value.involvement) });
 };

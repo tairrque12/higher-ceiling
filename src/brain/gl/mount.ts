@@ -24,11 +24,13 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   type Matrix4,
   type Intersection,
   type Object3D,
 } from "three";
+import { igniteLevels } from "@/brain/ignite";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
 import { BRAIN_MESH_URL, loadRQB, type BrainMesh } from "@/brain/brain/rqb";
@@ -104,7 +106,7 @@ export type Story = {
   rotY: number; rotX: number; offX: number; offY: number; scale: number;
   book: number; page: number; spin: number; camZ: number; fov: number;
   dive: number; core: number; scatter: number; mark: number;
-  regionL: number; bookL: number; marginsGlow: number; camY: number;
+  regionL: number; bookL: number; marginsGlow: number; camY: number; opacity: number;
 };
 
 /** Rest pose; the poster box in landing.css is derived from the same numbers. */
@@ -333,6 +335,7 @@ function buildModel(
       uAtlasAttention: { value: new Float32Array(5) },
       uHoverRegion: { value: -1 },
       uHoverAmt: { value: 0 },
+      uIgnite: { value: new Vector4(0, 0, 0, 0) },
       uMarginsGlow: { value: 0 },
       uScatter: { value: 0 },
       uMuted: { value: pal.muted },
@@ -387,7 +390,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const lensAt = new Vector3(9, 9, 0);
   const cur = new Vector3(9, 9, 9);
   const hits: Intersection<Object3D>[] = [];
-  const story: Story = { rotY: 0, rotX: 0, offX: 0, offY: 0, scale: 1, book: 0, page: 0, spin: 0, camZ: 6.2, fov: 35, camY: 0, dive: 0, core: 0, scatter: 0, mark: 0, regionL: 0, bookL: 0, marginsGlow: 0 };
+  const story: Story = { rotY: 0, rotX: 0, offX: 0, offY: 0, scale: 1, book: 0, page: 0, spin: 0, camZ: 6.2, fov: 35, camY: 0, dive: 0, core: 0, scatter: 0, mark: 0, regionL: 0, bookL: 0, marginsGlow: 0, opacity: 1 };
   const perf = { frames: 0, elapsed: 0, slow: 0, dpr: renderer.getPixelRatio() };
 
   const control = { value: false };
@@ -642,7 +645,11 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       W.uAtlasWord.value = attention[REGION.BOOKS];
     }
     P.uMarginsGlow.value = S.marginsGlow;
-    W.uOpacity.value = 1 - S.marginsGlow * 0.45;
+    const spike = igniteLevels();
+    (P.uIgnite.value as Vector4).set(spike[0], spike[1], spike[2], spike[3]);
+    const veil = S.opacity;
+    P.uOpacity.value = veil;
+    W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45);
     P.uScatter.value = S.scatter;
     P.uPx.value = TIERS[opts.tier].px * renderer.getPixelRatio() * (size.height / 900);
 
@@ -678,11 +685,11 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     last = now;
     frame(dt);
     framesDrawn += 1;
-    renderer.getContext().finish();
+    if (opts.tier === "A") renderer.getContext().finish();
     const slow = performance.now() - started > 16;
     // Phones draw a couple of frames, then hold a still. Scroll wakes the field
-    // again. A desktop that stays under the frame budget keeps the upward drift.
-    if ((opts.tier === "B" && framesDrawn >= 2) || slow) {
+    // again. Pause, a hidden tab, and a slow frame stop the loop.
+    if (live.paused || document.hidden || (opts.tier === "B" && framesDrawn >= 2) || slow) {
       raf = 0;
       return;
     }
@@ -702,17 +709,22 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const sync = () => {
     live.paused = root.classList.contains("rq-paused") || Boolean(opts.embedded?.staticMotion);
     applyPalette(model);
+    framesDrawn = 0;
+    setRunning(true);
   };
   sync();
   const mo = new MutationObserver(sync);
   mo.observe(root, { attributes: true, attributeFilter: ["class"] });
-  const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting));
+  const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting && !document.hidden));
   io.observe(opts.canvas);
-  const onScroll = () => {
+  const wake = () => {
     framesDrawn = 0;
-    setRunning(true);
+    setRunning(!document.hidden);
   };
+  const onScroll = () => wake();
   window.addEventListener("scroll", onScroll, { passive: true });
+  document.addEventListener("visibilitychange", wake);
+  document.addEventListener("hc-ignite", wake);
   const onClick = (e: PointerEvent | MouseEvent) => {
     if (e.button !== 0) return;
     if ((e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-foot,.ld-head,.ld-form")) return;
@@ -777,6 +789,8 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       mo.disconnect();
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", wake);
+      document.removeEventListener("hc-ignite", wake);
       clearTimeout(markBox.timer);
       hitTarget.removeEventListener("click", onClick as EventListener);
       (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");
@@ -885,9 +899,9 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   const leaveTarget = opts.embedded ? opts.canvas : document.documentElement;
   const renderer = new WebGLRenderer({
     canvas: opts.canvas,
-    antialias: true,
+    antialias: opts.tier === "A",
     alpha: true,
-    powerPreference: "high-performance",
+    powerPreference: opts.tier === "A" ? "high-performance" : "low-power",
     preserveDrawingBuffer: opts.capture,
   });
   moveTarget.addEventListener("pointermove", onMove as EventListener, { passive: true });

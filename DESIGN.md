@@ -6,7 +6,7 @@ Reconciled 3 Dec 2026 for `higherceiling.org`. Paper, type, and motion come from
 
 ## Legal line
 
-Form 202 and Form 1023-EZ are open. Public copy says **Founding Cohort · Austin, Texas**. Do not claim tax-exempt status, a deduction, or a filed determination. Do not mention JAG or an Army ethics review.
+Form 202 and Form 1023-EZ are open. Public copy names no city. Higher Ceiling grows through chapters. Do not claim tax-exempt status, a deduction, or a filed determination. Do not mention JAG or an Army ethics review.
 
 ## Voice
 

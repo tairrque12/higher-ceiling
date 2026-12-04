@@ -6,71 +6,63 @@ function stanza(lines: string[]): string[] {
   return Array.from({ length: REPEAT }, () => lines).flat();
 }
 
-const college = [
+const visit = [
   "Think bigger and dream bigger.",
-  "College is one path with equal standing.",
-  "See a lecture, a lab, and a residence floor.",
-  "Ask what the first year costs after aid.",
-  "Learn how majors, credits, and financial aid work.",
-  "A campus on a regular weekday, not the tour route.",
-  "A mentor who has taken the college path.",
-  "Rising seniors in Austin look before they choose.",
-  "Saturday mornings with the founding cohort.",
-  "No path is ranked above another.",
-  "The decision after high school can wait for a real visit.",
-  "Higher Ceiling keeps college level with the other three paths.",
+  "A company visit lets you see the work.",
+  "You don't need to know what you're good at before you start.",
+  "Notice what holds your attention.",
+  "See a real workplace before you decide.",
+  "Strengths start to stand out when you try something real.",
+  "Higher Ceiling helps rising seniors discover what they're good at.",
+  "Firsthand exposure comes before a decision.",
+  "A visit is a chance to watch the work.",
+  "What you see changes what you think is possible.",
 ];
 
-const trades = [
+const shadow = [
   "Think bigger and dream bigger.",
-  "Skilled trades stand level with college.",
-  "See the tools, the pace, and the safety rules.",
-  "Ask how an apprenticeship pays while you learn.",
-  "Learn the steps from apprentice to licensed work.",
-  "A working shop or a training center.",
-  "A mentor who has taken a trades path.",
-  "Craft, skill, and a full week of real work.",
-  "Saturday mornings on a job or in a lab.",
-  "No path is a backup.",
-  "Rising seniors can watch the work before they sign on.",
-  "Higher Ceiling keeps the trades in the same conversation.",
+  "A job shadow lets you ask what it's actually like.",
+  "Ask what the day is really like.",
+  "A student who shadows an electrician can want to learn more.",
+  "Ask someone who does the work.",
+  "Notice where you improve.",
+  "A shadow is a chance to ask questions.",
+  "See the tools, the pace, and the people.",
+  "Higher Ceiling keeps the next step open.",
+  "You can look before you choose.",
 ];
 
-const military = [
+const workshop = [
   "Think bigger and dream bigger.",
-  "Military service is one path with equal standing.",
-  "See the roles, the schedules, and the training.",
-  "Ask what you sign up for, and for how long.",
-  "Ask what carries over after service.",
-  "The jobs behind the uniform.",
-  "A mentor who has served and come home to the next work.",
-  "Training, education benefits, and a clear term.",
-  "Saturday mornings with people who do the job.",
-  "No path is ranked above another.",
-  "Rising seniors can hear the terms before they commit.",
-  "Higher Ceiling keeps military service level with the other paths.",
+  "A hands-on workshop lets you find out what you can do.",
+  "Try the work yourself.",
+  "Notice what holds your attention and where you improve.",
+  "When something clicks, get more chances to go deeper.",
+  "A workshop is a chance to use your hands.",
+  "Strengths show up in the doing.",
+  "You don't have to name a path first.",
+  "Find out what you can do before you decide.",
+  "Higher Ceiling puts rising seniors in the work.",
 ];
 
-const builder = [
+const mentor = [
   "Think bigger and dream bigger.",
-  "Direct to work and building stand level with the other paths.",
-  "See how work gets made, shipped, and paid for.",
-  "Ask how people get hired right out of school.",
-  "Ask how a founder started.",
-  "A company floor or a builder's shop.",
-  "A mentor who went straight to work or built something.",
-  "Skills, income, and ownership.",
-  "Saturday mornings where the work actually happens.",
-  "No path is a backup.",
-  "Rising seniors can watch a week of real work.",
-  "Higher Ceiling keeps this path in the same room.",
+  "A mentor who's taken the path you're considering.",
+  "When something clicks, go deeper with a mentor.",
+  "Someone who came through an apprenticeship can compare training options.",
+  "Together they can figure out what applying would take.",
+  "A mentor match follows firsthand exposure.",
+  "The mentor has taken a path the student is considering.",
+  "Compare training options before you commit.",
+  "An illustrative example, not a promised outcome.",
+  "Higher Ceiling makes the mentor match concrete.",
 ];
 
 const passages = [
-  { title: "College", texts: stanza(college) },
-  { title: "Skilled Trades", texts: stanza(trades) },
-  { title: "Military", texts: stanza(military) },
-  { title: "Direct-to-Work / Builder", texts: stanza(builder) },
+  { title: "Company visit", texts: stanza(visit) },
+  { title: "Job shadow", texts: stanza(shadow) },
+  { title: "Hands-on workshop", texts: stanza(workshop) },
+  { title: "Mentor", texts: stanza(mentor) },
 ];
 
 export function sceneFor(tier: SceneTier): ScenePayload {

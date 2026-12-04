@@ -7,20 +7,16 @@ gsap.registerPlugin(ScrollTrigger);
 function poses(width: number, height: number, stacked: boolean) {
   const aspect = width / Math.max(1, height);
   const fit = Math.min(1, aspect / 1.6);
-  const calm = { book: 0, page: 0, spin: 0, mark: 0, marginsGlow: 0, dive: 0, bookL: 0 };
+  const calm = { book: 0, page: 0, spin: 0, mark: 0, marginsGlow: 0, dive: 0, bookL: 0, regionL: 0 };
+  const hero = { ...heroPose(width, height), ...calm, opacity: 1 };
   return {
-    about: stacked
-      ? { ...calm, rotY: 0.34, rotX: 0.16, offX: 0, offY: 1.05, scale: 0.62, camY: 0.35 }
-      : { ...calm, rotY: 0.36, rotX: 0.16, offX: 0.62 * aspect, offY: 0.16, scale: 1.05 * fit, camY: 0.28 },
-    map: stacked
-      ? { ...calm, rotY: -0.02, rotX: 0.06, offX: 0, offY: 1.15, scale: 0.56, camY: 0.72 }
-      : { ...calm, rotY: -0.04, rotX: 0.08, offX: 0.58 * aspect, offY: 0.08, scale: 1.12 * fit, camY: 0.62 },
-    cohort: stacked
-      ? { ...calm, rotY: 0.2, rotX: 0.1, offX: 0, offY: 1.25, scale: 0.5, camY: 1.05 }
-      : { ...calm, rotY: 0.2, rotX: 0.12, offX: 0.5 * aspect, offY: 0.22, scale: 0.92 * fit, camY: 0.95 },
+    hero,
+    idle: stacked
+      ? { ...calm, rotY: 0.2, rotX: 0.12, offX: 0, offY: 1.35, scale: 0.48, camY: 0.45, opacity: 0.28 }
+      : { ...calm, rotY: 0.22, rotX: 0.12, offX: 0.62 * aspect, offY: 0.18, scale: 0.92 * fit, camY: 0.4, opacity: 0.38 },
     join: stacked
-      ? { ...calm, rotY: 0.15, rotX: 0.08, offX: 0, offY: 1.35, scale: 0.46, camY: 1.2 }
-      : { ...calm, rotY: 0.12, rotX: 0.1, offX: 0.7 * aspect, offY: 0.35, scale: 0.78 * fit, camY: 1.15 },
+      ? { ...calm, rotY: 0.1, rotX: 0.06, offX: 0, offY: 1.8, scale: 0.3, camY: 0.2, opacity: 0 }
+      : { ...calm, rotY: 0.12, rotX: 0.08, offX: 0.78 * aspect, offY: 0.35, scale: 0.62 * fit, camY: 0.5, opacity: 0.1 },
     mark: {
       ...calm,
       rotY: 0.04,
@@ -32,7 +28,7 @@ function poses(width: number, height: number, stacked: boolean) {
       camZ: 6.2,
       fov: 35,
       mark: 1,
-      regionL: 0,
+      opacity: 1,
     },
   };
 }
@@ -44,12 +40,11 @@ function sectionStart(id: string, height: number, fallback: number) {
 
 function buildTimeline(story: Story, width: number, height: number, stacked: boolean) {
   const p = poses(width, height, stacked);
-  const about = sectionStart("about", height, 1.15);
-  const paths = sectionStart("pathways", height, 2.6);
-  const cohort = sectionStart("cohort", height, 4.2);
-  const join = sectionStart("join", height, 5.6);
-  const footer = sectionStart("colophon", height, 7.1);
-  const total = Math.max(footer + 1.2, ScrollTrigger.maxScroll(window) / height);
+  const exposure = sectionStart("exposure", height, 1.05);
+  const why = sectionStart("why", height, 2.1);
+  const join = sectionStart("join", height, 4.4);
+  const footer = sectionStart("colophon", height, 5.6);
+  const total = Math.max(footer + 1.15, ScrollTrigger.maxScroll(window) / height);
   return gsap
     .timeline({
       defaults: { ease: "power2.inOut" },
@@ -61,13 +56,10 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
         scrub: 1,
       },
     })
-    .to(story, { ...p.about, duration: 0.7 }, Math.max(0.3, about - 0.2))
-    .to(story, { ...p.map, duration: 0.8 }, Math.max(about + 0.45, paths - 0.5))
-    .to(story, { regionL: 1, duration: 0.4, ease: "power1.out" }, Math.max(about + 0.6, paths - 0.25))
-    .to(story, { regionL: 0, duration: 0.35, ease: "power1.in" }, Math.max(paths + 0.95, cohort - 0.3))
-    .to(story, { ...p.cohort, duration: 0.7 }, Math.max(paths + 1.05, cohort - 0.15))
-    .to(story, { ...p.join, duration: 0.7 }, Math.max(cohort + 0.55, join - 0.25))
-    .to(story, { ...p.mark, duration: 0.95 }, Math.max(join + 0.45, footer - 0.4))
+    .to(story, { ...p.hero, duration: 0.45 }, Math.max(0.15, exposure - 0.35))
+    .to(story, { ...p.idle, duration: 0.6 }, Math.max(exposure + 0.35, why - 0.25))
+    .to(story, { ...p.join, duration: 0.55 }, Math.max(why + 0.8, join - 0.35))
+    .to(story, { ...p.mark, duration: 0.9 }, Math.max(join + 0.35, footer - 0.45))
     .set({}, {}, total);
 }
 
@@ -96,6 +88,7 @@ export function startStory(handle: StageHandle): () => void {
       dive: 0,
       core: 0,
       scatter: 0,
+      opacity: 1,
     });
     tl = buildTimeline(story, w, h, handle.stacked());
     const trigger = tl.scrollTrigger;
@@ -108,7 +101,9 @@ export function startStory(handle: StageHandle): () => void {
     build();
   });
 
-  const fadeTargets = [...document.querySelectorAll<HTMLElement>(".ld-copy > *, .ld-sec-copy > *")];
+  const fadeTargets = [...document.querySelectorAll<HTMLElement>(".ld-copy > *, .ld-sec-copy > *")].filter(
+    (el) => !el.closest("#join"),
+  );
   const fadeUnderHeader = () => {
     for (const el of fadeTargets) {
       const top = el.getBoundingClientRect().top;

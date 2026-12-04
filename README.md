@@ -1,6 +1,6 @@
 # Higher Ceiling Foundation
 
-Official repository for **Higher Ceiling Foundation** ([higherceiling.org](https://higherceiling.org)) — helping high school rising seniors navigate all four post-high-school pathways: **College**, **Skilled Trades**, **Military**, and **Direct-to-Work / Builder**.
+Official repository for **Higher Ceiling** ([higherceiling.org](https://higherceiling.org)) — helping rising high school seniors discover what they're good at through firsthand exposure, then decide what to do after graduation with a mentor who's taken the path they're considering.
 
 ## Site
 

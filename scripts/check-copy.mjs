@@ -10,6 +10,11 @@ const banned = [
   [/\bJAG\b/, "do not mention JAG"],
   [/army ethics/i, "do not mention Army ethics review"],
   [/lorem ipsum/i, "placeholder copy"],
+  [/\bAustin\b/, "do not name a city"],
+  [/\bTexas\b/, "do not name a state"],
+  [/\bLanett\b/, "do not name a city"],
+  [/\bAlabama\b/, "do not name a state"],
+  [/addressLocality/, "do not publish a locality"],
 ];
 
 function filesUnder(dir, acc = []) {

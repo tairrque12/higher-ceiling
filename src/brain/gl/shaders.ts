@@ -84,15 +84,21 @@ void main() {
 export const pointVert = /* glsl */ `
 uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt;
 uniform vec3 uPointer, uMP;
+uniform vec4 uIgnite;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
 attribute float aRegion, aRand, aAO;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
   float f = uPointerAmt * exp(-dp * dp / 0.05);
-  vec3 b = aBrain + aNormal * (f * 0.12 + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
+  float ign = 0.0;
+  if (aRegion < 0.5) ign = uIgnite.x;
+  else if (aRegion < 1.5) ign = uIgnite.y;
+  else if (aRegion < 2.5) ign = uIgnite.z;
+  else if (aRegion < 3.5) ign = uIgnite.w;
+  vec3 b = aBrain + aNormal * (f * 0.12 + ign * 0.03 + sin(uTime * 0.5 + aRand * 6.283) * 0.005 * uDrift);
   vec4 wb = modelMatrix * vec4(b, 1.0);
   vec3 nW = normalize(mat3(modelMatrix) * aNormal);
   bool isBook = aRegion < 0.5;
@@ -123,6 +129,7 @@ void main() {
   a *= 1.0 - uPage;
   a *= 1.0 - uScatter * 0.85;
   vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
+  vIgnite = ign * (1.0 - tm);
   vShape = 0.0;
   a *= 1.0 - uMarginsGlow * (isBook ? 0.20 : 0.62);
   vAlpha = a * mix(shade, 1.0, clamp(vHot, 0.0, 1.0) * 0.6);
@@ -131,7 +138,7 @@ void main() {
   vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
   vMark = tm;
   vRegion = aRegion;
-  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
+  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
   gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -139,7 +146,7 @@ void main() {
 export const pointFrag = /* glsl */ `
 uniform vec3 uInk, uMuted, uLit, uBg, uWarm;
 uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
-varying float vAlpha, vRegion, vHot, vShape, vMark, vRise;
+varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float r = length(q);
@@ -149,12 +156,13 @@ void main() {
     else if (vRegion < 2.5) { float bx = max(abs(q.x), abs(q.y) * 1.4); m = 1.0 - smoothstep(0.1, 0.24, abs(bx - 0.62)); } // youtube: frame
     else m = max((1.0 - smoothstep(0.1, 0.22, abs(q.x))) * step(abs(q.y), 0.72), (1.0 - smoothstep(0.1, 0.22, abs(q.y))) * step(abs(q.x), 0.72)); // ideas: plus
   }
-  float ascent = clamp(vRise * 0.22 + vHot * 0.2, 0.0, 0.42);
+  float spike = max(vHot, vIgnite);
+  float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uWarm, ascent);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uInk, vMark * 0.85);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
-  float a = m * vAlpha * uOpacity * base;
+  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35);
   if (a < 0.01) discard;
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
