@@ -1509,18 +1509,3 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
 html.rq-paused .ld-elsewhere-text { background-image: none; transition: none; }
 html.rq-paused .ld-elsewhere-link { text-decoration: underline; text-underline-offset: 0.2em; }
 html.rq-paused .ld-panel { transition: none; transform: none; }
-
-@media (max-width: 767.98px) {
-  html:not(.rq-paused):not([data-tier="C"]) #colophon {
-    min-height: 145svh;
-  }
-  html:not(.rq-paused):not([data-tier="C"]) .ld-foot-pin {
-    position: sticky;
-    top: 0;
-    min-height: 100svh;
-    justify-content: flex-start;
-  }
-  .ld-foot-pin .ld-elsewhere {
-    margin-top: auto;
-  }
-}

@@ -48,7 +48,7 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
   const footer = sectionStart("colophon", height, 5.6);
   const footerEl = document.getElementById("colophon");
   const footerSpan = footerEl ? footerEl.offsetHeight / height : 1.7;
-  const pour = 0.72;
+  const pour = Math.max(0.55, footerSpan - 0.92);
   const total = Math.max(footer + footerSpan, ScrollTrigger.maxScroll(window) / height);
   return gsap
     .timeline({
@@ -65,7 +65,7 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
     .to(story, { ...p.strength, duration: 0.75 }, Math.max(exposure + 0.5, strength - 0.4))
     .to(story, { ...p.idle, duration: 0.6 }, Math.max(strength + 0.3, join - 0.8))
     .to(story, { ...p.join, duration: 0.55 }, Math.max(join - 0.2, footer - 0.85))
-    .to(story, { ...p.mark, duration: pour }, Math.max(join + 0.2, footer - pour))
+    .to(story, { ...p.mark, duration: pour }, Math.max(join + 0.2, footer - 0.05))
     .set({}, {}, total);
 }
 
