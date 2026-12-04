@@ -13,9 +13,9 @@ export function Ascent({hero=false}:{hero?:boolean}){
     const paint=()=>{
       frame=0;
       if(!handle||!visible)return;
-      const section=el.closest("#exposure");
+      const section=el.closest(".ascent-journey");
       const bounds=section?.getBoundingClientRect();
-      const p=hero?0:bounds?Math.max(0,Math.min(1,(window.innerHeight*.45-bounds.top)/Math.max(1,bounds.height-window.innerHeight*.55))):0;
+      const p=hero?0:bounds?Math.max(0,Math.min(1,(window.innerHeight*.55-bounds.top)/Math.max(1,bounds.height-window.innerHeight*.45))):0;
       handle.draw(paused()?(hero?0:.5):p);
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
@@ -37,13 +37,14 @@ export function Ascent({hero=false}:{hero?:boolean}){
     observer.observe(el);
     const motion=new MutationObserver(()=>{if(visible){void start();schedule();}});
     motion.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-    reduce.addEventListener("change",schedule);
+    const onMotionChange=()=>{if(visible){void start();schedule();}};
+    reduce.addEventListener("change",onMotionChange);
     window.addEventListener("scroll",schedule,{passive:true});
     window.addEventListener("resize",schedule);
     const resize=new ResizeObserver(schedule);resize.observe(el);
     const lost=(e:Event)=>{e.preventDefault();delete el.dataset.live;};
     c.addEventListener("webglcontextlost",lost);
-    return()=>{disposed=true;observer.disconnect();motion.disconnect();resize.disconnect();reduce.removeEventListener("change",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);c.removeEventListener("webglcontextlost",lost);cancelAnimationFrame(frame);handle?.dispose();};
+    return()=>{disposed=true;observer.disconnect();motion.disconnect();resize.disconnect();reduce.removeEventListener("change",onMotionChange);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);c.removeEventListener("webglcontextlost",lost);cancelAnimationFrame(frame);handle?.dispose();};
   },[hero]);
   return <div className={"ascent-art"+(hero?" ascent-art-hero":"")} ref={host} aria-hidden="true">
     <svg className="ascent-poster" viewBox="0 0 640 620" xmlns="http://www.w3.org/2000/svg">
