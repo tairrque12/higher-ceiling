@@ -243,9 +243,10 @@ export function placeMark(
     wordLine[i] = line;
   }
   for (let i = 0; i < points.length / 3; i++) {
-    const k = Math.floor(rand() * nPts) % nPts;
-    const u = (mask.pts[k * 2] ?? 0.5) + (rand() - 0.5) * 0.002;
-    const v = (mask.pts[k * 2 + 1] ?? 0.5) + (rand() - 0.5) * 0.004;
+    // Spread targets evenly over the entire mask before adding subtle jitter.
+    const k = Math.floor(((i + 0.5) * nPts) / (points.length / 3)) % nPts;
+    const u = (mask.pts[k * 2] ?? 0.5) + (rand() - 0.5) * 0.0006;
+    const v = (mask.pts[k * 2 + 1] ?? 0.5) + (rand() - 0.5) * 0.001;
     points[i * 3] = cx + (u - 0.5) * wW;
     points[i * 3 + 1] = cy + (0.5 - v) * wH;
     points[i * 3 + 2] = (rand() - 0.5) * 0.04;

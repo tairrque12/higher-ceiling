@@ -31,7 +31,7 @@ void main() {
   vec3 w = mix(wb.xyz, bookW, tb);
   w = mix(w, aPage, tp);
   // the colophon pours in three beats. Every particle has landed when uMark is 1.
-  float delay = aLine * 0.30;
+  float delay = aLine * 0.16;
   float span = max(0.001, 1.0 - delay);
   float u = clamp((uMark - delay) / span, 0.0, 1.0);
   float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
@@ -61,7 +61,7 @@ void main() {
   float shade = mix(uDarkV > 0.5 ? 0.6 + 0.4 * vLight + aAO * 0.3 : 0.55 + 0.45 * (1.0 - vLight) + aAO * 0.35, 1.0, flat_);
   vAlpha = a * ink * clamp(shade, 0.0, 1.0) * (1.0 - 0.3 * tp * step(0.6, fract(aRand * 7.0)));
   float keep = step(fract(aRand * 3.17), 0.13);
-  vAlpha *= mix(1.0, mix(0.45 + 0.45 * fract(aRand * 5.3), keep, clamp(f2 * 1.6, 0.0, 1.0)), tm);
+  vAlpha *= mix(1.0, mix(0.6 + 0.35 * fract(aRand * 5.3), max(keep, 0.45), clamp(f2 * 1.2, 0.0, 1.0)), tm);
   vGlow = (f + uHover * 0.35) * (1.0 - tm) + f2 * 0.45 * uDarkV;
   vUv = aUV.xy + uv * aUV.zw;
   gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
@@ -128,7 +128,7 @@ void main() {
   vec3 w = wb.xyz;
   if (isBook) w = mix(w, rotY(aBook, uSpin), tb); else w += nW * tb * (0.5 + aRand * 1.6);
   w += normalize(w + vec3(0.0001)) * uScatter * (0.5 + aRand * 2.0);
-  float delay = aLine * 0.30;
+  float delay = aLine * 0.16;
   float span = max(0.001, 1.0 - delay);
   float u = clamp((uMark - delay) / span, 0.0, 1.0);
   float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
@@ -160,12 +160,12 @@ void main() {
   a *= 1.0 - uMarginsGlow * (isBook ? 0.20 : 0.62);
   vAlpha = max(a, .65*max(basin,emergence)) * mix(shade, 1.0, clamp(max(vHot, vStrength), 0.0, 1.0) * 0.6);
   vAlpha *= (1.0-uIgnite.x*.43) + wave*.7 + basin*.48;
-  vAlpha = mix(vAlpha, (0.3 + 0.5 * fract(aRand * 17.3)) * (1.0 - 0.85 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
+  vAlpha = mix(vAlpha, (0.68 + 0.3 * fract(aRand * 17.3)) * (1.0 - 0.45 * clamp(f2 * 1.4, 0.0, 1.0)), tm);
   float env = smoothstep(0.0, 0.12, rise) * (1.0 - smoothstep(0.82, 1.0, rise));
   vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
   vMark = tm;
   vRegion = aRegion;
-  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 - 0.25 * tm + f2 * 0.6 * tm);
+  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 + 0.25 * tm + f2 * 0.25 * tm);
   gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
