@@ -34,7 +34,7 @@ const smooth = (a: number, b: number, x: number) => {
 /** Sulcal depth (mm) → engraving AO: gyral crowns 0, sulcal fundi 1. */
 export const aoFromSulc = (sulc: number) => smooth(0.5, 7, sulc);
 
-const BRAINSTEM_CUT = -0.74;
+export const BRAINSTEM_CUT = -0.74;
 const SLICE = 12;
 
 export function meshSurface(mesh: BrainMesh, id = "bold5000-sub-CSI1"): SamplingSurface {

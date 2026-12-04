@@ -50,7 +50,7 @@ export function LandingStage() {
     let stopStory: (() => void) | null = null;
     let cancelled = false;
     let idleId = 0;
-    let delayId = 0;
+    let holdId = 0;
     let usedIdle = false;
 
     const start = () => {
@@ -94,30 +94,23 @@ export function LandingStage() {
         });
     };
 
-    let woke = false;
-    const wake = () => {
-      if (woke || cancelled) return;
-      woke = true;
-      window.removeEventListener("scroll", wake);
-      window.removeEventListener("pointerdown", wake);
-      start();
-    };
     const schedule = () => {
       const narrow = window.innerWidth <= 768;
-      if (!narrow) {
+      const go = () => {
+        holdId = 0;
+        if (cancelled) return;
         if (typeof window.requestIdleCallback === "function") {
           usedIdle = true;
-          idleId = window.requestIdleCallback(start, { timeout: 1500 });
+          idleId = window.requestIdleCallback(start, { timeout: narrow ? 1200 : 1500 });
         } else {
-          idleId = window.setTimeout(start, 200);
+          usedIdle = false;
+          idleId = window.setTimeout(start, narrow ? 1200 : 200);
         }
-        return;
-      }
-      // Poster is the first paint. Compiling WebGL on a phone waits for a scroll
-      // or a long quiet gap, so it does not land in the opening main-thread window.
-      window.addEventListener("scroll", wake, { passive: true });
-      window.addEventListener("pointerdown", wake, { passive: true });
-      delayId = window.setTimeout(wake, 12000);
+      };
+      // Phones wait 800ms after load, then an idle callback. Desktop keeps the
+      // existing idle timeout and does not take the hold-off.
+      if (narrow) holdId = window.setTimeout(go, 800);
+      else go();
     };
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true });
@@ -125,9 +118,7 @@ export function LandingStage() {
     return () => {
       cancelled = true;
       window.removeEventListener("load", schedule);
-      window.removeEventListener("scroll", wake);
-      window.removeEventListener("pointerdown", wake);
-      window.clearTimeout(delayId);
+      window.clearTimeout(holdId);
       if (usedIdle) window.cancelIdleCallback?.(idleId);
       else window.clearTimeout(idleId);
       stopStory?.();

@@ -14,7 +14,10 @@ export function ParticleStudy({ stage }: { stage: Study }) {
       const root = document.documentElement;
       const live = root.hasAttribute("data-mind-live");
       const state = discoveryVisual();
-      if (live && state.beat !== stage) {
+      const caption = canvas.closest<HTMLElement>(".mind-caption");
+      const raw = caption?.style.getPropertyValue("--cap-o") ?? "";
+      const capO = raw === "" ? (live ? 0 : 1) : Number(raw);
+      if (live && !(capO > 0)) {
         last = "";
         return;
       }
@@ -22,9 +25,11 @@ export function ParticleStudy({ stage }: { stage: Study }) {
         height = canvas.clientHeight;
       if (!width || !height) return;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const p = live ? studyPlate(state.levels[stage]) : 1;
+      const level = state.levels[stage] ?? 0;
+      const quant = live ? Math.round(level * 60) : 1;
+      const p = live ? studyPlate(level) : 1;
       const dark = root.classList.contains("dark");
-      const key = [width, height, ratio, p, dark].join("/");
+      const key = [width, height, ratio, quant, dark].join("/");
       if (key === last) return;
       last = key;
       points ??= grainsFor(stage);

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
-import { clamp, DISCOVERY_BEATS, discoveryAt, setDiscoveryVisual } from "@/brain/discovery";
+import { clamp, captionFrame, DISCOVERY_BEATS, discoveryAt, setDiscoveryVisual } from "@/brain/discovery";
 import type { Study } from "@/brain/engraving";
 import { setIgniteLevels } from "@/brain/ignite";
+import { clockArmed, clockY, onClock, onClockArm } from "@/brain/story/clock";
+import { getGeo, onGeo } from "@/brain/story/geometry";
 import { copy } from "@/copy";
 import { ParticleStudy } from "./ParticleStudy";
 
@@ -18,27 +20,50 @@ export function DiscoverySequence() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const compact = matchMedia("(max-height: 540px)");
     let frame = 0;
+    let stopMotion = () => {};
+
+    function writeCap(caption: HTMLElement, opacity: number, shift: number, hot: boolean) {
+      const o = opacity.toFixed(4);
+      const y = `${shift.toFixed(2)}px`;
+      if (caption.style.getPropertyValue("--cap-o") !== o) caption.style.setProperty("--cap-o", o);
+      if (caption.style.getPropertyValue("--cap-y") !== y) caption.style.setProperty("--cap-y", y);
+      if (caption.hasAttribute("data-current") !== hot) caption.toggleAttribute("data-current", hot);
+    }
+
     function update() {
       frame = 0;
       if (!article || !panel) return;
+      const geo = getGeo();
       const live = !reduce.matches && !compact.matches && root.dataset.tier !== "C";
-      root.toggleAttribute("data-mind-live", live);
-      const rect = article.getBoundingClientRect();
-      root.toggleAttribute("data-mind-static", !live && rect.bottom > 0);
+      const y = live && clockArmed() ? clockY() : window.scrollY;
+      const staticVisible = !live && geo.trackTop + geo.trackHeight - y > 0;
+      const portion = live ? clamp((y - geo.trackTop) / Math.max(1, geo.scrollable)) : 0;
+      const still = root.classList.contains("rq-paused");
+      const state = discoveryAt(Number.isFinite(portion) ? portion : 0, still);
+      const run = geo.scrollable / 4.5;
+      if (root.hasAttribute("data-mind-live") !== live) root.toggleAttribute("data-mind-live", live);
+      if (root.hasAttribute("data-mind-static") !== staticVisible) root.toggleAttribute("data-mind-static", staticVisible);
+      if (article.dataset.beat !== String(state.beat)) article.dataset.beat = String(state.beat);
       const target = live ? panel.nextElementSibling : captions[captions.length - 1];
       if (target && target.id !== "strength") {
         document.getElementById("strength")?.removeAttribute("id");
         target.id = "strength";
         if (location.hash === "#strength") target.scrollIntoView();
       }
-      const portion = live ? clamp(-rect.top / Math.max(1, article.offsetHeight - panel.offsetHeight)) : 0;
-      const state = discoveryAt(portion, root.classList.contains("rq-paused"));
-      article.dataset.beat = String(state.beat);
       for (const caption of captions) {
-        caption.toggleAttribute("data-current", Number(caption.dataset.caption) === state.beat);
+        const index = Number(caption.dataset.caption);
+        if (!live) {
+          caption.style.removeProperty("--cap-o");
+          caption.style.removeProperty("--cap-y");
+          const current = index === state.beat;
+          if (caption.hasAttribute("data-current") !== current) caption.toggleAttribute("data-current", current);
+          continue;
+        }
+        const frameAt = captionFrame(y, geo.trackTop, run, index, still);
+        writeCap(caption, frameAt.opacity, frameAt.shift, frameAt.opacity >= 0.5);
       }
-      // Release the discovery pigment before the downstream timeline resumes.
-      if (rect.bottom <= 0) {
+      const past = geo.trackTop + geo.trackHeight - y <= 0;
+      if (past) {
         const quiet = discoveryAt(0);
         setDiscoveryVisual(quiet);
         setIgniteLevels(quiet.levels);
@@ -47,24 +72,46 @@ export function DiscoverySequence() {
         setIgniteLevels(state.levels);
       }
     }
+
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
+
+    function bindMotion() {
+      stopMotion();
+      if (clockArmed()) {
+        const off = onClock(schedule);
+        stopMotion = () => off();
+      } else {
+        window.addEventListener("scroll", schedule, { passive: true });
+        stopMotion = () => window.removeEventListener("scroll", schedule);
+      }
+    }
+
     update();
+    bindMotion();
+    const offArm = onClockArm(() => {
+      bindMotion();
+      schedule();
+    });
+    const offGeo = onGeo(schedule);
     const observer = new MutationObserver(schedule);
     observer.observe(root, { attributes: true, attributeFilter: ["class", "data-tier"] });
     const resize = new ResizeObserver(schedule);
     resize.observe(panel);
-    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     reduce.addEventListener("change", schedule);
+    compact.addEventListener("change", schedule);
     return () => {
       observer.disconnect();
       resize.disconnect();
+      offArm();
+      offGeo();
+      stopMotion();
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       reduce.removeEventListener("change", schedule);
+      compact.removeEventListener("change", schedule);
       root.removeAttribute("data-mind-live");
       root.removeAttribute("data-mind-static");
       const quiet = discoveryAt(0);
@@ -77,7 +124,12 @@ export function DiscoverySequence() {
     <section id="exposure" className="mind-track" ref={track} aria-labelledby="exposure-title">
       <div className="mind-sheet" ref={sheet}>
         <div className="mind-edition">
-          <header className="mind-caption mind-intro" data-caption="-1" data-current="">
+          <header
+            className="mind-caption mind-intro"
+            data-caption="-1"
+            data-current=""
+            style={{ ["--cap-o" as string]: "1", ["--cap-y" as string]: "0px" }}
+          >
             <p className="mind-kicker">{copy.exposure.eyebrow}</p>
             <h2 id="exposure-title">{copy.exposure.title}</h2>
             <p className="mind-description">{copy.exposure.lede}</p>
