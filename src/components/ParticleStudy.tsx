@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { discoveryVisual } from "@/brain/discovery";
+import { discoveryVisual, studyPlate } from "@/brain/discovery";
 import { grainsFor, grainTravel, type Study } from "@/brain/engraving";
 
 export function ParticleStudy({ stage }: { stage: Study }) {
@@ -22,7 +22,7 @@ export function ParticleStudy({ stage }: { stage: Study }) {
         height = canvas.clientHeight;
       if (!width || !height) return;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const p = live ? state.levels[stage] : 1;
+      const p = live ? studyPlate(state.levels[stage]) : 1;
       const dark = root.classList.contains("dark");
       const key = [width, height, ratio, p, dark].join("/");
       if (key === last) return;

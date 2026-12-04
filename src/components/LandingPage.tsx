@@ -9,8 +9,9 @@ import { SignupForm } from "./SignupForm";
 
 function Cta({ id }: { id?: string }) {
   return (
-    <a id={id} className="ld-cta" href="#join">
-      {copy.cta}
+    <a id={id} className="ld-cta" href="#join" aria-label={copy.cta}>
+      <span className="ld-cta-full">{copy.cta}</span>
+      <span className="ld-cta-short">Join the Fellowship</span>
     </a>
   );
 }
