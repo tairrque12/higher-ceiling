@@ -1,5 +1,7 @@
 # Higher Ceiling — Design
 
+The live tokens are in `DESIGN-SYSTEM.md`. This file is the earlier record.
+
 Reconciled 3 Dec 2026 for `higherceiling.org`. Paper, type, and motion come from the RIQMIND system. The accent and the legal line follow Tairrque’s editorial mockup and the open Texas filing.
 
 **Motto:** Think bigger. Dream bigger.
