@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/interest/handler.test.ts src/join/submit.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/brain/discovery.test.ts src/styles/contrast.test.ts scripts/pages-headers.test.mjs",
+    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/interest/handler.test.ts src/interest/confirmation.test.ts src/join/submit.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/brain/discovery.test.ts src/styles/contrast.test.ts scripts/pages-headers.test.mjs",
     "build": "npm run typecheck && npm run check && vite build && node scripts/prerender.mjs && node scripts/check-copy.mjs --rendered dist/index.html && node scripts/write-headers.mjs && node --test scripts/dist-contract.test.mjs",
     "smoke": "node scripts/smoke-deploy.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
