@@ -7,7 +7,7 @@ export const copy = {
   skip: "Skip to founding list",
   wordmark: "Higher Ceiling",
   wordmarkLabel: "Higher Ceiling, home",
-  cta: "Join the Founding List",
+  cta: "Join The Higher Ceiling Fellowship",
   pause: "Pause motion",
   play: "Play motion",
   hero: {
@@ -63,7 +63,7 @@ export const copy = {
   motto: "Think Bigger, Dream Bigger.",
   join: {
     eyebrow: "Founding list",
-    title: "Join the Founding List",
+    title: "Join The Higher Ceiling Fellowship",
     lede: "Say how you want to be involved. If you're a student or a family, you can mark more than one interest, including that you're still figuring it out.",
     involvement: "How do you want to be involved?",
     interests: "What interests you? Pick as many as you like.",

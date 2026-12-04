@@ -9,13 +9,19 @@ export function PauseMotion({ label, playLabel }: { label: string; playLabel: st
     const button = control.current;
     const landing = button?.closest(".ld");
     if (!button || !landing) return;
-    const protectedText = [...landing.querySelectorAll(".ld-copy, .ld-sec-copy, .mind-edition, .ld-form, .ld-foot-copy")];
+    // Collide with reading blocks below the hero. The hero keeps its own
+    // clearance so this control can stay visible, labeled, beside the invitation.
+    const protectedText = [...landing.querySelectorAll(".ld-sec-copy, .mind-caption, .ld-form, .ld-foot-copy")];
+    const audience = landing.querySelector<HTMLElement>(".ld-hero .ld-audience");
+    const narrow = matchMedia("(max-width: 767.98px)");
     let frame = 0;
     const update = () => {
       frame = 0;
       const corner = button.getBoundingClientRect();
       const collision = protectedText.some((element) => {
         const bounds = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.1) return false;
         return (
           bounds.height > 0 &&
           bounds.width > 0 &&
@@ -26,6 +32,23 @@ export function PauseMotion({ label, playLabel }: { label: string; playLabel: st
         );
       });
       button.toggleAttribute("data-collision", collision);
+      // Measure from the stylesheet margin, then drop the rows below the control
+      // when they would share its box or show only a clipped sliver.
+      if (!audience) return;
+      audience.style.setProperty("--audience-clear", "0px");
+      if (!narrow.matches) return;
+      const rows = audience.getBoundingClientRect();
+      const covers =
+        corner.left < rows.right &&
+        corner.right > rows.left &&
+        corner.top < rows.bottom &&
+        corner.bottom > rows.top;
+      let shift = covers ? Math.ceil(corner.bottom + 16 - rows.top) : 0;
+      const nextTop = rows.top + shift;
+      if (nextTop < window.innerHeight && nextTop > window.innerHeight - 36) {
+        shift += Math.ceil(window.innerHeight - nextTop);
+      }
+      if (shift > 0) audience.style.setProperty("--audience-clear", `${shift}px`);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -34,12 +57,16 @@ export function PauseMotion({ label, playLabel }: { label: string; playLabel: st
     resize?.observe(button);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    narrow.addEventListener("change", schedule);
+    document.fonts?.ready.then(schedule).catch(() => undefined);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
       resize?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      narrow.removeEventListener("change", schedule);
+      audience?.style.removeProperty("--audience-clear");
     };
   }, []);
 
