@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PREHEADER, renderConfirmation, sendConfirmation, type InterestRecord } from "./confirmation.ts";
-import { ROLE_COPY } from "./email-roles.ts";
+import { FROM, PREHEADER, renderConfirmation, sendConfirmation, type InterestRecord } from "./confirmation.ts";
+import { CONTACT_EMAIL, ROLE_COPY, STORY_URL } from "./email-roles.ts";
 
 const base: InterestRecord = {
   involvement: "mentor",
@@ -16,8 +16,40 @@ const base: InterestRecord = {
   interests: ["Skilled trades", "Military service"],
   at: "2026-12-04T18:00:00.000Z",
 };
-const FORBIDDEN = ["555-0142", "Orgname-Secret", "2031-secret", "Field-Secret", "website-secret", "2026-12-04T18", "Lovelace-Surname"];
+const FORBIDDEN = [
+  "555-0142",
+  "Orgname-Secret",
+  "2031-secret",
+  "Field-Secret",
+  "website-secret",
+  "2026-12-04T18",
+  "Lovelace-Surname",
+  "501(c)(3)",
+  "tax-deductible",
+  "tax deductible",
+];
 const ROLES = ["student", "family", "mentor", "host", "supporter"] as const;
+const SIGNED = "Tairrque";
+const HELP = `If you need us sooner, or this isn't you, write ${CONTACT_EMAIL}.`;
+
+/** Expected plain-text note, with straight apostrophes, for a named recipient. */
+function expectedText(role: (typeof ROLES)[number], name: string): string {
+  const copy = ROLE_COPY[role];
+  const opening = `You're on the founding list. ${copy.role_line}`.replace(/\u2019/g, "'");
+  const next = copy.next_step.replace(/\u2019/g, "'");
+  return [name + ",", "", opening, "", next, "", HELP, "", STORY_URL, "", SIGNED].join("\n");
+}
+
+function sentenceCount(text: string): number {
+  const body = text
+    .replace(/^.*,\n\n/, "") // drop "Ada," greeting
+    .replace(/\nhttps?:\/\/\S+\n/, "\n")
+    .replace(/\nTairrque\s*$/, "");
+  return body
+    .split(/(?<=\.)\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean).length;
+}
 
 type Call = { url: string; init: RequestInit; body: Record<string, any> };
 function mockFetch(respond: () => Response | Promise<Response>) {
@@ -32,57 +64,85 @@ const accepted = () => Response.json({ id: "email-id-1" }, { status: 200 });
 const env = { RESEND_API_KEY: "re_test_key_not_real" };
 
 describe("renderConfirmation", () => {
-  it("renders every role with the shared label, line and next step, and no raw ids or leftover placeholders", () => {
+  it("renders a short personal note for every role, with the role line and next step, and no leftover placeholders", () => {
     for (const role of ROLES) {
       const { subject, html, text } = renderConfirmation({ ...base, involvement: role });
       const copy = ROLE_COPY[role];
       assert.equal(subject, "You\u2019re on the founding list, Ada");
-      for (const part of [html, text]) {
-        assert.ok(part.includes(copy.role_label), `${role} label`);
-        assert.ok(part.includes("Skilled trades, Military service"));
-        assert.ok(part.includes("ada@example.com"));
-        assert.ok(part.includes("info@higherceiling.org"));
-        assert.ok(part.includes("https://higherceiling.org/"));
-        assert.doesNotMatch(part, /\{\{\w+\}\}/, `${role} leftover placeholder`);
-      }
+      assert.equal(text, expectedText(role, "Ada"));
+      const sentences = sentenceCount(text);
+      assert.ok(sentences >= 3 && sentences <= 5, `${role} has ${sentences} sentences`);
+      assert.match(text, new RegExp(`^Ada,\\n`));
+      assert.match(text, new RegExp(`\\n${SIGNED}$`));
       assert.ok(html.includes(copy.role_line.replace(/\u2019/g, "&#8217;")), `${role} line`);
-      assert.ok(text.includes(copy.next_step.replace(/\u2019/g, "'")));
+      assert.ok(html.includes(copy.next_step.replace(/\u2019/g, "&#8217;")));
+      assert.ok(html.includes(CONTACT_EMAIL));
+      assert.ok(html.includes(STORY_URL));
+      assert.ok(html.includes(SIGNED));
       assert.ok(html.includes("<title>You&#8217;re on the founding list, Ada</title>"));
+      assert.doesNotMatch(html, /\{\{\w+\}\}/);
+      assert.doesNotMatch(text, /\{\{\w+\}\}/);
     }
   });
 
-  it("shows host as Partner and never prints the stored id", () => {
+  it("uses the host role line in prose and never prints the stored id", () => {
     const { html, text } = renderConfirmation({ ...base, involvement: "host" });
-    assert.match(html, />Partner</);
-    assert.match(text, /Role:\s+Partner/);
-    assert.doesNotMatch(html, />host</i);
-    assert.doesNotMatch(text, /Role:\s+host/i);
+    assert.ok(text.includes(ROLE_COPY.host.role_line.replace(/\u2019/g, "'")));
+    assert.doesNotMatch(text, /\bhost\b/i);
+    assert.doesNotMatch(html, /\bhost\b/i);
   });
 
-  it("uses None selected when there are no interests", () => {
-    const { html, text } = renderConfirmation({ ...base, interests: [] });
-    assert.ok(html.includes("None selected"));
-    assert.ok(text.includes("None selected"));
+  it("greets by first name only when one is given, and keeps the subject clean when it is not", () => {
+    const named = renderConfirmation(base);
+    assert.match(named.text, /^Ada,\n/);
+    assert.match(named.html, /<p>Ada,<\/p>/);
+    const empty = renderConfirmation({ ...base, firstName: "   " });
+    assert.doesNotMatch(empty.text, /^Ada,/);
+    assert.doesNotMatch(empty.text, /^,/m);
+    assert.equal(empty.subject, "You\u2019re on the founding list");
+    assert.ok(empty.text.startsWith("You're on the founding list."));
+    assert.ok(empty.text.endsWith(SIGNED));
+    assert.doesNotMatch(empty.html, /<p>,<\/p>/);
+  });
+
+  it("does not recap interests, the recipient address, or form labels", () => {
+    const { subject, html, text } = renderConfirmation({ ...base, interests: [] });
+    for (const part of [subject, html, text]) {
+      assert.equal(part.includes("None selected"), false);
+      assert.equal(part.includes("Skilled trades"), false);
+      assert.equal(part.includes("ada@example.com"), false);
+      assert.equal(part.includes("What you sent"), false);
+      assert.equal(part.includes("Think Bigger"), false);
+    }
   });
 
   it("HTML-escapes filled values in the HTML part only", () => {
     const evil = `<script>alert("x")</script> & 'q'`;
-    const { subject, html, text } = renderConfirmation({ ...base, firstName: evil, email: "a<b>@example.com", interests: ["<b>bold</b>"] });
+    const { subject, html, text } = renderConfirmation({ ...base, firstName: evil });
     assert.doesNotMatch(html, /<script>/);
-    assert.doesNotMatch(html, /<b>bold<\/b>/);
     assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;q&#39;"));
-    assert.ok(html.includes("a&lt;b&gt;@example.com"));
     assert.ok(text.includes(evil), "plain text part is not escaped");
     assert.ok(subject.includes(evil), "subject is a header, not HTML");
   });
 
-  it("never includes phone, organization, graduation year, field, website, last name or timestamp", () => {
+  it("never includes phone, organization, graduation year, field, website, last name, timestamp, or tax status", () => {
     const { subject, html, text } = renderConfirmation(base);
     for (const secret of FORBIDDEN) {
       for (const [name, part] of [["subject", subject], ["html", html], ["text", text]] as const) {
         assert.equal(part.includes(secret), false, `${name} leaked ${secret}`);
       }
     }
+  });
+
+  it("keeps the HTML to plain paragraphs in a system font, with at most one link and no chrome", () => {
+    const { html } = renderConfirmation(base);
+    assert.match(html, /<!doctype html>/i);
+    assert.match(html, /font-family:[^;]*-apple-system/);
+    assert.doesNotMatch(html, /<table|<img|<button|<svg/i);
+    assert.doesNotMatch(html, /background-color|bgcolor/i);
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(hrefs, [STORY_URL]);
+    assert.doesNotMatch(html, /mailto:/);
   });
 
   it("omits the hidden preheader block while the preheader is empty (not yet approved)", () => {
@@ -98,7 +158,7 @@ describe("renderConfirmation", () => {
     assert.ok(html.includes("We saved &lt;your&gt; details."));
   });
 
-  it("does not put the preview-only Subject line in the text part", () => {
+  it("does not put a Subject line in the text part", () => {
     assert.doesNotMatch(renderConfirmation(base).text, /^Subject:/m);
   });
 
@@ -119,12 +179,14 @@ describe("sendConfirmation", () => {
     const headers = new Headers(call.init.headers);
     assert.equal(headers.get("authorization"), "Bearer re_test_key_not_real");
     assert.equal(headers.get("content-type"), "application/json");
-    assert.equal(call.body.from, "Higher Ceiling <info@higherceiling.org>");
+    assert.equal(call.body.from, "Tairrque Baker <info@higherceiling.org>");
+    assert.equal(FROM, "Tairrque Baker <info@higherceiling.org>");
     assert.equal(call.body.reply_to, "info@higherceiling.org");
     assert.deepEqual(call.body.to, ["ada@example.com"]);
     assert.equal(call.body.subject, "You\u2019re on the founding list, Ada");
     assert.match(call.body.html, /<!doctype html>/i);
     assert.match(call.body.text, /You're on the founding list/);
+    assert.match(call.body.text, /Tairrque/);
   });
 
   it("never sends forbidden fields in the request body", async () => {

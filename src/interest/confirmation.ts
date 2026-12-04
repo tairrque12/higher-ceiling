@@ -1,4 +1,3 @@
-import { HTML_TEMPLATE, TEXT_TEMPLATE } from "./confirmation-templates.ts";
 import { CONTACT_EMAIL, ROLE_COPY, STORY_URL, SUBJECT_TEMPLATE } from "./email-roles.ts";
 import type { Interest } from "./schema.ts";
 
@@ -9,14 +8,16 @@ export interface ConfirmationEnv {
   RESEND_API_KEY?: string;
 }
 
-export const FROM = `Higher Ceiling <${CONTACT_EMAIL}>`;
+export const FROM = `Tairrque Baker <${CONTACT_EMAIL}>`;
 const RESEND_URL = "https://api.resend.com/emails";
 const SEND_TIMEOUT_MS = 8000;
+const SIGN_OFF = "Tairrque";
+const SUBJECT_WITHOUT_NAME = "You’re on the founding list";
+const HELP = `If you need us sooner, or this isn't you, write ${CONTACT_EMAIL}.`;
 
 /**
  * Hidden inbox-preview line. NOT approved yet, so it stays empty and the block
- * is left out of the HTML. To turn it on, change this to the approved line
- * (the recommended option was "We saved your details. Here’s what happens next.").
+ * is left out of the HTML. To turn it on, change this to the approved line.
  */
 export const PREHEADER = "";
 
@@ -25,43 +26,75 @@ export class ConfirmationSendError extends Error {
 }
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (char) => ESCAPES[char]!).replace(/\u2019/g, "&#8217;");
 
-function fill(template: string, values: Record<string, string>, html: boolean): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
-    Object.hasOwn(values, key) ? (html ? escapeHtml(values[key]!) : values[key]!) : match,
-  );
+function typographicHtml(value: string): string {
+  return escapeHtml(value);
 }
 
 export type RenderedConfirmation = { subject: string; html: string; text: string };
 
-/**
- * Pure: builds the subject, HTML and plain-text bodies from a stored record.
- * Uses only first name, email, role and interests. Phone, organization,
- * graduation year, field, website, last name and timestamp never reach the email.
- */
-export function renderConfirmation(record: InterestRecord, preheader: string = PREHEADER): RenderedConfirmation {
+function givenName(record: InterestRecord): string {
+  return record.firstName.trim();
+}
+
+function paragraphs(record: InterestRecord): string[] {
   if (!Object.hasOwn(ROLE_COPY, record.involvement)) throw new ConfirmationSendError("unknown role");
   const role = ROLE_COPY[record.involvement];
-  const subject = SUBJECT_TEMPLATE.replace("{{first_name}}", record.firstName);
-  const values: Record<string, string> = {
-    first_name: record.firstName,
-    email: record.email,
-    role_label: role.role_label,
-    role_line: role.role_line,
-    next_step: role.next_step,
-    interests: record.interests.length > 0 ? record.interests.join(", ") : "None selected",
-    contact_email: CONTACT_EMAIL,
-    story_url: STORY_URL,
-    subject,
-  };
+  return [`You're on the founding list. ${role.role_line}`, role.next_step, HELP];
+}
+
+function asText(name: string, parts: string[]): string {
+  const lines = [
+    ...(name ? [name + ",", ""] : []),
+    parts[0]!,
+    "",
+    parts[1]!,
+    "",
+    parts[2]!,
+    "",
+    STORY_URL,
+    "",
+    SIGN_OFF,
+  ];
+  return lines.join("\n").replace(/\u2019/g, "'");
+}
+
+function asHtml(subject: string, name: string, parts: string[], preheader: string): string {
   const preheaderBlock = preheader
-    ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${escapeHtml(preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>`
+    ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${typographicHtml(preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>\n`
     : "";
-  // The approved plain-text previews use straight apostrophes.
-  const text = fill(TEXT_TEMPLATE, values, false).replace(/\u2019/g, "'");
-  const html = fill(HTML_TEMPLATE.replace("{{preheader_block}}", preheaderBlock), values, true).replace(/\u2019/g, "&#8217;");
-  return { subject, html, text };
+  const greeting = name ? `<p>${typographicHtml(name)},</p>\n` : "";
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${typographicHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;">
+${preheaderBlock}${greeting}<p>${typographicHtml(parts[0]!)}</p>
+<p>${typographicHtml(parts[1]!)}</p>
+<p>${typographicHtml(parts[2]!)}</p>
+<p><a href="${STORY_URL}">${typographicHtml(STORY_URL)}</a></p>
+<p>${SIGN_OFF}</p>
+</body>
+</html>
+`;
+}
+
+/**
+ * Pure: builds the subject, HTML and plain-text bodies from a stored record.
+ * A short personal note from Tairrque. Uses only first name, role line and
+ * next step. Phone, organization, graduation year, field, website, last name,
+ * interests, recipient address and timestamp never reach the email.
+ */
+export function renderConfirmation(record: InterestRecord, preheader: string = PREHEADER): RenderedConfirmation {
+  const name = givenName(record);
+  const parts = paragraphs(record);
+  const subject = name ? SUBJECT_TEMPLATE.replace("{{first_name}}", name) : SUBJECT_WITHOUT_NAME;
+  return { subject, html: asHtml(subject, name, parts, preheader), text: asText(name, parts) };
 }
 
 /**
