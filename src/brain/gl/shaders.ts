@@ -145,7 +145,7 @@ void main() {
   if (!isBook) a *= 1.0 - tb;
   a *= 1.0 - uPage;
   a *= 1.0 - uScatter * 0.85;
-  vHoverGold = uEmbedded < 0.5 ? uPointerAmt * exp(-dp * dp / 0.24) * (1.0 - tm) : 0.0;
+  vHoverGold = uEmbedded < 0.5 ? uPointerAmt * max(exp(-dp * dp / 0.9), hot * 0.9) * (1.0 - tm) : 0.0;
   vHot = (mix(hot * (1.0 - tb) + f, isBook ? 0.43 : 0.0, uMarginsGlow)) * (1.0 - tm);
   vIgnite = ign * (1.0 - tm);
   vStrength = emergence * (1.0 - tm);
@@ -179,7 +179,7 @@ void main() {
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uLit, ascent * 0.62);
-  c = mix(c, uWarm, max(vStrength * 0.38, vHoverGold * 0.95));
+  c = mix(c, uWarm, max(vStrength * 0.38, min(1.0, vHoverGold * 1.45)));
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uInk, vMark * 0.85);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);

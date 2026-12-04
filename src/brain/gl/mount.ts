@@ -617,11 +617,11 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       lensAt.set(origin.x + direction.x * t, origin.y + direction.y * t, 0);
     }
     markBox.amt += ((lens ? (L.paused ? 0.6 : 1) : 0) - markBox.amt) * (opts.capture ? 1 : k);
-    if (over) cur.lerp(target, opts.capture ? 1 : 1 - Math.exp(-dt * 14));
+    if (over) cur.lerp(target, opts.capture || L.paused ? 1 : 1 - Math.exp(-dt * 14));
     L.amt += ((over ? 1 : 0) - L.amt) * (opts.capture || L.paused ? 1 : k);
-    const tilting = pointer.has && !pointer.touch && !opts.embedded?.staticMotion;
-    const tx = tilting ? -Math.max(-1, Math.min(1, pointer.ndc.y)) * TILT_MAX * (1 - S.book) : 0;
-    const ty = tilting ? Math.max(-1, Math.min(1, pointer.ndc.x)) * TILT_MAX * (1 - S.book) : 0;
+    const tilting = over && !pointer.touch && !L.paused && !opts.embedded?.staticMotion;
+    const tx = tilting ? -Math.max(-1, Math.min(1, (pointer.y / size.height - 0.5) * 2)) * TILT_MAX * 2 * (1 - S.book) : 0;
+    const ty = tilting ? Math.max(-1, Math.min(1, (pointer.x / size.width - 0.7) * 4)) * TILT_MAX * 2 * (1 - S.book) : 0;
     const kt = opts.capture ? 1 : 1 - Math.exp(-dt * TILT_K);
     L.tiltX += (tx - L.tiltX) * kt;
     L.tiltY += (ty - L.tiltY) * kt;
