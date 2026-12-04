@@ -4,8 +4,21 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# HTML is always revalidated, so a phone never keeps an old page that points at old files.
+/
+  Cache-Control: no-cache
+
+/join
+  Cache-Control: no-cache
+
+/join/
+  Cache-Control: no-cache
+
+# Anything under /assets/ that is not a real build file is a 404 (see public/assets/404.html).
+# Never cache that. Real files get their own immutable rule from scripts/write-headers.mjs;
+# do not add an immutable wildcard here (it would also stamp the 404).
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-store
 
 /brain/*
   Cache-Control: public, max-age=604800
