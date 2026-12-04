@@ -3,6 +3,7 @@ import { copy } from "@/copy";
 import { igniteHover, setIgniteHover, setIgniteLevels, subscribeIgniteHover } from "@/brain/ignite";
 import { selectedPathway, setSelectedPathway, subscribePathway } from "@/brain/selection";
 import { DISCOVERY_BEATS, clamp, discoveryState, setDiscoveryVisual } from "@/brain/discovery";
+import { DiscoveryPlate } from "./DiscoveryPlate";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
 import { SignupForm } from "./SignupForm";
@@ -27,6 +28,7 @@ export function LandingPage() {
       const exposure=document.getElementById("exposure")?.getBoundingClientRect();
       const why=document.getElementById("why")?.getBoundingClientRect();
       const inHero=(hero?.bottom??0)>h*.42;
+      document.documentElement.toggleAttribute("data-hero-opening", (hero?.top ?? 0) > -h*.18);
       const active=(exposure?.top??h)<h*.7&&(why?.top??0)>h*.35;
       const current=selectedPathway();
       const beats=[...document.querySelectorAll<HTMLElement>(".ld-discovery-beat")];
@@ -115,6 +117,7 @@ export function LandingPage() {
           <div className="ld-discovery-sequence">
             {DISCOVERY_BEATS.map((beat,index)=>(
               <article className="ld-discovery-beat" key={copy.exposure.items[index].id}>
+                <DiscoveryPlate step={index} />
                 <div className="ld-discovery-copy">
                   <button
                     id={`exposure-${copy.exposure.items[index].id}`}
@@ -127,7 +130,7 @@ export function LandingPage() {
                     onFocus={()=>setIgniteHover(index)}
                     onBlur={()=>setIgniteHover(-1)}
                   >
-                    <span className="ld-discovery-meta"><span>{index+1} / {copy.exposure.items[index].name}</span><span aria-hidden="true">↗</span></span>
+                    <span className="ld-discovery-meta"><span>{copy.exposure.items[index].name}</span><span aria-hidden="true">↗</span></span>
                     <span className="ld-discovery-title">{beat.title}</span>
                     <span className="ld-discovery-description">{beat.description}</span>
                   </button>
@@ -139,11 +142,12 @@ export function LandingPage() {
         </section>
 
         <section className="ld-sec ld-strength" id="strength" aria-labelledby="strength-title">
+          <DiscoveryPlate step={3} />
           <div className="ld-sec-copy">
             <p className="ld-eyebrow">When something clicks</p>
             <h2 className="ld-h2" id="strength-title">Find out what you're good at.</h2>
             <p className="ld-sec-lede">A strength starts to stand out when you get a chance to try something real. Notice what holds your attention, where you improve, and what you want to explore further.</p>
-            <div className="ld-strength-rule" aria-hidden="true"><span/><span/><span/><span/></div>
+
             <p className="ld-strength-conclusion">That's a reason to go deeper, not a decision you have to make today.</p>
             <p className="ld-note">The brain animation is a visual metaphor for discovery, not an assessment of a student's abilities.</p>
           </div>

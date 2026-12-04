@@ -690,3 +690,29 @@ html[data-tier="C"] #strength{display:grid;grid-template-columns:minmax(0,1fr) m
 html[data-tier="C"] #strength::after{content:"";display:block;aspect-ratio:1.35;background:url("/landing/poster-light-d.webp") center/contain no-repeat;}
 html.dark[data-tier="C"] #strength::after{background-image:url("/landing/poster-dark-d.webp");}
 @media(max-width:767.98px),(max-aspect-ratio:21/20){html[data-tier="C"] #strength{grid-template-columns:1fr;gap:1rem;}html[data-tier="C"] #strength::after{max-width:26rem;width:100%;justify-self:center;}}
+
+.ld-discovery-plate {display:none;}
+#exposure>.ld-sec-copy,.ld-discovery-copy,#strength>.ld-sec-copy {margin-left:auto;width:min(39vw,36rem);}
+.ld-discovery-beat {min-height:44svh;}
+.ld-discovery-control {gap:.65rem;}
+.ld-discovery-meta,.ld-strength-label {font-family:var(--font-mono);}
+.ld-strength-conclusion {margin-block:1.6rem;}
+html[data-tier="C"] .ld-discovery-plate {display:block;width:min(42vw,30rem);aspect-ratio:400/325;background:url("/landing/poster-light-d.webp") center/contain no-repeat;color:var(--primary);}
+html.dark[data-tier="C"] .ld-discovery-plate {background-image:url("/landing/poster-dark-d.webp");}
+.ld-discovery-plate svg {width:100%;height:100%;fill:currentColor;}
+.ld-discovery-plate path {fill:none;stroke:currentColor;stroke-width:1.2;}
+.ld-discovery-plate .ld-plate-crest {stroke:var(--ld-warm);}
+html[data-tier="C"] #strength::after {display:none;}
+@media(max-width:767.98px),(max-aspect-ratio:21/20){
+  #exposure>.ld-sec-copy,.ld-discovery-copy,#strength>.ld-sec-copy {margin-left:0;width:100%;}
+  .ld-discovery-beat {min-height:59svh;}
+  .ld-discovery-copy,#strength>.ld-sec-copy,#exposure>.ld-sec-copy {background:var(--background);}
+  html[data-tier="C"] .ld-discovery-beat {display:block;margin:2rem 0;}
+  html[data-tier="C"] .ld-discovery-plate {width:min(80%,20rem);margin:auto;}
+}
+@media(max-width:767.98px){
+  html[data-hero-opening] .ld-hero::before {content:"";position:absolute;left:8%;top:calc(var(--ld-head-height) + .3rem);width:84%;height:clamp(9rem,24svh,14rem);background:url("/landing/poster-light-d.webp") center/contain no-repeat;}
+  html.dark[data-hero-opening] .ld-hero::before {background-image:url("/landing/poster-dark-d.webp");}
+  html[data-hero-opening] .ld-stage {visibility:hidden;}
+  .ld-hero {padding-top:calc(var(--ld-head-height) + 26svh);}
+}

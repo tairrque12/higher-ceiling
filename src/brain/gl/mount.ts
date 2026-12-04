@@ -76,6 +76,7 @@ export type FrameContext = {
 
 export type StageHandle = {
   dispose: () => void;
+  wake: () => void;
   story: Story;
   books: { title: string; highlights: number }[];
   /** Region anchor points in brain space: books, podcasts, YouTube, ideas. */
@@ -90,8 +91,8 @@ export type StageHandle = {
 };
 
 const TIERS = {
-  A: { points: 105000, size: 0.05, px: 11 },
-  B: { points: 4000, size: 0.074, px: 13 },
+  A: { points: 85000, size: 0.036, px: 11 },
+  B: { points: 9000, size: 0.048, px: 13 },
 } as const;
 
 /** Tilt is capped at ±6° and settles within 800 ms of pointer-leave. */
@@ -115,7 +116,7 @@ export function heroPose(width: number, height: number, poster: "d" | "m" | null
   const aspect = width / Math.max(1, height);
   if (poster === "m") return { rotY: 0.42, rotX: 0.14, offX: 0, offY: 0.88, scale: 0.7 };
   if (isStacked(width, height)) {
-    return { rotY: 0.42, rotX: 0.14, offX: 0, offY: 0.7, scale: 0.72 * Math.min(1.15, Math.max(0.85, aspect / 0.46)) };
+    return { rotY: 0.42, rotX: 0.14, offX: 0, offY: 1.04, scale: 0.54 * Math.min(1.15, Math.max(0.85, aspect / 0.46)) };
   }
   return { rotY: 0.42, rotX: 0.14, offX: 0.6998 * aspect, offY: 0.02, scale: 1.22 * Math.min(1, aspect / 1.6) };
 }
@@ -339,6 +340,7 @@ function buildModel(
       uIgnite: { value: new Vector4(0, 0, 0, 0) },
       uDiscovery: { value: 0 },
       uStrengthRegion: { value: 2 },
+      uSites: { value: regionAnchors(occ).slice(0,3).map(a => new Vector3(...a)) },
       uMarginsGlow: { value: 0 },
       uScatter: { value: 0 },
       uMuted: { value: pal.muted },
@@ -540,7 +542,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       L.drift += dt * 0.05;
     }
     const S = story;
-    group.rotation.set(S.rotX + L.tiltX, S.rotY + L.drift * (1 - S.book) + L.tiltY, 0);
+    group.rotation.set(S.rotX + L.tiltX, S.rotY + Math.sin(L.drift) * .085 * (1 - S.book) + L.tiltY, 0);
     group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
     group.scale.setScalar(S.scale);
     occ.visible = S.book < 0.05 && S.mark < 0.02;
@@ -655,7 +657,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     P.uStrengthRegion.value=discovery.focus;
     const veil = S.opacity;
     P.uOpacity.value = veil;
-    W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45);
+    W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45) * (opts.embedded ? 1 : .68 - discovery.growth * .26);
     P.uScatter.value = S.scatter;
     P.uPx.value = TIERS[opts.tier].px * renderer.getPixelRatio() * (size.height / 900);
 
@@ -691,7 +693,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     last = now;
     frame(dt);
     framesDrawn += 1;
-    if (opts.tier === "A") renderer.getContext().finish();
+    // Let the driver queue draws without a synchronous GPU readback.
     const slow = performance.now() - started > 16;
     // Phones draw a couple of frames, then hold a still. Scroll wakes the field
     // again. Pause, a hidden tab, and a slow frame stop the loop.
@@ -940,6 +942,7 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   ro.observe(opts.canvas.parentElement!);
 
   return {
+    wake: stage.wake,
     story: stage.story,
     control: stage.control,
     onFrame: stage.onFrame,

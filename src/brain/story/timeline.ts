@@ -11,8 +11,8 @@ function poses(width: number, height: number, stacked: boolean) {
   const hero = { ...heroPose(width, height), ...calm, opacity: 1 };
   return {
     hero,
-    exposure: {...hero, rotY:0.18, rotX:0.10, scale: (hero.scale??1)*.96, opacity:1},
-    strength: {...hero, rotY:0.03, rotX:0.08, scale:(hero.scale??1)*1.04, opacity:1},
+    exposure: {...hero, offX:stacked?0:-.76*aspect,offY:stacked?.83:0, rotY:0.18, rotX:0.10, scale: (hero.scale??1)*.96, opacity:1},
+    strength: {...hero, offX:stacked?0:-.76*aspect,offY:stacked?.86:-.08, rotY:0.03, rotX:0.08, scale:(hero.scale??1)*1.04, opacity:1},
     idle: stacked
       ? { ...calm, rotY: 0.2, rotX: 0.12, offX: 0, offY: 1.35, scale: 0.48, camY: 0.45, opacity: 0.28 }
       : { ...calm, rotY: 0.22, rotX: 0.12, offX: 0.62 * aspect, offY: 0.18, scale: 0.92 * fit, camY: 0.4, opacity: 0.38 },
@@ -56,7 +56,7 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
         start: 0,
         end: () => ScrollTrigger.maxScroll(window),
         invalidateOnRefresh: true,
-        scrub: 1,
+        scrub: .35,
       },
     })
     .to(story, { ...p.exposure, duration: 0.65 }, Math.max(0.15, exposure - 0.5))
@@ -95,6 +95,7 @@ export function startStory(handle: StageHandle): () => void {
       opacity: 1,
     });
     tl = buildTimeline(story, w, h, handle.stacked());
+    tl.eventCallback("onUpdate", handle.wake);
     const trigger = tl.scrollTrigger;
     if (trigger) tl.progress((window.scrollY - trigger.start) / Math.max(1, trigger.end - trigger.start));
   };
