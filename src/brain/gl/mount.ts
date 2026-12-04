@@ -31,6 +31,7 @@ import {
   type Object3D,
 } from "three";
 import { igniteLevels } from "@/brain/ignite";
+import { discoveryVisual } from "@/brain/discovery";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
 import { BRAIN_MESH_URL, loadRQB, type BrainMesh } from "@/brain/brain/rqb";
@@ -336,6 +337,8 @@ function buildModel(
       uHoverRegion: { value: -1 },
       uHoverAmt: { value: 0 },
       uIgnite: { value: new Vector4(0, 0, 0, 0) },
+      uDiscovery: { value: 0 },
+      uStrengthRegion: { value: 2 },
       uMarginsGlow: { value: 0 },
       uScatter: { value: 0 },
       uMuted: { value: pal.muted },
@@ -647,6 +650,9 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     P.uMarginsGlow.value = S.marginsGlow;
     const spike = igniteLevels();
     (P.uIgnite.value as Vector4).set(spike[0], spike[1], spike[2], spike[3]);
+    const discovery=discoveryVisual();
+    P.uDiscovery.value=opts.embedded?0:discovery.growth;
+    P.uStrengthRegion.value=discovery.focus;
     const veil = S.opacity;
     P.uOpacity.value = veil;
     W.uOpacity.value = veil * (1 - S.marginsGlow * 0.45);
@@ -725,6 +731,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("hc-ignite", wake);
+  document.addEventListener("hc-discovery", wake);
   const onClick = (e: PointerEvent | MouseEvent) => {
     if (e.button !== 0) return;
     if ((e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-foot,.ld-head,.ld-form")) return;
@@ -792,6 +799,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", wake);
       document.removeEventListener("hc-ignite", wake);
+      document.removeEventListener("hc-discovery", wake);
       clearTimeout(markBox.timer);
       hitTarget.removeEventListener("click", onClick as EventListener);
       (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");

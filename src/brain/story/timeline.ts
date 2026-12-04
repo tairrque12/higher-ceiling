@@ -11,6 +11,8 @@ function poses(width: number, height: number, stacked: boolean) {
   const hero = { ...heroPose(width, height), ...calm, opacity: 1 };
   return {
     hero,
+    exposure: {...hero, rotY:0.18, rotX:0.10, scale: (hero.scale??1)*.96, opacity:1},
+    strength: {...hero, rotY:0.03, rotX:0.08, scale:(hero.scale??1)*1.04, opacity:1},
     idle: stacked
       ? { ...calm, rotY: 0.2, rotX: 0.12, offX: 0, offY: 1.35, scale: 0.48, camY: 0.45, opacity: 0.28 }
       : { ...calm, rotY: 0.22, rotX: 0.12, offX: 0.62 * aspect, offY: 0.18, scale: 0.92 * fit, camY: 0.4, opacity: 0.38 },
@@ -41,10 +43,11 @@ function sectionStart(id: string, height: number, fallback: number) {
 function buildTimeline(story: Story, width: number, height: number, stacked: boolean) {
   const p = poses(width, height, stacked);
   const exposure = sectionStart("exposure", height, 1.05);
-  const why = sectionStart("why", height, 2.1);
+  const strength = sectionStart("strength", height, 3.5);
+  const why = sectionStart("why", height, 4.5);
   const join = sectionStart("join", height, 4.4);
   const footer = sectionStart("colophon", height, 5.6);
-  const total = Math.max(footer + 1.15, ScrollTrigger.maxScroll(window) / height);
+  const total = Math.max(0.1, ScrollTrigger.maxScroll(window) / height);
   return gsap
     .timeline({
       defaults: { ease: "power2.inOut" },
@@ -56,10 +59,11 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
         scrub: 1,
       },
     })
-    .to(story, { ...p.hero, duration: 0.45 }, Math.max(0.15, exposure - 0.35))
-    .to(story, { ...p.idle, duration: 0.6 }, Math.max(exposure + 0.35, why - 0.25))
+    .to(story, { ...p.exposure, duration: 0.65 }, Math.max(0.15, exposure - 0.5))
+    .to(story, { ...p.strength, duration: 0.75 }, Math.max(exposure + 0.5, strength - 0.4))
+    .to(story, { ...p.idle, duration: 0.6 }, Math.max(strength + 0.3, why - 0.35))
     .to(story, { ...p.join, duration: 0.55 }, Math.max(why + 0.8, join - 0.35))
-    .to(story, { ...p.mark, duration: 0.9 }, Math.max(join + 0.35, footer - 0.45))
+    .to(story, { ...p.mark, duration: Math.min(0.9, Math.max(.1,total-footer+.45)) }, Math.max(join + 0.35, Math.min(total-.1,footer - 0.45)))
     .set({}, {}, total);
 }
 

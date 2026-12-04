@@ -635,3 +635,49 @@ html[data-tier="C"] .ld-motto {
   .ld-lede, .ld-sec-lede { font-size: 1.05rem; line-height: 1.55; }
   .ld-h1 { max-width: 14em; }
 }
+
+/* Expanding Mind — original Paper/Lamplight tokens, one continuous cortical scene. */
+.ld-actions {display:flex;align-items:center;gap:1.15rem;flex-wrap:wrap;}
+.ld-discovery-link {display:inline-flex;gap:.65rem;align-items:center;min-height:44px;color:var(--primary);font:500 .875rem/1.4 var(--font-sans);text-decoration:none;}
+.ld-discovery-link:hover{text-decoration:underline;text-underline-offset:.25em;}
+.ld-head .ld-cta{background:transparent;color:var(--primary);font-size:.9375rem;border:1px solid var(--primary);}
+.ld-head .ld-cta:hover{background:var(--primary);color:var(--primary-foreground);}
+#exposure>.ld-sec-copy {max-width:min(36rem,46vw);}
+#exposure{padding-top:clamp(5rem,9vw,9rem);padding-bottom:0;}
+.ld-discovery-sequence{position:relative;margin-top:clamp(2rem,6vw,5rem);}
+.ld-discovery-beat{position:relative;min-height:62svh;display:flex;align-items:center;}
+.ld-discovery-copy{position:relative;width:min(35rem,43vw);padding:1.5rem 0;background:var(--background);}
+.ld-discovery-control{border-top:1px solid var(--border);border-bottom:0;padding:1rem 0 1.2rem;gap:1rem;min-height:44px;}
+.ld-discovery-meta{width:100%;display:flex;justify-content:space-between;gap:1rem;color:var(--primary);font:500 .75rem/1.5 var(--font-sans);letter-spacing:.06em;}
+.ld-discovery-title{font:500 clamp(2.5rem,4.4vw,4.8rem)/1.04 var(--font-serif);letter-spacing:-.035em;text-wrap:balance;}
+.ld-discovery-description{font:400 clamp(1.05rem,1.5vw,1.25rem)/1.6 var(--font-serif);color:var(--text-reading);}
+.ld-discovery-signal{display:flex;align-items:center;gap:.65rem;color:var(--muted-foreground);font:400 .8rem/1.5 var(--font-sans);}
+.ld-discovery-signal>span{width:7px;height:7px;border:1px solid var(--primary);border-radius:50%;transition:background .3s,box-shadow .3s;}
+.ld-discovery-beat[data-entered] .ld-discovery-signal>span{background:var(--primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 14%,transparent);}
+.ld-discovery-beat[data-entered] .ld-discovery-title{color:var(--primary);}
+.ld-strength{min-height:85svh;display:flex;align-items:center;}
+.ld-strength>.ld-sec-copy{max-width:min(36rem,46vw);}
+.ld-strength .ld-h2{font-size:clamp(2.6rem,4.6vw,5rem);letter-spacing:-.04em;}
+.ld-strength-rule{display:flex;align-items:center;gap:.35rem;margin:2rem 0;height:2px;background:var(--border);}
+.ld-strength-rule span{height:2px;flex:1;background:var(--primary);}
+.ld-strength-rule span:last-child{height:5px;background:var(--ld-warm);}
+.ld-strength-conclusion{font:500 1.35rem/1.5 var(--font-serif);color:var(--foreground);}
+html[data-tier="C"] .ld-discovery-beat,html.rq-paused .ld-discovery-beat{min-height:0;margin:1rem 0;}
+html[data-tier="C"] .ld-strength,html.rq-paused .ld-strength{min-height:0;}
+html[data-tier="C"] .ld-discovery-copy{width:min(36rem,100%);}
+@media(max-width:767.98px),(max-aspect-ratio:21/20){
+  #exposure>.ld-sec-copy,.ld-strength>.ld-sec-copy{max-width:36rem;}
+  .ld-discovery-beat{min-height:77svh;align-items:flex-end;padding-bottom:2rem;}
+  .ld-discovery-copy{width:100%;padding:1rem 0;}
+  .ld-discovery-title{font-size:clamp(2.4rem,8vw,3.6rem);}
+  .ld-strength{min-height:90svh;align-items:flex-end;padding-bottom:3rem;}
+  .ld-strength .ld-h2{font-size:clamp(2.5rem,8vw,3.8rem);}
+  .ld-head .ld-cta{font-size:.8rem;}
+  html[data-tier="C"] .ld-discovery-beat,html.rq-paused .ld-discovery-beat{padding-bottom:0;}
+}
+@media(prefers-reduced-motion:reduce){.ld-discovery-beat,.ld-strength{min-height:0;}.ld-discovery-signal>span{transition:none;}}
+
+.ld-net path{fill:none;stroke:var(--primary);stroke-width:1;stroke-linecap:round;}
+.ld-net circle{fill:var(--primary);}
+.ld-net .ld-strength-ring{fill:none;stroke:var(--ld-warm);stroke-width:1;stroke-dasharray:2 5;}
+.ld-net .ld-strength-trail{stroke:var(--ld-warm);stroke-width:1.2;}

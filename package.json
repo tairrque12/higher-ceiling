@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/styles/contrast.test.ts",
+    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/brain/discovery.test.ts src/styles/contrast.test.ts",
     "build": "npm run typecheck && npm run check && vite build && node scripts/prerender.mjs && node scripts/check-copy.mjs --rendered dist/index.html",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "og": "node scripts/make-og.mjs"
