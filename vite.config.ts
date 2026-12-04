@@ -40,7 +40,7 @@ function interestApi(): Plugin {
         res.end(JSON.stringify({ ok: false, errors: result.errors }));
         return;
       }
-      const message = nextStep(result.spam ? "supporter" : result.value.role);
+      const message = nextStep(result.spam ? "supporter" : result.value.involvement);
       res.statusCode = 200;
       res.setHeader("content-type", "application/json; charset=utf-8");
       res.setHeader("cache-control", "no-store");
