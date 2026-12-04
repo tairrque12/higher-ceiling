@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { CTA_LABEL } from "../copy.ts";
+import { emailNotice, emailPlain, foundingLede, ROLE_COPY, roleLabel } from "./roleCopy.ts";
+import { roles } from "./roles.ts";
 import { buildPayload, emptyDetails, submitButton, submitJoin, validateDetails, type Details, type JoinStatus } from "./submit.ts";
 
 const details: Details = { ...emptyDetails, first: " Ada ", last: "Baker", email: "ada@example.com", phone: "(512) 555-0100", organization: "Acme" };
@@ -90,12 +93,67 @@ describe("submitJoin states", () => {
 });
 
 describe("submitButton", () => {
-  it("is disabled and says Sending while sending, enabled otherwise", () => {
+  it("is disabled and says Sending while sending, and uses the site CTA otherwise", () => {
     assert.deepEqual(submitButton("sending"), { disabled: true, label: "Sending…" });
-    for (const status of ["idle", "error"] as const) {
+    for (const status of ["idle", "error", "success"] as const) {
       assert.equal(submitButton(status).disabled, false);
-      assert.equal(submitButton(status).label, "Register my interest");
+      assert.equal(submitButton(status).label, "Join The Higher Ceiling Fellowship");
+      assert.equal(submitButton(status).label, CTA_LABEL);
     }
+  });
+});
+
+describe("email notice", () => {
+  it("shows the on-its-way line when emailed is true", async () => {
+    const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, { ok: true, stored: true, emailed: true }), () => {});
+    assert.equal(result.kind, "success");
+    if (result.kind !== "success") return;
+    assert.equal(result.emailed, true);
+    assert.equal(emailNotice(result), "sent");
+    assert.equal(emailPlain("sent", "ada@example.com"), "A confirmation email is on its way to ada@example.com. If it doesn’t arrive, check your spam folder or write info@higherceiling.org.");
+  });
+
+  it("shows the saved note only when emailed is false", async () => {
+    const result = await submitJoin(buildPayload("host", [], details), fetchReturning(200, { ok: true, stored: true, emailed: false }), () => {});
+    assert.equal(result.kind, "success");
+    if (result.kind !== "success") return;
+    assert.equal(result.emailed, false);
+    assert.equal(emailNotice(result), "failed");
+    assert.match(emailPlain("failed", "ada@example.com") ?? "", /Your details are saved, but we couldn’t send the confirmation email to ada@example.com/);
+    assert.match(emailPlain("failed", "ada@example.com") ?? "", /info@higherceiling.org/);
+  });
+
+  it("treats a missing emailed field as success with no email line and no failure note", async () => {
+    const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, { ok: true, stored: true, message: "You're on the founding list." }), () => {});
+    assert.equal(result.kind, "success");
+    if (result.kind !== "success") return;
+    assert.equal(result.stored, true);
+    assert.equal(result.emailed, undefined);
+    assert.equal(emailNotice(result), "none");
+    assert.equal(emailPlain("none", "ada@example.com"), null);
+  });
+
+  it("makes no email claim when nothing was stored", () => {
+    assert.equal(emailNotice({ stored: false, emailed: true }), "none");
+    assert.equal(emailNotice({ stored: false, emailed: false }), "none");
+  });
+});
+
+describe("role label map", () => {
+  it("shows host as Partner and supporter as Supporter without renaming the stored ids", () => {
+    assert.equal(roleLabel("host"), "Partner");
+    assert.equal(roleLabel("supporter"), "Supporter");
+    assert.equal(roleLabel("student"), "Student");
+    assert.equal(roleLabel("family"), "Family");
+    assert.equal(roleLabel("mentor"), "Mentor");
+    assert.equal(roles.host.title, "Partner");
+    assert.equal(Object.hasOwn(roles, "host"), true);
+    assert.equal(Object.hasOwn(roles, "partner"), false);
+    assert.equal(Object.hasOwn(ROLE_COPY, "host"), true);
+    assert.equal(foundingLede("student"), "You’re on the founding list. You don’t need to have it figured out.");
+    assert.match(foundingLede("host"), /founding list/);
+    assert.match(ROLE_COPY.host.roleLine, /workplace/);
+    assert.equal(ROLE_COPY.host.nextStep.includes("firsthand exposure"), true);
   });
 });
 
@@ -107,5 +165,9 @@ describe("JoinPage source", () => {
     assert.doesNotMatch(source, /has not been (registered|saved)|will not be sent/i);
     assert.match(source, /submitJoin/);
     assert.match(source, /disabled=\{/);
+    assert.match(source, /Confirmation/);
+    assert.doesNotMatch(source, /Register my interest/);
+    assert.doesNotMatch(source, /Thanks, you're on the list/);
+    assert.doesNotMatch(source, /YOUR FIRST STEP/);
   });
 });

@@ -1,0 +1,273 @@
+/* Option B, lockup close. Color, type, and motion come from the site tokens. */
+
+.cf-center {
+  position: relative;
+  max-width: 38rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.cf-rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.7rem;
+  margin: 0 0 2.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cf-dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--ld-warm);
+  border-radius: 50%;
+  color: var(--ld-warm);
+  font: 500 0.75rem/1 var(--font-mono);
+}
+
+.cf-lbl {
+  font: 400 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.cf-bar {
+  display: block;
+  width: 2.25rem;
+  height: 1px;
+  background: var(--ld-warm);
+}
+
+.cf-count {
+  font: 400 0.75rem/1.4 var(--font-mono);
+  color: var(--muted-foreground);
+}
+
+.cf-eyebrow {
+  margin: 0 0 0.6rem;
+  font: 500 0.8125rem/1.125rem var(--font-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--success);
+}
+
+.cf-q {
+  margin: 0 0 1rem;
+  max-width: none;
+  font: 500 clamp(1.75rem, 2.2vw + 0.9rem, 2.75rem)/1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 48;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.cf-q:focus {
+  outline: none;
+}
+
+.cf-q:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+.cf-msg {
+  margin: 0;
+  font: 400 1.375rem/1.55 var(--font-serif);
+  color: var(--text-reading);
+  text-wrap: pretty;
+}
+
+.cf-done > * {
+  animation: cf-in var(--duration-moderate) var(--ease-standard) both;
+}
+
+.cf-done > .cf-mail {
+  animation-delay: var(--duration-quick);
+}
+
+@keyframes cf-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cf-mail {
+  margin: 1.6rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.cf-mail-label {
+  margin: 0 0 0.35rem;
+  font: 400 0.75rem/1.25rem var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.cf-mail-text {
+  margin: 0;
+  font: 400 0.9375rem/1.5 var(--font-sans);
+  color: var(--text-reading);
+  overflow-wrap: anywhere;
+}
+
+.cf-addr {
+  font-weight: 500;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.cf-mail.is-warn .cf-mail-text {
+  position: relative;
+  padding-left: 1.6rem;
+}
+
+.cf-mail.is-warn .cf-mail-text::before {
+  content: "!";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--warning);
+  border-radius: 50%;
+  color: var(--warning);
+  font: 600 0.7rem/1 var(--font-sans);
+}
+
+.cf-next {
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.cf-next h3 {
+  margin: 0 0 0.6rem;
+  font: 400 0.75rem/1.25rem var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.cf-next p {
+  margin: 0 0 0.7rem;
+  font: 400 1.0625rem/1.5 var(--font-serif);
+  color: var(--text-reading);
+  text-wrap: pretty;
+}
+
+.cf-sooner {
+  margin-top: 1.4rem;
+  color: var(--text-reading);
+  font: 400 0.9375rem/1.5 var(--font-sans);
+}
+
+.cf-actions {
+  margin-top: 1.6rem;
+}
+
+.cf-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: var(--primary);
+  font: 500 0.9375rem/1.25rem var(--font-sans);
+  text-decoration: none;
+}
+
+.cf-story:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.cf-inline {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cf-inline:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.join-error .cf-inline {
+  color: var(--error);
+}
+
+.cf-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin: 4.5rem 0 0;
+  padding-top: 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-weight: 800;
+  font-size: clamp(1.85rem, 9.2vw, 4.25rem);
+  font-variation-settings: "opsz" 72, "wght" 800;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-align: center;
+}
+
+.cf-lockup .l1 {
+  font-size: 0.625em;
+}
+
+.cf-lockup .l2 {
+  font-size: 0.5156em;
+}
+
+@media (max-width: 767.98px) {
+  .cf-msg {
+    font-size: 1.1875rem;
+    line-height: 1.5;
+  }
+
+  .cf-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-done > * {
+    animation: none;
+  }
+}
+
+html.reduced .cf-done > *,
+html.rq-paused .cf-done > * {
+  animation: none;
+}

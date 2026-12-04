@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { isRole, roles, type Role } from "./roles";
+import { Confirmation, ContactLink } from "./Confirmation";
 import { ParticleField } from "./ParticleField";
+import { COPY, emailNotice, type EmailNotice } from "./roleCopy";
+import { isRole, roles, type Role } from "./roles";
 import { buildPayload, emptyDetails, submitButton, submitJoin, validateDetails, type Details, type JoinStatus } from "./submit";
 import "./join.css";
 
@@ -13,9 +15,9 @@ export function JoinPage() {
   const [details, setDetails] = useState<Details>(emptyDetails);
   const [errors, setErrors] = useState<Partial<Record<keyof Details | "role", string>>>({});
   const [status, setStatus] = useState<JoinStatus>("idle");
-  const [formError, setFormError] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
   const [company, setCompany] = useState("");
-  const [confirmation, setConfirmation] = useState("");
+  const [notice, setNotice] = useState<EmailNotice>("none");
   const complete = status === "success";
   const title = useRef<HTMLHeadingElement>(null);
   const [moved, setMoved] = useState(false);
@@ -23,7 +25,7 @@ export function JoinPage() {
     const value = new URLSearchParams(location.search).get("role");
     if (isRole(value)) setRole(value);
   }, []);
-  useEffect(() => { if (moved) title.current?.focus(); }, [chapter, complete, moved]);
+  useEffect(() => { if (moved && !complete) title.current?.focus(); }, [chapter, complete, moved]);
   function changeRole(value: Role) {
     if (role !== value) {
       setInterests([]);
@@ -35,13 +37,13 @@ export function JoinPage() {
     if (!role) { setErrors({ role: "Choose how you would like to be involved." }); return; }
     setMoved(true); setErrors({}); setChapter(c => Math.min(2, c + 1));
   }
-  function back() { setMoved(true); setErrors({}); setFormError(""); setChapter(c => Math.max(0, c - 1)); }
+  function back() { setMoved(true); setErrors({}); setSaveFailed(false); setChapter(c => Math.max(0, c - 1)); }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (status === "sending" || !role) return;
     const found = validateDetails(details);
     setErrors(found);
-    setFormError("");
+    setSaveFailed(false);
     if (Object.keys(found).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>(".join-error")?.focus());
       return;
@@ -49,13 +51,16 @@ export function JoinPage() {
     const result = await submitJoin({ ...buildPayload(role, interests, details), company }, (...args) => fetch(...args), setStatus);
     if (result.kind === "success") {
       setMoved(true);
-      setConfirmation(result.message);
+      setNotice(emailNotice(result));
       return;
     }
     // Keep everything the person typed. Show what went wrong and let them retry.
-    const { form, ...fields } = result.fieldErrors;
+    const fields: Partial<Record<keyof Details, string>> = {};
+    for (const [key, value] of Object.entries(result.fieldErrors)) {
+      if (key !== "form") fields[key as keyof Details] = value;
+    }
     setErrors(fields);
-    setFormError(form ?? (Object.keys(fields).length ? "" : result.message));
+    setSaveFailed(Object.keys(fields).length === 0);
     requestAnimationFrame(() => document.querySelector<HTMLElement>(".join-error")?.focus());
   }
   const data = role ? roles[role] : null;
@@ -70,22 +75,23 @@ export function JoinPage() {
     <div className="join-page">
       <header className="join-header"><a href="/" className="join-wordmark">HIGHER CEILING</a><a href="/" className="join-return">Return to the story <span aria-hidden="true">↗</span></a></header>
       <main className="join-main">
+        {complete && role ? <Confirmation firstName={details.first.trim()} email={details.email.trim()} involvement={role} notice={notice} /> : <>
         <div className="join-intro"><p className="join-eyebrow">THE FIRST STEP</p><h1>Join The Higher Ceiling Fellowship</h1><p>Possibility begins with a first step.</p></div>
         <div className="join-layout">
           <section className="join-content" aria-label="Registration">
-            <div className="join-progress" aria-label={complete ? "Registration complete" : `Chapter ${chapter + 1} of 3: ${["Your role", "Your interests", "Your details"][chapter]}`}>
-              {["Your role", "Your interests", "Your details"].map((name, i) => <span key={name} className={i === chapter && !complete ? "current" : i < chapter ? "done" : ""}><i aria-hidden="true" />{name}</span>)}
+            <div className="join-progress" aria-label={`Chapter ${chapter + 1} of 3: ${["Your role", "Your interests", "Your details"][chapter]}`}>
+              {["Your role", "Your interests", "Your details"].map((name, i) => <span key={name} className={i === chapter ? "current" : i < chapter ? "done" : ""}><i aria-hidden="true" />{name}</span>)}
             </div>
-            {complete ? <div className="join-chapter"><p className="join-eyebrow">YOUR FIRST STEP</p><h2 ref={title} tabIndex={-1}>Thanks, you're on the list.</h2>{confirmation && <p className="join-lede">{confirmation}</p>}<p className="join-closing">Think bigger. Dream bigger.</p><a className="join-back-link" href="/">Return to the story</a></div> :
             <form noValidate onSubmit={submit}>
               {chapter === 0 && <div className="join-chapter" key="role"><h2 ref={title} tabIndex={-1}>How would you like to be involved?</h2><p className="join-lede">Choose the role that feels right for you. This is an interest registration, not a fellowship application.</p><fieldset className="join-options"><legend className="sr">Your role</legend>{(Object.keys(roles) as Role[]).map(key => <label className="join-choice" key={key}><input type="radio" name="role" value={key} checked={role === key} onChange={() => changeRole(key)} /><span className="join-indicator" aria-hidden="true" /><span><strong>{roles[key].title}</strong><small>{roles[key].description}</small></span></label>)}</fieldset>{errors.role && <p role="alert" className="join-field-error">{errors.role}</p>}</div>}
               {chapter === 1 && data && <div className="join-chapter" key="interests"><p className="join-eyebrow">{data.title} · YOUR INTERESTS</p><h2 ref={title} tabIndex={-1}>{data.question}</h2><p className="join-lede">{data.hint}</p><fieldset className="join-options join-interests"><legend className="sr">Select any interests, or continue without selecting</legend>{data.interests.map(item => <label className="join-choice" key={item}><input type="checkbox" checked={interests.includes(item)} onChange={e => setInterests(e.target.checked ? [...interests, item] : interests.filter(x => x !== item))} /><span className="join-indicator" aria-hidden="true" /><span><strong>{item}</strong></span></label>)}</fieldset><p className="join-optional">Select any that resonate, or continue without choosing.</p></div>}
-              {chapter === 2 && data && <div className="join-chapter" key="details"><p className="join-eyebrow">{data.title} · YOUR DETAILS</p><h2 ref={title} tabIndex={-1}>Let's stay connected.</h2><p className="join-lede">We'll use your email to reach you. A phone number is optional.</p>{(Object.keys(errors).length > 0 || formError) && <p className="join-error" role="alert" tabIndex={-1}>{formError || "Please check the fields below."}</p>}<div className="join-hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="hp-leave-empty" tabIndex={-1} autoComplete="off" value={company} onChange={e => setCompany(e.target.value)} /></label></div><div className="join-fields">{label("first", "First name", { autoComplete: "given-name" })}{label("last", "Last name", { autoComplete: "family-name" })}{label("email", "Email address", { type: "email", autoComplete: "email" })}{label("phone", "Phone number", { type: "tel", autoComplete: "tel", inputMode: "tel" })}</div>{role && ["student", "mentor", "host"].includes(role) && <div className="join-extra"><p className="join-eyebrow">A LITTLE MORE · OPTIONAL</p><div className="join-fields">{role === "student" && label("year", "Expected graduation year", { inputMode: "numeric" })}{(role === "mentor" || role === "host") && label("field", role === "host" ? "Professional field or industry" : "Professional field")}{(role === "mentor" || role === "host") && label("organization", "Organization", { autoComplete: "organization" })}{role === "host" && label("website", "Organization website", { type: "url", autoComplete: "url" })}</div></div>}<aside className="join-expectation"><p className="join-eyebrow">WHAT HAPPENS NEXT</p><p>{data.next}</p></aside></div>}
+              {chapter === 2 && data && <div className="join-chapter" key="details"><p className="join-eyebrow">{data.title} · YOUR DETAILS</p><h2 ref={title} tabIndex={-1}>Let’s stay connected.</h2><p className="join-lede">We’ll use your email to reach you. A phone number is optional.</p>{(saveFailed || Object.keys(errors).length > 0) && <p className="join-error" role="alert" tabIndex={-1}>{saveFailed ? <>{COPY.saveError} <ContactLink />.</> : "Please check the fields below."}</p>}<div className="join-hp" aria-hidden="true"><label>Leave this field empty<input type="text" name="hp-leave-empty" tabIndex={-1} autoComplete="off" value={company} onChange={e => setCompany(e.target.value)} /></label></div><div className="join-fields">{label("first", "First name", { autoComplete: "given-name" })}{label("last", "Last name", { autoComplete: "family-name" })}{label("email", "Email address", { type: "email", autoComplete: "email" })}{label("phone", "Phone number", { type: "tel", autoComplete: "tel", inputMode: "tel" })}</div>{role && ["student", "mentor", "host"].includes(role) && <div className="join-extra"><p className="join-eyebrow">A LITTLE MORE · OPTIONAL</p><div className="join-fields">{role === "student" && label("year", "Expected graduation year", { inputMode: "numeric" })}{(role === "mentor" || role === "host") && label("field", role === "host" ? "Professional field or industry" : "Professional field")}{(role === "mentor" || role === "host") && label("organization", "Organization", { autoComplete: "organization" })}{role === "host" && label("website", "Organization website", { type: "url", autoComplete: "url" })}</div></div>}<aside className="join-expectation"><p className="join-eyebrow">WHAT HAPPENS NEXT</p><p>{data.next}</p></aside></div>}
               <div className="join-actions">{chapter > 0 && <button type="button" className="join-back" onClick={back}>Back</button>}{chapter < 2 ? <button type="button" className="join-primary" onClick={e => { e.preventDefault(); advance(); }}>Continue</button> : <button type="submit" className="join-primary" disabled={submitButton(status).disabled} aria-busy={status === "sending"}>{submitButton(status).label}</button>}</div>
-            </form>}
+            </form>
           </section>
-          <aside className="join-art" aria-hidden="true"><ParticleField key={`${role}-${chapter}-${complete}`} role={role} chapter={chapter} complete={complete} /><p>{complete ? "A FIRST STEP" : data ? data.title.toUpperCase() : "POSSIBILITY"}</p></aside>
+          <aside className="join-art" aria-hidden="true"><ParticleField key={`${role}-${chapter}`} role={role} chapter={chapter} complete={false} /><p>{role ? roles[role].title.toUpperCase() : "POSSIBILITY"}</p></aside>
         </div>
+        </>}
       </main>
     </div>
   );

@@ -1,5 +1,7 @@
 /** Form state and the POST to /api/interest, kept free of React so it can be tested. */
 
+import { CTA_LABEL } from "../copy.ts";
+
 export type Details = {
   first: string;
   last: string;
@@ -33,10 +35,10 @@ export type JoinPayload = {
 };
 
 export type SubmitResult =
-  | { kind: "success"; message: string }
+  | { kind: "success"; message: string; stored: boolean | undefined; emailed: boolean | undefined }
   | { kind: "error"; message: string; fieldErrors: Record<string, string> };
 
-export const GENERIC_ERROR = "We couldn't save your details. Please try again, or write info@higherceiling.org.";
+export const GENERIC_ERROR = "We couldn’t save your details. Please try again, or write info@higherceiling.org.";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
@@ -75,7 +77,13 @@ export function buildPayload(role: string, interests: string[], d: Details): Joi
 }
 
 export function submitButton(status: JoinStatus): { disabled: boolean; label: string } {
-  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: "Register my interest" };
+  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: CTA_LABEL };
+}
+
+function flag(value: unknown): boolean | undefined {
+  if (value === true) return true;
+  if (value === false) return false;
+  return undefined;
 }
 
 /** Map API field names back to the form's field names. */
@@ -109,10 +117,10 @@ export async function submitJoin(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; stored?: boolean; message?: string; errors?: Record<string, string> } | null;
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; stored?: unknown; emailed?: unknown; message?: string; errors?: Record<string, string> } | null;
     if (res.ok && body?.ok === true) {
       onStatus("success");
-      return { kind: "success", message: body.message ?? "" };
+      return { kind: "success", message: body.message ?? "", stored: flag(body.stored), emailed: flag(body.emailed) };
     }
     const fieldErrors: Record<string, string> = {};
     for (const [key, value] of Object.entries(body?.errors ?? {})) {
