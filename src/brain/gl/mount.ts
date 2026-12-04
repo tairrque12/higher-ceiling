@@ -1,0 +1,937 @@
+// Lazy WebGL chunk. Loaded only after `load` + idle, so the HTML hero and the poster are the first
+// paint. Plain three.js with named imports: React Three Fiber's reconciler alone (~54 KB gzip) would
+// push this chunk past the 170 KB budget.
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DataTexture,
+  Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  LinearFilter,
+  LinearSRGBColorSpace,
+  LinearMipmapLinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Points,
+  Raycaster,
+  RedFormat,
+  Scene,
+  ShaderMaterial,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Matrix4,
+  type Intersection,
+  type Object3D,
+} from "three";
+import { sceneFor } from "@/brain/scene";
+import { selectedPathway } from "@/brain/selection";
+import { BRAIN_MESH_URL, loadRQB, type BrainMesh } from "@/brain/brain/rqb";
+import { meshSurface, occluderPositions, regionAnchors, REGION, type Samples } from "@/brain/brain/surface";
+import { DPR_CAP, MOBILE_MAX } from "@/brain/tier";
+import type { ScenePayload } from "@/brain/words";
+import { clusterCenter, clusterRadius, layoutPage, pageMetrics, pivot, seeded, shellPoint } from "@/brain/story/layout";
+import { buildAtlas, type Atlas } from "./atlas";
+import { buildMask, placeMark, type Mask, type MarkRect } from "./mark";
+import { pointFrag, pointVert, wordFrag, wordVert } from "./shaders";
+
+export type StageOptions = {
+  canvas: HTMLCanvasElement;
+  tier: "A" | "B";
+  cursor: HTMLElement;
+  cursorLabel: HTMLElement;
+  tip: HTMLElement;
+  labels: { enter: string; names: readonly string[] };
+  capture: boolean;
+  /** Poster capture: greeked words, fixed pose ("d" desktop, "m" stacked). */
+  poster: "d" | "m" | null;
+  onStatus: (text: string) => void;
+  onLive: () => void;
+  onEnter: (region: number) => void;
+  embedded?: {
+    /** A still scene that retains region emphasis for reduced-motion visitors. */
+    staticMotion?: boolean;
+    hasRegion: (region: number) => boolean;
+    emphasizedRegion: () => number;
+    onHoverRegion?: (region: number) => void;
+  };
+};
+
+export type FrameContext = {
+  camera: PerspectiveCamera;
+  world: Matrix4;
+  width: number;
+  height: number;
+  story: Story;
+  projectedRegion?: (region: number, side?: -1 | 1, height?: number) => { x: number; y: number; boundary?: boolean } | undefined;
+};
+
+export type StageHandle = {
+  dispose: () => void;
+  story: Story;
+  books: { title: string; highlights: number }[];
+  /** Region anchor points in brain space: books, podcasts, YouTube, ideas. */
+  anchors: [number, number, number][];
+  stacked: () => boolean;
+  /** Called every frame after uniforms are set, before render. Returns an unsubscribe. */
+  onFrame: (fn: (ctx: FrameContext) => void) => () => void;
+  /** Called after the stage resizes. Returns an unsubscribe. */
+  onResize: (fn: () => void) => () => void;
+  /** Once true, a scroll timeline owns the story pose and resize no longer resets it. */
+  control: { value: boolean };
+};
+
+const TIERS = {
+  A: { points: 105000, size: 0.05, px: 11 },
+  B: { points: 4000, size: 0.074, px: 13 },
+} as const;
+
+/** Tilt is capped at ±6° and settles within 800 ms of pointer-leave. */
+const TILT_MAX = (6 * Math.PI) / 180;
+const TILT_K = 5.5;
+const REGION_FADE_S = 0.25;
+
+/** Phones and portrait tablets stack the brain above the copy. Mirrors the CSS media query. */
+export const isStacked = (w: number, h: number) => w <= MOBILE_MAX || w / h < 1.05;
+
+/** Story state, scrubbed by the scroll timeline and the dive; the hero values are the rest pose. */
+export type Story = {
+  rotY: number; rotX: number; offX: number; offY: number; scale: number;
+  book: number; page: number; spin: number; camZ: number; fov: number;
+  dive: number; core: number; scatter: number; mark: number;
+  regionL: number; bookL: number; marginsGlow: number; camY: number;
+};
+
+/** Rest pose; the poster box in landing.css is derived from the same numbers. */
+export function heroPose(width: number, height: number, poster: "d" | "m" | null = null): Partial<Story> {
+  const aspect = width / Math.max(1, height);
+  if (poster === "m") return { rotY: 0.42, rotX: 0.14, offX: 0, offY: 0.88, scale: 0.7 };
+  if (isStacked(width, height)) {
+    return { rotY: 0.42, rotX: 0.14, offX: 0, offY: 0.7, scale: 0.72 * Math.min(1.15, Math.max(0.85, aspect / 0.46)) };
+  }
+  return { rotY: 0.42, rotX: 0.14, offX: 0.6998 * aspect, offY: 0.02, scale: 1.22 * Math.min(1, aspect / 1.6) };
+}
+
+type Palette = { dark: boolean; ink: Color; lit: Color; muted: Color; warm: Color; bg: Color };
+
+/** The shaders write to the canvas unconverted, so palette hexes are passed through as raw sRGB. */
+const hex = (value: string) => new Color().setStyle(value, LinearSRGBColorSpace);
+
+function readPalette(): Palette {
+  const root = document.documentElement;
+  const dark = root.classList.contains("dark");
+  const css = getComputedStyle(root);
+  const pick = (name: string, fallback: string) => hex(css.getPropertyValue(name).trim() || fallback);
+  return {
+    dark,
+    ink: pick("--ld-ink", dark ? "#A8BAE0" : "#2E4A78"),
+    lit: pick("--ld-lit", dark ? "#F3E9D6" : "#16243F"),
+    muted: pick("--ld-muted", dark ? "#B8AC9A" : "#6E6457"),
+    warm: pick("--ld-warm", dark ? "#D9A866" : "#8F5F24"),
+    bg: pick("--background", dark ? "#1B1917" : "#F7F4EE"),
+  };
+}
+
+type SceneModel = {
+  words: InstancedBufferGeometry;
+  core: InstancedBufferGeometry;
+  points: BufferGeometry;
+  occluder: BufferGeometry;
+  occRegions: Uint8Array;
+  wordMat: ShaderMaterial;
+  pointMat: ShaderMaterial;
+  wordCount: number;
+  mask: Mask;
+  aspects: Float32Array;
+  wordMark: BufferAttribute;
+  pointMark: BufferAttribute;
+};
+
+function buildModel(
+  words: Samples,
+  points: Samples,
+  occ: BrainMesh,
+  payload: ScenePayload,
+  atlas: Atlas,
+  tier: "A" | "B",
+  stacked: boolean,
+  mask: Mask,
+): SceneModel {
+  const kept: { word: string; book: number }[] = [];
+  let at = 0;
+  payload.bookRuns.forEach((run, book) => {
+    for (let k = 0; k < run; k++) {
+      const word = payload.words[at++];
+      if (atlas.cells.has(word)) kept.push({ word, book });
+    }
+  });
+  const stream = kept.slice(0, words.count);
+  const n = stream.length;
+  const bookRand = seeded(7);
+  const centers = payload.books.map((_, i) => clusterCenter(i, stacked));
+  const radii = payload.books.map((b) => clusterRadius(b.highlights, stacked));
+  const quad = new PlaneGeometry(1, 1);
+  const wordGeo = new InstancedBufferGeometry();
+  wordGeo.index = quad.index;
+  wordGeo.setAttribute("position", quad.getAttribute("position"));
+  wordGeo.setAttribute("uv", quad.getAttribute("uv"));
+  const aBrain = new InstancedBufferAttribute(words.positions.subarray(0, n * 3), 3);
+  const aUV = new Float32Array(n * 4);
+  const aAspect = new Float32Array(n);
+  const aBookPos = new Float32Array(n * 3);
+  const aCenter = new Float32Array(n * 3);
+  stream.forEach(({ word, book }, i) => {
+    const c = atlas.cells.get(word)!;
+    const r = radii[book] * (0.82 + 0.18 * Math.cbrt(bookRand()));
+    aBookPos.set(shellPoint(bookRand, centers[book], r), i * 3);
+    aCenter.set(centers[book], i * 3);
+    aUV[i * 4] = c[0];
+    aUV[i * 4 + 1] = c[1];
+    aUV[i * 4 + 2] = c[2];
+    aUV[i * 4 + 3] = c[3];
+    aAspect[i] = c[4] * 0.82;
+  });
+  wordGeo.setAttribute("aBrain", aBrain);
+  wordGeo.setAttribute("aBook", new InstancedBufferAttribute(aBookPos, 3));
+  wordGeo.setAttribute("aPage", new InstancedBufferAttribute(layoutPage(aAspect, stacked), 3));
+  wordGeo.setAttribute("aCenter", new InstancedBufferAttribute(aCenter, 3));
+  wordGeo.setAttribute("aNormal", new InstancedBufferAttribute(words.normals.subarray(0, n * 3), 3));
+  wordGeo.setAttribute("aUV", new InstancedBufferAttribute(aUV, 4));
+  wordGeo.setAttribute("aAspect", new InstancedBufferAttribute(aAspect, 1));
+  wordGeo.setAttribute("aRand", new InstancedBufferAttribute(words.rand.subarray(0, n), 1));
+  wordGeo.setAttribute("aAO", new InstancedBufferAttribute(words.ao.subarray(0, n), 1));
+  wordGeo.setAttribute("aKind", new InstancedBufferAttribute(new Float32Array(n), 1));
+  const wordMark = new InstancedBufferAttribute(new Float32Array(n * 3), 3);
+  wordGeo.setAttribute("aMark", wordMark);
+  wordGeo.instanceCount = n;
+
+  const coreCount = tier === "A" ? 700 : 260;
+  const coreRand = seeded(99);
+  const cBrain = new Float32Array(coreCount * 3);
+  const cNormal = new Float32Array(coreCount * 3);
+  const cUV = new Float32Array(coreCount * 4);
+  const cAspect = new Float32Array(coreCount);
+  const cRand = new Float32Array(coreCount);
+  for (let j = 0; j < coreCount; j++) {
+    const word = stream[Math.floor(coreRand() * n)].word;
+    const c = atlas.cells.get(word)!;
+    const a = coreRand() * Math.PI * 2;
+    const rad = 0.22 + Math.pow(coreRand(), 0.7) * 1.1;
+    cBrain.set([Math.cos(a) * rad * 1.25, Math.sin(a) * rad, 1.2 - coreRand() * 9.5], j * 3);
+    cNormal.set([0, 0, 1], j * 3);
+    cUV.set(c.slice(0, 4), j * 4);
+    cAspect[j] = c[4] * 0.82;
+    cRand[j] = bookRand();
+  }
+  const coreGeo = new InstancedBufferGeometry();
+  coreGeo.index = quad.index;
+  coreGeo.setAttribute("position", quad.getAttribute("position"));
+  coreGeo.setAttribute("uv", quad.getAttribute("uv"));
+  const cPos = new InstancedBufferAttribute(cBrain, 3);
+  for (const name of ["aBrain", "aBook", "aPage", "aCenter"]) coreGeo.setAttribute(name, cPos);
+  coreGeo.setAttribute("aNormal", new InstancedBufferAttribute(cNormal, 3));
+  coreGeo.setAttribute("aUV", new InstancedBufferAttribute(cUV, 4));
+  coreGeo.setAttribute("aAspect", new InstancedBufferAttribute(cAspect, 1));
+  coreGeo.setAttribute("aRand", new InstancedBufferAttribute(cRand, 1));
+  coreGeo.setAttribute("aAO", new InstancedBufferAttribute(new Float32Array(coreCount), 1));
+  coreGeo.setAttribute("aKind", new InstancedBufferAttribute(new Float32Array(coreCount).fill(1), 1));
+  coreGeo.setAttribute("aMark", new InstancedBufferAttribute(new Float32Array(coreCount * 3), 3));
+  coreGeo.instanceCount = coreCount;
+
+  const np = points.count;
+  const pointGeo = new BufferGeometry();
+  const pos = new BufferAttribute(points.positions.subarray(0, np * 3), 3);
+  pointGeo.setAttribute("position", pos);
+  pointGeo.setAttribute("aBrain", pos);
+  const weights = payload.books.map((b) => b.highlights);
+  const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
+  const pBook = new Float32Array(np * 3);
+  for (let i = 0; i < np; i++) {
+    let x = bookRand() * weightSum;
+    let book = 0;
+    while (book < weights.length - 1 && x > weights[book]) x -= weights[book++];
+    const r = (radii[book] ?? 0.3) * (1.05 + bookRand() * 0.25);
+    pBook.set(shellPoint(bookRand, centers[book] ?? [0, 0, 0], r), i * 3);
+  }
+  pointGeo.setAttribute("aBook", new BufferAttribute(pBook, 3));
+  const pointMark = new BufferAttribute(new Float32Array(np * 3), 3);
+  pointGeo.setAttribute("aMark", pointMark);
+  pointGeo.setAttribute("aNormal", new BufferAttribute(points.normals.subarray(0, np * 3), 3));
+  pointGeo.setAttribute("aRegion", new BufferAttribute(points.regions.subarray(0, np), 1));
+  pointGeo.setAttribute("aRand", new BufferAttribute(points.rand.subarray(0, np), 1));
+  pointGeo.setAttribute("aAO", new BufferAttribute(points.ao.subarray(0, np), 1));
+
+  const occluder = new BufferGeometry();
+  occluder.setAttribute("position", new BufferAttribute(occluderPositions(occ), 3));
+  occluder.setIndex(new BufferAttribute(occ.idx, 1));
+  occluder.computeBoundingSphere();
+
+  const texture = new DataTexture(atlas.data, atlas.width, atlas.height, RedFormat, UnsignedByteType);
+  texture.anisotropy = 4;
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+
+  const pal = readPalette();
+  const shared = {
+    uPivot: { value: new Vector3(...pivot(stacked)) },
+    uDarkV: { value: pal.dark ? 1 : 0 },
+    uTime: { value: 0 },
+    uBook: { value: 0 },
+    uPage: { value: 0 },
+    uPointer: { value: new Vector3(9, 9, 9) },
+    uPointerAmt: { value: 0 },
+    uDrift: { value: 1 },
+    uSpin: { value: 0 },
+    uMark: { value: 0 },
+    uMarkH: { value: 0.1 },
+    uMP: { value: new Vector3(9, 9, 0) },
+    uMPAmt: { value: 0 },
+  };
+  const colors = () => ({
+    uInk: { value: pal.ink },
+    uLit: { value: pal.lit },
+    uBg: { value: pal.bg },
+    uOpacity: { value: 1 },
+    uDark: { value: pal.dark ? 1 : 0 },
+  });
+  const wordMat = new ShaderMaterial({
+    vertexShader: wordVert,
+    fragmentShader: wordFrag,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      ...shared,
+      ...colors(),
+      uDive: { value: 0 },
+      uHover: { value: 0 },
+      uSize: { value: TIERS[tier].size },
+      uPageH: { value: pageMetrics(stacked).h },
+      uCore: { value: 0 },
+      uAtlas: { value: texture },
+      uAtlasWord: { value: 0 },
+      uWarm: { value: pal.warm },
+    },
+  });
+  const pointMat = new ShaderMaterial({
+    vertexShader: pointVert,
+    fragmentShader: pointFrag,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      ...shared,
+      ...colors(),
+      uPx: { value: 30 },
+      uEmbedded: { value: 0 },
+      uAtlasAttention: { value: new Float32Array(5) },
+      uHoverRegion: { value: -1 },
+      uHoverAmt: { value: 0 },
+      uMarginsGlow: { value: 0 },
+      uScatter: { value: 0 },
+      uMuted: { value: pal.muted },
+      uWarm: { value: pal.warm },
+    },
+  });
+  return { words: wordGeo, core: coreGeo, points: pointGeo, occluder, occRegions: occ.reg, wordMat, pointMat, wordCount: n, mask, aspects: aAspect, wordMark, pointMark };
+}
+
+function applyPalette(model: SceneModel) {
+  const p = readPalette();
+  for (const m of [model.wordMat, model.pointMat]) {
+    m.uniforms.uDarkV.value = p.dark ? 1 : 0;
+    m.uniforms.uDark.value = p.dark ? 1 : 0;
+    m.uniforms.uInk.value = p.ink;
+    m.uniforms.uLit.value = p.lit;
+    m.uniforms.uBg.value = p.bg;
+  }
+  model.pointMat.uniforms.uMuted.value = p.muted;
+  model.pointMat.uniforms.uWarm.value = p.warm;
+  model.wordMat.uniforms.uWarm.value = p.warm;
+}
+
+type Pointer = { has: boolean; x: number; y: number; ndc: Vector2; touch: boolean };
+
+type Size = { width: number; height: number };
+
+function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptions, pointer: Pointer, initial: Size) {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(35, initial.width / Math.max(1, initial.height), 0.01, 50);
+  camera.position.set(0, 0, 6.2);
+  const raycaster = new Raycaster();
+  const group = new Group();
+  const occ = new Mesh(model.occluder, new MeshBasicMaterial({ colorWrite: false }));
+  occ.renderOrder = 0;
+  model.pointMat.uniforms.uEmbedded.value = opts.embedded ? 1 : 0;
+  const points = new Points(model.points, model.pointMat);
+  points.renderOrder = 1;
+  points.frustumCulled = false;
+  const words = new Mesh(model.words, model.wordMat);
+  words.renderOrder = 2;
+  words.frustumCulled = false;
+  group.add(occ, points, words);
+  const coreWords = new Mesh(model.core, model.wordMat);
+  coreWords.renderOrder = 3;
+  coreWords.frustumCulled = false;
+  scene.add(group, coreWords);
+
+  const size: Size = { width: 0, height: 0 };
+  const live = { time: 0, drift: 0, paused: false, amt: 0, tiltX: 0, tiltY: 0, hover: -1, over: false, tint: 0, tapped: -2, lens: false };
+  const target = new Vector3(9, 9, 9);
+  const lensAt = new Vector3(9, 9, 0);
+  const cur = new Vector3(9, 9, 9);
+  const hits: Intersection<Object3D>[] = [];
+  const story: Story = { rotY: 0, rotX: 0, offX: 0, offY: 0, scale: 1, book: 0, page: 0, spin: 0, camZ: 6.2, fov: 35, camY: 0, dive: 0, core: 0, scatter: 0, mark: 0, regionL: 0, bookL: 0, marginsGlow: 0 };
+  const perf = { frames: 0, elapsed: 0, slow: 0, dpr: renderer.getPixelRatio() };
+
+  const control = { value: false };
+  const frameHooks = new Set<(ctx: FrameContext) => void>();
+  const resizeHooks = new Set<() => void>();
+  const markBox: { rect: MarkRect; amt: number; timer: ReturnType<typeof setTimeout> | 0 } = { rect: { x: 0, y: 0, w: 0, h: 0 }, amt: 0, timer: 0 };
+  const placeWordmark = () => {
+    const placed = placeMark(model.mask, size, isStacked(size.width, size.height), model.aspects, model.wordMark.array as Float32Array, model.pointMark.array as Float32Array, 6.2, 35);
+    model.wordMark.needsUpdate = true;
+    model.pointMark.needsUpdate = true;
+    model.wordMat.uniforms.uMarkH.value = placed.wordH;
+    markBox.rect = placed.rect;
+  };
+  // The Library atlas is wider than the original portrait-like field. Fit the
+  // same rotating scene to that field, retaining the compact-screen framing.
+  const embeddedScale = ({ width, height }: Size) => {
+    const aspect = width / Math.max(1, height);
+    const wide = Math.max(0, Math.min(1, (width - 450) / 260));
+    const headroom = Math.max(0, Math.min(1, (height - 335) / 155));
+    return Math.min(1.26 + (0.30 + 0.11 * headroom) * wide, aspect * (1.12 - 0.12 * wide));
+  };
+  const resize = (next: Size) => {
+    const first = size.width === 0;
+    size.width = next.width;
+    size.height = next.height;
+    if (first) placeWordmark();
+    else {
+      clearTimeout(markBox.timer);
+      markBox.timer = setTimeout(placeWordmark, 150);
+    }
+    renderer.setSize(next.width, next.height);
+    camera.aspect = next.width / Math.max(1, next.height);
+    camera.updateProjectionMatrix();
+    if (!control.value) {
+      Object.assign(story, opts.embedded
+        ? { rotY: 0.42, rotX: 0.14, offX: 0, offY: 0, scale: embeddedScale(next) }
+        : heroPose(next.width, next.height, opts.poster));
+    }
+    resizeHooks.forEach((fn) => fn());
+  };
+  resize(initial);
+  const ctx: FrameContext = { camera, world: occ.matrixWorld, width: size.width, height: size.height, story };
+  if (opts.embedded?.onHoverRegion) {
+    // Reuse existing surface samples, never add particles or change the region map.
+    // Only the cached endpoint is projected every frame. Visibility is checked at
+    // most ~8 Hz; no DOM measurement or new particle sampling occurs in the frame hook.
+    const positions = model.points.getAttribute("aBrain");
+    const normals = model.points.getAttribute("aNormal");
+    const regions = model.points.getAttribute("aRegion");
+    const grouped: number[][] = Array.from({ length: 5 }, () => []);
+    for (let i = 0; i < positions.count; i++) grouped[regions.getX(i)]?.push(i);
+    const samples = grouped.flatMap((indices, region) => Array.from({ length: Math.min(32, indices.length) }, (_, j) => {
+      const i = indices[Math.floor(j * indices.length / Math.min(32, indices.length))];
+      return { region, local: new Vector3().fromBufferAttribute(positions, i), normal: new Vector3().fromBufferAttribute(normals, i), score: 0 };
+    }));
+    const projected = new Vector3(), normal = new Vector3(), toward = new Vector3();
+    const ray = new Raycaster();
+    const intersections: Intersection<Object3D>[] = [];
+    let chosen: (typeof samples)[number] | undefined;
+    let lastRegion = -1, lastSide = 0, checked = -Infinity;
+    const point = { x: 0, y: 0, boundary: false };
+    const edge = new Vector2();
+    ctx.projectedRegion = (region, side = -1, height = 0.5) => {
+      const now = performance.now();
+      if (region !== lastRegion || side !== lastSide || now - checked > 120) {
+        checked = now; lastRegion = region; lastSide = side;
+        const visible = samples.filter((sample) => {
+          projected.copy(sample.local).applyMatrix4(occ.matrixWorld);
+          normal.copy(sample.normal).transformDirection(occ.matrixWorld);
+          toward.copy(camera.position).sub(projected).normalize();
+          if (normal.dot(toward) < 0.12) return false;
+          projected.project(camera);
+          // Stay on the label-facing half; a hidden/far-side region gets a
+          // truthful silhouette fallback instead of a line across the brain.
+          if (projected.x * side < -0.08 || Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) return false;
+          sample.score = projected.x * side - Math.abs((1 - projected.y) / 2 - height) * 0.6;
+          return true;
+        }).sort((a, b) => b.score - a.score);
+        const regional = visible.filter((sample) => sample.region === region);
+        const best = regional[0] ?? visible[0];
+        const stable = chosen && visible.includes(chosen) && best && chosen.region === best.region && best.score - chosen.score < 0.12 ? [chosen] : [];
+        const candidates = [...new Set([...stable, ...regional.slice(0, 3), ...visible.slice(0, 3)])];
+        chosen = undefined;
+        for (const candidate of candidates) {
+          projected.copy(candidate.local).applyMatrix4(occ.matrixWorld);
+          const distance = projected.distanceTo(camera.position);
+          toward.copy(projected).sub(camera.position).normalize();
+          ray.set(camera.position, toward);
+          intersections.length = 0;
+          occ.raycast(ray, intersections);
+          if (intersections.some((hit) => hit.distance < distance - 0.08)) continue;
+          chosen = candidate;
+          break;
+        }
+        if (!chosen) {
+          // A ray just inside the projected outer contour resolves to the
+          // visible occluder surface, even when the thematic region is behind it.
+          const contour = samples.map((sample) => {
+            projected.copy(sample.local).applyMatrix4(occ.matrixWorld).project(camera);
+            return { sample, x: projected.x, y: projected.y,
+              score: projected.x * side - Math.abs((1 - projected.y) / 2 - height) * 0.6 };
+          }).sort((a, b) => b.score - a.score);
+          for (const candidate of contour.slice(0, 4)) {
+            edge.set(candidate.x - side * 0.025, candidate.y);
+            ray.setFromCamera(edge, camera);
+            intersections.length = 0;
+            occ.raycast(ray, intersections);
+            const hit = intersections.sort((a, b) => a.distance - b.distance)[0];
+            if (!hit) continue;
+            chosen = { ...candidate.sample, region: -1, local: occ.worldToLocal(hit.point.clone()) };
+            break;
+          }
+        }
+      }
+      if (!chosen) return;
+      projected.copy(chosen.local).applyMatrix4(occ.matrixWorld).project(camera);
+      point.x = (projected.x + 1) * size.width / 2;
+      point.y = (1 - projected.y) * size.height / 2;
+      point.boundary = chosen.region !== region;
+      return point;
+    };
+  }
+
+  /** Region under the pointer: -2 off the brain, -1 on structure, else a content region. */
+  const hitRegion = (): number => {
+    if (story.mark > 0.05) return -2;
+    raycaster.setFromCamera(pointer.ndc, camera);
+    hits.length = 0;
+    occ.raycast(raycaster, hits);
+    let hit: Intersection<Object3D> | undefined;
+    for (const h of hits) if (!hit || h.distance < hit.distance) hit = h;
+    if (!hit?.face) return -2;
+    target.copy(hit.point);
+    occ.worldToLocal(target);
+    const region = model.occRegions[hit.face.a] ?? REGION.BOOKS;
+    return (opts.embedded ? opts.embedded.hasRegion(region) : region !== REGION.STRUCT) ? region : -1;
+  };
+
+  const frame = (rawDt: number) => {
+    const L = live;
+    const dt = opts.capture ? 0 : Math.min(0.05, rawDt);
+    if (!L.paused) {
+      L.time += dt;
+      L.drift += dt * 0.05;
+    }
+    const S = story;
+    group.rotation.set(S.rotX + L.tiltX, S.rotY + L.drift * (1 - S.book) + L.tiltY, 0);
+    group.position.set(S.offX * (1 - S.dive), S.offY * (1 - S.dive), 0);
+    group.scale.setScalar(S.scale);
+    occ.visible = S.book < 0.05 && S.mark < 0.02;
+    coreWords.visible = S.core > 0.001;
+    group.updateMatrixWorld();
+
+    if (camera.position.y !== S.camY || camera.position.z !== S.camZ || camera.fov !== S.fov) {
+      camera.position.set(0, S.camY, S.camZ);
+      camera.fov = S.fov;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+
+    let region = -1;
+    let over = false;
+    if (pointer.has && S.book < 0.15 && S.dive === 0) {
+      const hit = hitRegion();
+      over = hit !== -2;
+      region = Math.max(-1, hit);
+    }
+    const k = 1 - Math.exp(-dt * 8);
+    const R = markBox.rect;
+    // Pointer projection follows the canvas as it enters the footer.
+    const pointerY = (1 - pointer.ndc.y) * size.height / 2;
+    const lens =
+      pointer.has && !pointer.touch && S.mark > 0.6 && S.dive === 0 &&
+      pointer.x >= R.x - 20 && pointer.x <= R.x + R.w + 20 &&
+      pointerY >= R.y - 20 && pointerY <= R.y + R.h + 20;
+    if (lens) {
+      raycaster.setFromCamera(pointer.ndc, camera);
+      const { origin, direction } = raycaster.ray;
+      const t = -origin.z / (direction.z || -1e-6);
+      lensAt.set(origin.x + direction.x * t, origin.y + direction.y * t, 0);
+    }
+    markBox.amt += ((lens ? (L.paused ? 0.6 : 1) : 0) - markBox.amt) * (opts.capture ? 1 : k);
+    if (over) cur.lerp(target, opts.capture ? 1 : 1 - Math.exp(-dt * 14));
+    L.amt += ((over ? 1 : 0) - L.amt) * (opts.capture ? 1 : k);
+    const tilting = pointer.has && !pointer.touch && !opts.embedded?.staticMotion;
+    const tx = tilting ? -Math.max(-1, Math.min(1, pointer.ndc.y)) * TILT_MAX * (1 - S.book) : 0;
+    const ty = tilting ? Math.max(-1, Math.min(1, pointer.ndc.x)) * TILT_MAX * (1 - S.book) : 0;
+    const kt = opts.capture ? 1 : 1 - Math.exp(-dt * TILT_K);
+    L.tiltX += (tx - L.tiltX) * kt;
+    L.tiltY += (ty - L.tiltY) * kt;
+
+    if (over !== L.over || lens !== L.lens || (opts.embedded && region !== L.hover)) {
+      L.over = over;
+      L.lens = lens;
+      const ring = (opts.embedded ? region >= 0 : over || lens) && !pointer.touch;
+      (opts.embedded ? opts.canvas : document.body).classList.toggle("rq-over-brain", ring);
+      opts.cursor.classList.toggle("is-on", ring);
+      opts.cursor.classList.toggle("is-mark", lens);
+    }
+    if (region !== L.hover) {
+      L.hover = region;
+      L.tint = 0;
+      opts.cursorLabel.textContent = opts.labels.names[region] ?? opts.labels.enter;
+      if (opts.embedded?.onHoverRegion) {
+        opts.embedded.onHoverRegion(region);
+      } else {
+        if (region >= 0) opts.tip.dataset.region = String(region);
+        opts.tip.hidden = region < 0;
+      }
+    }
+    if (over || lens) {
+      opts.cursor.style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0)`;
+    }
+    if ((over || lens) && !opts.embedded?.onHoverRegion) {
+      const tw = opts.tip.offsetWidth;
+      const th = opts.tip.offsetHeight;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let x = pointer.x + 50 + tw > vw - 8 ? pointer.x - tw - 46 : pointer.x + 50;
+      x = Math.max(8, Math.min(vw - tw - 8, x));
+      const y = Math.max(8, Math.min(vh - th - 8, pointer.y - 20));
+      opts.tip.style.transform = `translate3d(${x}px,${y}px,0)`;
+    }
+
+    const W = model.wordMat.uniforms;
+    const P = model.pointMat.uniforms;
+    W.uMark.value = S.mark;
+    if (lens) W.uMP.value.copy(lensAt);
+    W.uMPAmt.value = markBox.amt;
+    W.uTime.value = L.time;
+    W.uDrift.value = L.paused ? 0 : 1;
+    W.uPointer.value.copy(cur);
+    W.uPointerAmt.value = opts.embedded?.staticMotion ? 0 : L.amt * (1 - S.dive);
+    W.uHover.value = region >= 0 && region <= REGION.IDEAS && !opts.embedded?.staticMotion ? 1 : 0;
+    W.uBook.value = S.book;
+    W.uPage.value = S.page;
+    W.uSpin.value = S.spin * 0.35;
+    W.uCore.value = S.core;
+    W.uDive.value = S.dive;
+    L.tint = opts.capture ? 1 : Math.min(1, L.tint + dt / REGION_FADE_S);
+    const emphasized = opts.embedded?.emphasizedRegion() ?? selectedPathway();
+    const picked = region >= 0 ? region : emphasized;
+    P.uHoverRegion.value = picked;
+    P.uHoverAmt.value = region >= 0 ? L.tint : picked >= 0 ? 1 : 0;
+    if (opts.embedded) {
+      // Label, keyboard and canvas previews share one attention target. The
+      // previous region eases out while the next responds on this frame.
+      const attention = P.uAtlasAttention.value as Float32Array;
+      const active = emphasized >= 0 ? emphasized : region;
+      const blend = opts.embedded.staticMotion ? 1 : 1 - Math.exp(-Math.min(0.25, rawDt) * 12);
+      for (let i = 0; i < attention.length; i++) attention[i] += ((i === active ? 1 : 0) - attention[i]) * blend;
+      W.uAtlasWord.value = attention[REGION.BOOKS];
+    }
+    P.uMarginsGlow.value = S.marginsGlow;
+    W.uOpacity.value = 1 - S.marginsGlow * 0.45;
+    P.uScatter.value = S.scatter;
+    P.uPx.value = TIERS[opts.tier].px * renderer.getPixelRatio() * (size.height / 900);
+
+    ctx.width = size.width;
+    ctx.height = size.height;
+    frameHooks.forEach((fn) => fn(ctx));
+    renderer.render(scene, camera);
+
+    if (!opts.capture) {
+      perf.frames += 1;
+      perf.elapsed += rawDt;
+      if (perf.frames >= 24) {
+        const fps = perf.frames / perf.elapsed;
+        perf.slow = fps < (opts.tier === "A" ? 50 : 40) ? perf.slow + 1 : 0;
+        if (perf.slow >= 1 && perf.dpr > 1) {
+          perf.dpr = Math.max(1, perf.dpr - 0.25);
+          renderer.setPixelRatio(perf.dpr);
+          renderer.setSize(size.width, size.height);
+          perf.slow = 0;
+        }
+        perf.frames = 0;
+        perf.elapsed = 0;
+      }
+    }
+  };
+
+  let raf = 0;
+  let last = 0;
+  let framesDrawn = 0;
+  const loop = (now: number) => {
+    const started = performance.now();
+    const dt = last ? (now - last) / 1000 : 0;
+    last = now;
+    frame(dt);
+    framesDrawn += 1;
+    renderer.getContext().finish();
+    const slow = performance.now() - started > 16;
+    // Phones draw a couple of frames, then hold a still. Scroll wakes the field
+    // again. A desktop that stays under the frame budget keeps the upward drift.
+    if ((opts.tier === "B" && framesDrawn >= 2) || slow) {
+      raf = 0;
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  const setRunning = (on: boolean) => {
+    if (on && !raf) {
+      last = 0;
+      raf = requestAnimationFrame(loop);
+    } else if (!on && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+
+  const root = document.documentElement;
+  const sync = () => {
+    live.paused = root.classList.contains("rq-paused") || Boolean(opts.embedded?.staticMotion);
+    applyPalette(model);
+  };
+  sync();
+  const mo = new MutationObserver(sync);
+  mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+  const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting));
+  io.observe(opts.canvas);
+  const onScroll = () => {
+    framesDrawn = 0;
+    setRunning(true);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  const onClick = (e: PointerEvent | MouseEvent) => {
+    if (e.button !== 0) return;
+    if ((e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-foot,.ld-head,.ld-form")) return;
+    const isTouch = "pointerType" in e && e.pointerType !== "mouse" && e.pointerType !== "";
+    if (isTouch) {
+      // The landing tooltip previews before a second tap. Library hotspots select on the first tap.
+      const rect = opts.canvas.getBoundingClientRect();
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      const region = hitRegion();
+      if (region === -2 || (opts.embedded && region < 0)) {
+        pointer.has = false;
+        live.tapped = -2;
+        return;
+      }
+      if (opts.embedded?.onHoverRegion) {
+        e.preventDefault();
+        opts.onEnter(region);
+        return;
+      }
+      if (live.tapped === region) {
+        e.preventDefault();
+        opts.onEnter(region);
+        return;
+      }
+      live.tapped = region;
+      pointer.has = true;
+      pointer.touch = true;
+      return;
+    }
+    if (!live.over || (opts.embedded && live.hover < 0)) return;
+    e.preventDefault();
+    opts.onEnter(live.hover);
+  };
+  const hitTarget = opts.embedded ? opts.canvas : document;
+  hitTarget.addEventListener("click", onClick as EventListener);
+
+  frame(0);
+  setRunning(true);
+  let liveRaf = requestAnimationFrame(() => {
+    liveRaf = requestAnimationFrame(() => opts.onLive());
+  });
+
+  return {
+    resize,
+    story,
+    control,
+    onFrame: (fn: (c: FrameContext) => void) => {
+      frameHooks.add(fn);
+      return () => void frameHooks.delete(fn);
+    },
+    onResize: (fn: () => void) => {
+      resizeHooks.add(fn);
+      return () => void resizeHooks.delete(fn);
+    },
+    dispose() {
+      frameHooks.clear();
+      resizeHooks.clear();
+      setRunning(false);
+      cancelAnimationFrame(liveRaf);
+      mo.disconnect();
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(markBox.timer);
+      hitTarget.removeEventListener("click", onClick as EventListener);
+      (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");
+      occ.material.dispose();
+    },
+  };
+}
+
+let sliceAt = performance.now();
+const nextSlice = async () => {
+  if (performance.now() - sliceAt < 8) return;
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  sliceAt = performance.now();
+};
+
+function serifFamily(): string {
+  const css = getComputedStyle(document.documentElement);
+  const named = css.getPropertyValue("--font-source-serif").trim().replace(/^["']|["']$/g, "");
+  const first = named || css.getPropertyValue("--font-serif").split(",")[0]?.trim().replace(/^["']|["']$/g, "");
+  return `"${first || "Georgia"}"`;
+}
+
+function concatSamples(parts: Samples[]): Samples {
+  const count = parts.reduce((sum, part) => sum + part.count, 0);
+  const out: Samples = {
+    count,
+    positions: new Float32Array(count * 3),
+    normals: new Float32Array(count * 3),
+    regions: new Float32Array(count),
+    ao: new Float32Array(count),
+    rand: new Float32Array(count),
+  };
+  let at = 0;
+  for (const part of parts) {
+    out.positions.set(part.positions.subarray(0, part.count * 3), at * 3);
+    out.normals.set(part.normals.subarray(0, part.count * 3), at * 3);
+    out.regions.set(part.regions.subarray(0, part.count), at);
+    out.ao.set(part.ao.subarray(0, part.count), at);
+    out.rand.set(part.rand.subarray(0, part.count), at);
+    at += part.count;
+  }
+  return out;
+}
+
+export async function mountStage(opts: StageOptions): Promise<StageHandle> {
+  const fontFamily = serifFamily();
+  const [surfaceMesh, occMesh] = await Promise.all([
+    loadRQB(BRAIN_MESH_URL[opts.tier]),
+    loadRQB(BRAIN_MESH_URL.occluder),
+  ]);
+  const source = sceneFor(opts.tier);
+  const surface = meshSurface(surfaceMesh);
+  const pathwayRegions = [REGION.BOOKS, REGION.PODCASTS, REGION.YOUTUBE, REGION.IDEAS] as const;
+  const parts: Samples[] = [];
+  const words: string[] = [];
+  const bookRuns: number[] = [];
+  let cursor = 0;
+  for (let i = 0; i < pathwayRegions.length; i++) {
+    const run = source.bookRuns[i] ?? 0;
+    let sampled = await surface.sample({ count: run, seed: 11 + i * 17, bias: "crown", only: pathwayRegions[i] }, nextSlice);
+    if (sampled.count < Math.min(run, 30)) {
+      sampled = await surface.sample({ count: run, seed: 29 + i * 13, bias: "none", only: pathwayRegions[i] }, nextSlice);
+    }
+    const n = Math.min(sampled.count, run);
+    const slice = source.words.slice(cursor, cursor + n);
+    sampled.count = slice.length;
+    parts.push(sampled);
+    words.push(...slice);
+    bookRuns.push(slice.length);
+    cursor += run;
+  }
+  const payload: ScenePayload = {
+    v: 1,
+    words,
+    bookRuns,
+    books: source.books.map((book, i) => ({ title: book.title, highlights: bookRuns[i] ?? 0 })),
+  };
+  if (payload.words.length === 0) throw new Error("no words to render");
+  const wordSamples = concatSamples(parts);
+  const points = await surface.sample({ count: TIERS[opts.tier].points, seed: 5, bias: "sulci" }, nextSlice);
+  const atlas = await buildAtlas(payload.words, fontFamily, opts.poster !== null);
+  const mask = await buildMask(fontFamily);
+  const stacked = isStacked(window.innerWidth, window.innerHeight);
+  const model = buildModel(wordSamples, points, occMesh, payload, atlas, opts.tier, stacked, mask);
+  opts.onStatus("");
+  await nextSlice();
+
+  const pointer: Pointer = { has: false, x: 0, y: 0, ndc: new Vector2(9, 9), touch: false };
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    if (!opts.embedded && (e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-form,.ld-head,.ld-foot")) {
+      pointer.has = false;
+      return;
+    }
+    pointer.touch = false;
+    const rect = opts.canvas.getBoundingClientRect();
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    pointer.has = true;
+  };
+  const onLeave = () => {
+    pointer.has = false;
+  };
+  const moveTarget = opts.embedded ? opts.canvas : window;
+  const leaveTarget = opts.embedded ? opts.canvas : document.documentElement;
+  const renderer = new WebGLRenderer({
+    canvas: opts.canvas,
+    antialias: true,
+    alpha: true,
+    powerPreference: "high-performance",
+    preserveDrawingBuffer: opts.capture,
+  });
+  moveTarget.addEventListener("pointermove", onMove as EventListener, { passive: true });
+  leaveTarget.addEventListener("pointerleave", onLeave);
+  renderer.setClearColor(0x000000, 0);
+  const cap = opts.tier === "B" ? 1 : DPR_CAP[opts.tier];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+
+  const measure = (): Size => {
+    const rect = opts.canvas.parentElement!.getBoundingClientRect();
+    return { width: Math.round(rect.width), height: Math.round(rect.height) };
+  };
+  let last = measure();
+  const anchors = regionAnchors(occMesh);
+  const stage = startScene(renderer, model, opts, pointer, last);
+  const ro = new ResizeObserver(() => {
+    const next = measure();
+    if (next.width === last.width && Math.abs(next.height - last.height) < 2) return;
+    last = next;
+    stage.resize(next);
+  });
+  ro.observe(opts.canvas.parentElement!);
+
+  return {
+    story: stage.story,
+    control: stage.control,
+    onFrame: stage.onFrame,
+    onResize: stage.onResize,
+    books: payload.books,
+    anchors,
+    stacked: () => isStacked(window.innerWidth, window.innerHeight),
+    dispose() {
+      ro.disconnect();
+      moveTarget.removeEventListener("pointermove", onMove as EventListener);
+      leaveTarget.removeEventListener("pointerleave", onLeave);
+      stage.dispose();
+      renderer.dispose();
+      model.words.dispose();
+      model.core.dispose();
+      model.points.dispose();
+      model.occluder.dispose();
+      model.wordMat.dispose();
+      model.pointMat.dispose();
+    },
+  };
+}
+
