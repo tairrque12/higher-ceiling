@@ -773,6 +773,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     resize,
     story,
     control,
+    wake,
     onFrame: (fn: (c: FrameContext) => void) => {
       frameHooks.add(fn);
       return () => void frameHooks.delete(fn);
@@ -879,10 +880,12 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   await nextSlice();
 
   const pointer: Pointer = { has: false, x: 0, y: 0, ndc: new Vector2(9, 9), touch: false };
+  let poke = () => {};
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     if (!opts.embedded && (e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-form,.ld-head,.ld-foot")) {
       pointer.has = false;
+      poke();
       return;
     }
     pointer.touch = false;
@@ -891,9 +894,11 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
     pointer.y = e.clientY;
     pointer.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     pointer.has = true;
+    poke();
   };
   const onLeave = () => {
     pointer.has = false;
+    poke();
   };
   const moveTarget = opts.embedded ? opts.canvas : window;
   const leaveTarget = opts.embedded ? opts.canvas : document.documentElement;
@@ -917,6 +922,7 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   let last = measure();
   const anchors = regionAnchors(occMesh);
   const stage = startScene(renderer, model, opts, pointer, last);
+  poke = stage.wake;
   const ro = new ResizeObserver(() => {
     const next = measure();
     if (next.width === last.width && Math.abs(next.height - last.height) < 2) return;
