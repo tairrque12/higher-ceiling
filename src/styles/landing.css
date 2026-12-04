@@ -950,3 +950,72 @@ html:not([data-mind-live]) .particle-study:not([data-painted]) {
     height: 4.7rem;
   }
 }
+
+/* Hero invitation */
+.ld-hero .ld-actions {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  margin-top: clamp(1.5rem, 3vh, 2.4rem);
+}
+.hero-invitation {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.75rem;
+  max-width: 100%;
+  padding: .9rem 1.5rem;
+  border: 1px solid var(--primary);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: 550 clamp(.875rem, 1.1vw, 1rem)/1.35 var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .22s ease, color .22s ease, transform .22s ease;
+}
+.hero-invitation::after {
+  content: "";
+  position: absolute;
+  inset: auto 1rem .28rem;
+  height: 2px;
+  opacity: .55;
+  background-image: radial-gradient(circle, var(--ld-warm) 1px, transparent 1.3px);
+  background-size: 12px 2px;
+  background-repeat: repeat-x;
+  transform: scaleX(.3);
+  transform-origin: left;
+  transition: transform .4s ease, opacity .3s ease;
+}
+.hero-invitation:hover::after,.hero-invitation:focus-visible::after {transform: scaleX(1);opacity: 1;}
+.hero-invitation:hover {background: var(--primary-hover);}
+.hero-invitation:active {transform: translateY(2px);}
+.hero-invitation:focus-visible,.hero-continuation:focus-visible {outline: 2px solid var(--ring);outline-offset: 4px;}
+.dark .hero-invitation {background: var(--foreground);border-color: var(--foreground);color: var(--background);}
+.dark .hero-invitation:hover {background: var(--card);color: var(--background);}
+.hero-invitation-note {
+  max-width: 34rem;
+  margin: .7rem 0 0;
+  color: var(--text-reading);
+  font: 400 .875rem/1.5 var(--font-sans);
+}
+.hero-continuation {
+  display: inline-flex;
+  align-items: center;
+  gap: .8rem;
+  min-height: 44px;
+  margin-top: .7rem;
+  color: var(--primary);
+  font: 500 .9rem/1.4 var(--font-sans);
+  text-decoration: none;
+}
+.hero-continuation span {display:inline-block;transition:transform .25s ease;}
+.hero-continuation:hover {text-decoration:underline;text-underline-offset:.3em;}
+.hero-continuation:hover span {transform:translateY(4px);}
+@media (prefers-reduced-motion: reduce) {
+  .hero-invitation,.hero-invitation::after,.hero-continuation span {transition:none;}
+  .hero-invitation:active,.hero-continuation:hover span {transform:none;}
+}

@@ -57,8 +57,9 @@ export function LandingPage() {
               ))}
             </div>
             <div className="ld-actions">
-              <Cta />
-              <a className="ld-discovery-link" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
+              <a className="hero-invitation" href="#join"><span>Join The Higher Ceiling Fellowship</span></a>
+              <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
+              <a className="hero-continuation" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
             </div>
           </div>
         </section>
