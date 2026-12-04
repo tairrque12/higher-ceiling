@@ -1,4 +1,4 @@
-import { sendConfirmation as defaultSendConfirmation, type InterestRecord } from "./confirmation.ts";
+import { sendConfirmation as defaultSendConfirmation, type ConfirmationEnv, type InterestRecord } from "./confirmation.ts";
 import { nextStep, validateInterest } from "./schema.ts";
 
 export type { InterestRecord } from "./confirmation.ts";
@@ -8,7 +8,7 @@ export interface KvLike {
   put(key: string, value: string): Promise<void>;
 }
 
-export interface InterestEnv {
+export interface InterestEnv extends ConfirmationEnv {
   /** KV binding named INTEREST. Production and preview are bound to separate namespaces in wrangler.toml. */
   INTEREST?: KvLike;
 }
@@ -16,7 +16,8 @@ export interface InterestEnv {
 export interface HandlerDeps {
   now: () => Date;
   id: () => string;
-  sendConfirmation: (env: unknown, record: InterestRecord) => Promise<void>;
+  /** Resolves true only after the email provider accepted the send. */
+  sendConfirmation: (env: unknown, record: InterestRecord) => Promise<boolean>;
 }
 
 const MAX_BODY = 6000;
@@ -31,7 +32,8 @@ function fail(status: number, errors: Record<string, string>): Response {
 }
 
 /**
- * POST /api/interest. Returns {stored:true} only after the KV write succeeded.
+ * POST /api/interest. Returns {stored:true} only after the KV write succeeded,
+ * and {emailed:true} only after the confirmation email was accepted.
  * Never echoes submitted values and never logs them.
  */
 export async function handleInterest(
@@ -57,7 +59,7 @@ export async function handleInterest(
   const result = validateInterest(body);
   if (!result.ok) return fail(400, result.errors);
   // Bots that fill the hidden field get a quiet success and nothing is kept.
-  if (result.spam) return json({ ok: true, stored: false, message: nextStep("supporter") });
+  if (result.spam) return json({ ok: true, stored: false, emailed: false, message: nextStep("supporter") });
 
   if (!env.INTEREST) {
     console.error("interest: INTEREST KV binding is missing");
@@ -73,10 +75,13 @@ export async function handleInterest(
     return fail(500, { form: SAVE_FAILED });
   }
 
+  // The signup is already saved. A failed or skipped email never undoes that;
+  // the screen uses emailed:false to show "saved, email didn't send".
+  let emailed = false;
   try {
-    await sendConfirmation(env, record);
+    emailed = (await sendConfirmation(env, record)) === true;
   } catch (error) {
-    console.error("interest: confirmation hook failed", error instanceof Error ? error.name : "unknown");
+    console.error("interest: confirmation send failed", error instanceof Error ? error.name : "unknown");
   }
-  return json({ ok: true, stored: true, message: nextStep(record.involvement) });
+  return json({ ok: true, stored: true, emailed, message: nextStep(record.involvement) });
 }
