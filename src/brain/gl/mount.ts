@@ -43,7 +43,7 @@ import { DPR_CAP, MOBILE_MAX } from "@/brain/tier";
 import type { ScenePayload } from "@/brain/words";
 import { clusterCenter, clusterRadius, layoutPage, pageMetrics, pivot, seeded, shellPoint } from "@/brain/story/layout";
 import { buildAtlas, type Atlas } from "./atlas";
-import { buildMask, placeMark, type Mask, type MarkRect } from "./mark";
+import { buildMasks, placeMark, type MarkBox, type Mask, type MarkRect } from "./mark";
 import { pointFrag, pointVert, wordFrag, wordVert } from "./shaders";
 
 export type StageOptions = {
@@ -124,7 +124,7 @@ export function heroPose(width: number, height: number, poster: "d" | "m" | null
   return { rotY: 0.42, rotX: 0.14, offX: 0.6998 * aspect, offY: 0.02, scale: 1.22 * Math.min(1, aspect / 1.6) };
 }
 
-type Palette = { dark: boolean; ink: Color; lit: Color; muted: Color; warm: Color; bg: Color };
+type Palette = { dark: boolean; ink: Color; lit: Color; muted: Color; warm: Color; bg: Color; primary: Color };
 
 /** The shaders write to the canvas unconverted, so palette hexes are passed through as raw sRGB. */
 const hex = (value: string) => new Color().setStyle(value, LinearSRGBColorSpace);
@@ -141,6 +141,7 @@ function readPalette(): Palette {
     muted: pick("--ld-muted", dark ? "#B8AC9A" : "#6E6457"),
     warm: pick("--ld-warm", dark ? "#D9A866" : "#8F5F24"),
     bg: pick("--background", dark ? "#1B1917" : "#F7F4EE"),
+    primary: pick("--primary", dark ? "#A8BAE0" : "#33507F"),
   };
 }
 
@@ -154,10 +155,12 @@ type SceneModel = {
   wordMat: ShaderMaterial;
   pointMat: ShaderMaterial;
   wordCount: number;
-  mask: Mask;
+  masks: { wide: Mask; stacked: Mask };
   aspects: Float32Array;
   wordMark: BufferAttribute;
   pointMark: BufferAttribute;
+  wordLine: BufferAttribute;
+  pointLine: BufferAttribute;
 };
 
 function buildModel(
@@ -168,7 +171,7 @@ function buildModel(
   atlas: Atlas,
   tier: "A" | "B",
   stacked: boolean,
-  mask: Mask,
+  masks: { wide: Mask; stacked: Mask },
 ): SceneModel {
   const kept: { word: string; book: number }[] = [];
   let at = 0;
@@ -215,7 +218,9 @@ function buildModel(
   wordGeo.setAttribute("aAO", new InstancedBufferAttribute(words.ao.subarray(0, n), 1));
   wordGeo.setAttribute("aKind", new InstancedBufferAttribute(new Float32Array(n), 1));
   const wordMark = new InstancedBufferAttribute(new Float32Array(n * 3), 3);
+  const wordLine = new InstancedBufferAttribute(new Float32Array(n), 1);
   wordGeo.setAttribute("aMark", wordMark);
+  wordGeo.setAttribute("aLine", wordLine);
   wordGeo.instanceCount = n;
 
   const coreCount = tier === "A" ? 700 : 260;
@@ -249,6 +254,7 @@ function buildModel(
   coreGeo.setAttribute("aAO", new InstancedBufferAttribute(new Float32Array(coreCount), 1));
   coreGeo.setAttribute("aKind", new InstancedBufferAttribute(new Float32Array(coreCount).fill(1), 1));
   coreGeo.setAttribute("aMark", new InstancedBufferAttribute(new Float32Array(coreCount * 3), 3));
+  coreGeo.setAttribute("aLine", new InstancedBufferAttribute(new Float32Array(coreCount), 1));
   coreGeo.instanceCount = coreCount;
 
   const np = points.count;
@@ -268,7 +274,9 @@ function buildModel(
   }
   pointGeo.setAttribute("aBook", new BufferAttribute(pBook, 3));
   const pointMark = new BufferAttribute(new Float32Array(np * 3), 3);
+  const pointLine = new BufferAttribute(new Float32Array(np), 1);
   pointGeo.setAttribute("aMark", pointMark);
+  pointGeo.setAttribute("aLine", pointLine);
   pointGeo.setAttribute("aNormal", new BufferAttribute(points.normals.subarray(0, np * 3), 3));
   pointGeo.setAttribute("aRegion", new BufferAttribute(points.regions.subarray(0, np), 1));
   pointGeo.setAttribute("aRand", new BufferAttribute(points.rand.subarray(0, np), 1));
@@ -304,6 +312,7 @@ function buildModel(
     uMarkH: { value: 0.1 },
     uMP: { value: new Vector3(9, 9, 0) },
     uMPAmt: { value: 0 },
+    uPrimary: { value: pal.primary },
   };
   const colors = () => ({
     uInk: { value: pal.ink },
@@ -351,7 +360,7 @@ function buildModel(
       uWarm: { value: pal.warm },
     },
   });
-  return { surface: occ, words: wordGeo, core: coreGeo, points: pointGeo, occluder, occRegions: occ.reg, wordMat, pointMat, wordCount: n, mask, aspects: aAspect, wordMark, pointMark };
+  return { surface: occ, words: wordGeo, core: coreGeo, points: pointGeo, occluder, occRegions: occ.reg, wordMat, pointMat, wordCount: n, masks, aspects: aAspect, wordMark, pointMark, wordLine, pointLine };
 }
 
 function applyPalette(model: SceneModel) {
@@ -362,6 +371,7 @@ function applyPalette(model: SceneModel) {
     m.uniforms.uInk.value = p.ink;
     m.uniforms.uLit.value = p.lit;
     m.uniforms.uBg.value = p.bg;
+    m.uniforms.uPrimary.value = p.primary;
   }
   model.pointMat.uniforms.uMuted.value = p.muted;
   model.pointMat.uniforms.uWarm.value = p.warm;
@@ -421,10 +431,40 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
   const frameHooks = new Set<(ctx: FrameContext) => void>();
   const resizeHooks = new Set<() => void>();
   const markBox: { rect: MarkRect; amt: number; timer: ReturnType<typeof setTimeout> | 0 } = { rect: { x: 0, y: 0, w: 0, h: 0 }, amt: 0, timer: 0 };
+  const lockupBox = (): MarkBox | null => {
+    const slot = document.querySelector(".ld-mark-fallback");
+    const pin = slot?.closest(".ld-foot-pin");
+    if (!slot || !pin) return null;
+    const slotRect = slot.getBoundingClientRect();
+    const pinRect = pin.getBoundingClientRect();
+    if (slotRect.width < 8 || slotRect.height < 8) return null;
+    // The canvas is fixed to the viewport. Particles land where the lockup sits
+    // once the footer pin is stuck at the top, which is its offset inside the pin.
+    return {
+      x: slotRect.left - pinRect.left,
+      y: slotRect.top - pinRect.top,
+      w: slotRect.width,
+      h: slotRect.height,
+    };
+  };
   const placeWordmark = () => {
-    const placed = placeMark(model.mask, size, isStacked(size.width, size.height), model.aspects, model.wordMark.array as Float32Array, model.pointMark.array as Float32Array, 6.2, 35);
+    const stacked = isStacked(size.width, size.height);
+    const placed = placeMark(
+      stacked ? model.masks.stacked : model.masks.wide,
+      size,
+      lockupBox(),
+      model.aspects,
+      model.wordMark.array as Float32Array,
+      model.wordLine.array as Float32Array,
+      model.pointMark.array as Float32Array,
+      model.pointLine.array as Float32Array,
+      6.2,
+      35,
+    );
     model.wordMark.needsUpdate = true;
     model.pointMark.needsUpdate = true;
+    model.wordLine.needsUpdate = true;
+    model.pointLine.needsUpdate = true;
     model.wordMat.uniforms.uMarkH.value = placed.wordH;
     markBox.rect = placed.rect;
   };
@@ -456,6 +496,10 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     resizeHooks.forEach((fn) => fn());
   };
   resize(initial);
+  const lockup = document.querySelector(".ld-mark-fallback");
+  const lockupObserver = typeof ResizeObserver === "undefined" || !lockup ? null : new ResizeObserver(() => placeWordmark());
+  if (lockup && lockupObserver) lockupObserver.observe(lockup);
+  document.fonts?.ready.then(placeWordmark).catch(() => undefined);
   const ctx: FrameContext = { camera, world: occ.matrixWorld, width: size.width, height: size.height, story };
   if (opts.embedded?.onHoverRegion) {
     // Reuse existing surface samples, never add particles or change the region map.
@@ -607,7 +651,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     // Pointer projection follows the canvas as it enters the footer.
     const pointerY = (1 - pointer.ndc.y) * size.height / 2;
     const lens =
-      pointer.has && !pointer.touch && S.mark > 0.6 && S.dive === 0 &&
+      pointer.has && !pointer.touch && !L.paused && S.mark > 0.6 && S.dive === 0 &&
       pointer.x >= R.x - 20 && pointer.x <= R.x + R.w + 20 &&
       pointerY >= R.y - 20 && pointerY <= R.y + R.h + 20;
     if (lens) {
@@ -661,7 +705,8 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
 
     const W = model.wordMat.uniforms;
     const P = model.pointMat.uniforms;
-    W.uMark.value = S.mark;
+    // Pause and reduced motion show the settled type. The pour only runs while motion is on.
+    W.uMark.value = L.paused ? 0 : S.mark;
     if (lens) W.uMP.value.copy(lensAt);
     W.uMPAmt.value = markBox.amt;
     W.uTime.value = L.time;
@@ -859,6 +904,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       document.removeEventListener("hc-ignite", wake);
       document.removeEventListener("hc-discovery", wake);
       clearTimeout(markBox.timer);
+      lockupObserver?.disconnect();
       hitTarget.removeEventListener("click", onClick as EventListener);
       (opts.embedded ? opts.canvas : document.body).classList.remove("rq-over-brain");
       clearTimeout(settleTimer);
@@ -941,9 +987,9 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   const wordSamples = concatSamples(parts);
   const points = await surface.sample({ count: TIERS[opts.tier].points, seed: 5, bias: "sulci" }, nextSlice);
   const atlas = await buildAtlas(payload.words, fontFamily, opts.poster !== null);
-  const mask = await buildMask(fontFamily);
+  const masks = await buildMasks(fontFamily);
   const stacked = isStacked(window.innerWidth, window.innerHeight);
-  const model = buildModel(wordSamples, points, occMesh, payload, atlas, opts.tier, stacked, mask);
+  const model = buildModel(wordSamples, points, occMesh, payload, atlas, opts.tier, stacked, masks);
   opts.onStatus("");
   await nextSlice();
 
@@ -951,7 +997,7 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   let poke = () => {};
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
-    if (!opts.embedded && (e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-form,.ld-head,.ld-foot")) {
+    if (!opts.embedded && (e.target as Element | null)?.closest("a,button,input,select,textarea,label,.ld-copy,.ld-sec,.ld-form,.ld-head")) {
       pointer.has = false;
       poke();
       return;

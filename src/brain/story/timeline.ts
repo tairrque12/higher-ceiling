@@ -44,10 +44,12 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
   const p = poses(width, height, stacked);
   const exposure = sectionStart("exposure", height, 1.05);
   const strength = sectionStart("strength", height, 3.5);
-  const why = sectionStart("why", height, 4.5);
   const join = sectionStart("join", height, 4.4);
   const footer = sectionStart("colophon", height, 5.6);
-  const total = Math.max(footer + 1.15, ScrollTrigger.maxScroll(window) / height);
+  const footerEl = document.getElementById("colophon");
+  const footerSpan = footerEl ? footerEl.offsetHeight / height : 1.7;
+  const pour = Math.max(0.55, footerSpan - 0.92);
+  const total = Math.max(footer + footerSpan, ScrollTrigger.maxScroll(window) / height);
   return gsap
     .timeline({
       defaults: { ease: "power2.inOut" },
@@ -61,9 +63,9 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
     })
     .to(story, { ...p.exposure, duration: 0.65 }, Math.max(0.15, exposure - 0.5))
     .to(story, { ...p.strength, duration: 0.75 }, Math.max(exposure + 0.5, strength - 0.4))
-    .to(story, { ...p.idle, duration: 0.6 }, Math.max(strength + 0.3, why - 0.35))
-    .to(story, { ...p.join, duration: 0.55 }, Math.max(why + 0.8, join - 0.35))
-    .to(story, { ...p.mark, duration: 0.9 }, Math.max(join + 0.35, footer - 0.45))
+    .to(story, { ...p.idle, duration: 0.6 }, Math.max(strength + 0.3, join - 0.8))
+    .to(story, { ...p.join, duration: 0.55 }, Math.max(join - 0.2, footer - 0.85))
+    .to(story, { ...p.mark, duration: pour }, Math.max(join + 0.2, footer - 0.05))
     .set({}, {}, total);
 }
 
@@ -106,7 +108,7 @@ export function startStory(handle: StageHandle): () => void {
     build();
   });
 
-  const fadeTargets = [...document.querySelectorAll<HTMLElement>(".ld-copy > *, .ld-sec-copy > *")].filter(
+  const fadeTargets = [...document.querySelectorAll<HTMLElement>(".ld-copy > *, .ld-sec-copy > *, .founder-letter > *")].filter(
     (el) => !el.closest("#join"),
   );
   const fadeUnderHeader = () => {

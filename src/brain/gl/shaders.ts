@@ -15,9 +15,9 @@ uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uC
 uniform vec3 uPointer, uMP;
 attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
 attribute vec4 aUV;
-attribute float aAspect, aRand, aKind, aAO; // aKind: 0 surface word, 1 core word (dive only)
+attribute float aAspect, aRand, aKind, aAO, aLine; // aKind: 0 surface word, 1 core word (dive only). aLine: 0 wordmark, 1 motto
 varying vec2 vUv;
-varying float vAlpha, vLight, vGlow;
+varying float vAlpha, vLight, vGlow, vMark;
 ${ROT_Y}
 void main() {
   float dp = distance(aBrain, uPointer);
@@ -30,8 +30,11 @@ void main() {
   vec3 bookW = rotY(aBook, uSpin);
   vec3 w = mix(wb.xyz, bookW, tb);
   w = mix(w, aPage, tp);
-  // the colophon pour: each word dips below its target along a quadratic curve, staggered by aRand, then the lens spreads it
-  float tm = clamp(uMark * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
+  // the colophon pour: the motto starts a beat after the wordmark, and both have landed when uMark is 1
+  float span = max(0.001, 1.0 - aLine * 0.22);
+  float u = clamp((uMark - aLine * 0.22) / span, 0.0, 1.0);
+  float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
+  vMark = tm;
   vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
   w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;
   vec2 md = aMark.xy - uMP.xy;
@@ -65,16 +68,17 @@ void main() {
 
 export const wordFrag = /* glsl */ `
 uniform sampler2D uAtlas;
-uniform vec3 uInk, uLit, uBg;
+uniform vec3 uInk, uLit, uBg, uPrimary;
 uniform float uOpacity, uDark, uAtlasWord;
 uniform vec3 uWarm;
 varying vec2 vUv;
-varying float vAlpha, vLight, vGlow;
+varying float vAlpha, vLight, vGlow, vMark;
 void main() {
   float t = smoothstep(0.08, 0.55, texture2D(uAtlas, vUv).r);
   float a = t * vAlpha * uOpacity;
   if (a < 0.02) discard;
   vec3 c = mix(uInk, uLit, clamp(vGlow * 0.9 + (uDark > 0.5 ? vLight * 0.35 : 0.0), 0.0, 1.0));
+  c = mix(c, uPrimary, vMark);
   c = mix(c, uWarm, uAtlasWord * 0.85);
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);
@@ -88,7 +92,7 @@ uniform vec4 uIgnite;
 uniform float uDiscovery;
 uniform float uEmbedded, uAtlasAttention[5];
 attribute vec3 aBrain, aNormal, aBook, aMark;
-attribute float aRegion, aRand, aAO;
+attribute float aRegion, aRand, aAO, aLine;
 varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
 ${ROT_Y}
 void main() {
@@ -123,7 +127,9 @@ void main() {
   vec3 w = wb.xyz;
   if (isBook) w = mix(w, rotY(aBook, uSpin), tb); else w += nW * tb * (0.5 + aRand * 1.6);
   w += normalize(w + vec3(0.0001)) * uScatter * (0.5 + aRand * 2.0);
-  float tm = clamp(uMark * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
+  float span = max(0.001, 1.0 - aLine * 0.22);
+  float u = clamp((uMark - aLine * 0.22) / span, 0.0, 1.0);
+  float tm = clamp(u * 1.7 - aRand * 0.7, 0.0, 1.0); tm = tm * tm * (3.0 - 2.0 * tm);
   vec3 ctrl = vec3(mix(w.x, aMark.x, 0.35), min(w.y, aMark.y) - 0.55 - aRand * 0.35, (w.z + aMark.z) * 0.5 + 0.5);
   w = (1.0 - tm) * (1.0 - tm) * w + 2.0 * tm * (1.0 - tm) * ctrl + tm * tm * aMark;
   float rise = uDrift * fract(uTime * 0.07 + aRand);
@@ -163,7 +169,7 @@ void main() {
 }`;
 
 export const pointFrag = /* glsl */ `
-uniform vec3 uInk, uMuted, uLit, uBg, uWarm;
+uniform vec3 uInk, uMuted, uLit, uBg, uWarm, uPrimary;
 uniform float uOpacity, uDark, uMarginsGlow, uEmbedded;
 varying float vAlpha, vRegion, vHot, vShape, vMark, vRise, vIgnite, vStrength;
 void main() {
@@ -180,7 +186,7 @@ void main() {
   vec3 c = mix(uInk, uLit, ascent * 0.62);
   c = mix(c, uWarm, vStrength * 0.38);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
-  c = mix(c, uInk, vMark * 0.85);
+  c = mix(c, uPrimary, vMark);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
   float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45);
   if (a < 0.01) discard;

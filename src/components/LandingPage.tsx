@@ -3,9 +3,11 @@ import { useEffect } from "react";
 import { setIgniteHover } from "@/brain/ignite";
 import { setSelectedPathway } from "@/brain/selection";
 import { DiscoverySequence } from "./DiscoverySequence";
+import { FooterColophon } from "./FooterColophon";
+import { FounderLetter } from "./FounderLetter";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
-import { SignupForm } from "./SignupForm";
+import { JoinSection } from "./SignupForm";
 
 function Cta({ id }: { id?: string }) {
   return (
@@ -20,12 +22,61 @@ export function LandingPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if ((event.target as HTMLElement | null)?.closest("input, textarea, select")) return;
+      if ((event.target as HTMLElement | null)?.closest("input, textarea, select, form")) return;
       setSelectedPathway(-1);
       setIgniteHover(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const nodes = [...document.querySelectorAll<HTMLElement>(".rv")];
+    const reveal = () => nodes.forEach((node) => node.classList.add("is-in"));
+    if (root.classList.contains("rq-paused") || !("IntersectionObserver" in window)) {
+      reveal();
+      return;
+    }
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-in");
+        seen.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    nodes.forEach((node) => seen.observe(node));
+    const pause = new MutationObserver(() => {
+      if (root.classList.contains("rq-paused")) reveal();
+    });
+    pause.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      seen.disconnect();
+      pause.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const pin = document.querySelector(".ld-foot-pin");
+    if (!pin) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = pin.getBoundingClientRect().top;
+      document.documentElement.classList.toggle("rq-foot-in", top < window.innerHeight * 0.6);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      document.documentElement.classList.remove("rq-foot-in");
+    };
   }, []);
 
   return (
@@ -58,7 +109,7 @@ export function LandingPage() {
               ))}
             </div>
             <div className="ld-actions">
-              <a className="hero-invitation" href="#join"><span>Join The Higher Ceiling Fellowship</span></a>
+              <a className="hero-invitation" href="#join"><span>{copy.cta}</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
               <a className="hero-continuation" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
             </div>
@@ -67,88 +118,12 @@ export function LandingPage() {
 
         <DiscoverySequence />
 
-        <section className="ld-sec" id="why" aria-labelledby="why-title">
-          <div className="ld-sec-copy">
-            <p className="ld-eyebrow">{copy.why.eyebrow}</p>
-            <h2 className="ld-h2" id="why-title">
-              {copy.why.title}
-            </h2>
-            <p className="ld-why">{copy.why.body}</p>
-          </div>
+        <section className="ld-sec join" id="join" aria-labelledby="join-title">
+          <JoinSection />
         </section>
-
-        <section className="ld-sec" id="mentor" aria-labelledby="mentor-title">
-          <div className="ld-sec-copy">
-            <p className="ld-eyebrow">{copy.mentor.eyebrow}</p>
-            <h2 className="ld-h2" id="mentor-title">
-              {copy.mentor.title}
-            </h2>
-            <p className="ld-note">{copy.mentor.label}</p>
-            <ol className="ld-steps">
-              {copy.mentor.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="ld-sec" id="examples" aria-labelledby="examples-title">
-          <div className="ld-sec-copy">
-            <p className="ld-eyebrow">{copy.examples.eyebrow}</p>
-            <h2 className="ld-h2" id="examples-title">
-              {copy.examples.title}
-            </h2>
-            <p className="ld-note">{copy.examples.note}</p>
-            <ul className="ld-examples">
-              {copy.examples.items.map((item) => (
-                <li key={item.name}>
-                  <span className="ld-example-name">{item.name}</span>
-                  <span className="ld-example-hint">{item.hint}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="ld-sec" id="join" aria-labelledby="join-title">
-          <div className="ld-sec-copy">
-            <p className="ld-eyebrow">{copy.join.eyebrow}</p>
-            <h2 className="ld-h2" id="join-title">
-              {copy.join.title}
-            </h2>
-            <p className="ld-sec-lede">{copy.join.lede}</p>
-            <div className="ld-join">
-              <SignupForm />
-              <aside className="ld-next" aria-label={copy.join.nextTitle}>
-                <h3>{copy.join.nextTitle}</h3>
-                <p>{copy.join.nextFamily}</p>
-                <p>{copy.join.nextSupport}</p>
-              </aside>
-            </div>
-            <p className="ld-fallback">
-              {copy.join.fallback}{" "}
-              <a className="ld-inline" href={`mailto:${copy.footer.email}`}>
-                {copy.footer.email}
-              </a>
-              .
-            </p>
-          </div>
-        </section>
+        <FounderLetter />
       </main>
-      <footer className="ld-foot" id="colophon">
-        <div className="ld-foot-pin">
-          <div className="ld-foot-copy">
-            <p className="ld-motto">{copy.motto}</p>
-            <p className="ld-foot-meta">{copy.footer.chapters}</p>
-            <p>
-              <a className="ld-mail" href={`mailto:${copy.footer.email}`}>
-                {copy.footer.email}
-              </a>
-            </p>
-            <p className="ld-credit">{copy.footer.credit}</p>
-          </div>
-        </div>
-      </footer>
+      <FooterColophon />
       <div className="ld-grain" aria-hidden="true" />
     </div>
   );
