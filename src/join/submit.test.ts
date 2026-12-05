@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { emailNotice, emailPlain, foundingLede, ROLE_COPY, roleLabel } from "./roleCopy.ts";
-import { roles } from "./roles.ts";
+import { interestHelp, roles } from "./roles.ts";
 import { buildPayload, emptyDetails, submitButton, submitJoin, validateDetails, type Details, type JoinStatus } from "./submit.ts";
 
 const details: Details = { ...emptyDetails, first: " Ada ", last: "Baker", email: "ada@example.com", phone: "(512) 555-0100", organization: "Acme" };
@@ -178,5 +178,19 @@ describe("JoinPage source", () => {
 
     assert.doesNotMatch(source, /Thanks, you're on the list/);
     assert.doesNotMatch(source, /YOUR FIRST STEP/);
+  });
+});
+
+describe("supporter funding interests", () => {
+  it("keeps grants and fellowship costs independently selectable and distinct in the payload", () => {
+    const grants = "Help fund student grants and scholarships";
+    const costs = "Help cover Fellowship costs";
+    assert.ok((roles.supporter.interests as readonly string[]).includes(grants));
+    assert.ok((roles.supporter.interests as readonly string[]).includes(costs));
+    assert.ok(interestHelp[grants]);
+    assert.ok(interestHelp[costs]);
+    for (const interests of [[grants], [costs], [grants, costs]]) {
+      assert.deepEqual(buildPayload("supporter", interests, details).interests, interests);
+    }
   });
 });

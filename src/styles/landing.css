@@ -1664,3 +1664,17 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
     box-shadow: 0 0 10px 3px var(--background);
   }
 }
+
+/* Continuation of the fellowship story, using the existing editorial grid. */
+.hero-supporting { margin-top: 1rem; }
+.fellowship-chapter { padding-block: clamp(3.5rem, 6vw, 6.5rem); border-top: 1px solid var(--border); background: var(--background); }
+.fellowship-chapter .ld-sec-lede { max-width: 48rem; }
+.funding-invitation { margin-top: 2rem; }
+@media (max-width: 429.98px) {
+  .ld-head .ld-cta-full { display: inline; }
+  .ld-head .ld-cta { max-width: 11rem; white-space: normal; }
+}
+@media (max-width: 767.98px), (max-aspect-ratio: 21/20) {
+  .ld-hero { grid-template-columns: minmax(0, 1fr); }
+  .ld-hero .ld-copy, .ld-hero .ld-actions { min-width: 0; }
+}

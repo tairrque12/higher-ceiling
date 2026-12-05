@@ -39,7 +39,7 @@ export const roles = {
     description: "I’d like to help with funding, materials, transportation, volunteering, or introductions.",
     question: "How would you like to help?",
     hint: "Help students get to a workplace, get the materials they need to try the work, or connect with people who can show them a new path.",
-    interests: ["Help cover program costs", "Provide equipment or workshop materials", "Help with transportation for visits", "Connect us with a school or community organization", "Volunteer at a visit or workshop", "I’d like to learn more"],
+    interests: ["Help fund student grants and scholarships", "Help cover Fellowship costs", "Provide equipment or workshop materials", "Help with transportation for visits", "Connect us with a school or community organization", "Volunteer at a visit or workshop", "I’d like to learn more"],
     next: ROLE_COPY.supporter.nextStep,
   },
 } as const;
@@ -47,3 +47,9 @@ export type Role = keyof typeof roles;
 export function isRole(value: string | null): value is Role {
   return value !== null && Object.hasOwn(roles, value);
 }
+
+/** Additional context for choices whose funding purpose should be clear. */
+export const interestHelp: Readonly<Record<string, string>> = {
+  "Help fund student grants and scholarships": "Help a student pay for a specific next step, such as an application, tools, or training.",
+  "Help cover Fellowship costs": "Help pay for workplace visits, transportation, or materials students use during the program.",
+};

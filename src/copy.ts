@@ -4,7 +4,7 @@ export const copy = {
   meta: {
     title: "Higher Ceiling — Think Bigger, Dream Bigger.",
     description:
-      "Higher Ceiling helps rising high school seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering.",
+      "Higher Ceiling helps high school juniors and seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering.",
   },
   skip: "Skip to the form",
   wordmark: "Higher Ceiling",
@@ -14,23 +14,20 @@ export const copy = {
   play: "Play motion",
   hero: {
     h1: "What you see changes what you think is possible.",
-    lede: "Higher Ceiling helps rising high school seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering.",
-    audiences: [
-      { who: "Students", line: "Try real work and find out what clicks." },
-      { who: "Parents", line: "Your student gets firsthand exposure and a mentor who's been there." },
-      { who: "Supporters", line: "Open a door, host a visit, or mentor a student." },
-    ],
+    lede: "Higher Ceiling helps high school juniors and seniors discover what they’re good at through firsthand experience, build on what interests them, and make an informed decision about life after graduation.",
+    supporting: "Visit real workplaces. Try the work yourself. Get matched with someone who’s taken the path you’re considering.",
   },
   exposure: {
     eyebrow: "Firsthand exposure",
-    title: "You don't need to know what you're good at before you start.",
-    lede: "Notice what holds your attention and where you improve. When something clicks, get more chances to go deeper.",
+    title: "You don’t need to know what you’re good at before you start.",
+    lede: "Start with a few different experiences. Notice what you pick up quickly, what keeps you curious, and what you want to try again.",
     items: [
-      { id: "visit", name: "Company visit", line: "A company visit shows you the work up close." },
-      { id: "shadow", name: "Job shadow", line: "A job shadow lets you see what the work is actually like." },
-      { id: "workshop", name: "Hands-on workshop", line: "A hands-on workshop lets you find out what you can do." },
+      { id: "visit", heading: "See the Work", name: "Company visit", line: "Step inside a workplace and meet the people who do the work. You might discover a job you’d never heard of." },
+      { id: "shadow", heading: "Shadow the Work", name: "Job shadow", line: "Follow someone through part of their day. Ask what they spend most of their time doing, what’s difficult, and how they got started." },
+      { id: "workshop", heading: "Try the Work", name: "Hands-on workshop", line: "Try a small task from the field. Get feedback and see what you’d want to try again." },
       {
         id: "mentor",
+        heading: "Explore what clicks",
         name: "A mentor on the path",
         line: "When something clicks, get more chances to go deeper, with a mentor who's taken the path you're considering.",
       },

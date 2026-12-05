@@ -138,7 +138,7 @@ export function DiscoverySequence() {
             <article className="mind-caption" data-caption={i} key={beat.title}>
               <div className="mind-static-art" data-plate={i} aria-hidden="true" />
               <p className="mind-kicker">{copy.exposure.items[i].name}</p>
-              <h3>{beat.title}</h3>
+              <h3>{copy.exposure.items[i].heading}</h3>
               <p className="mind-description">{copy.exposure.items[i].line}</p>
               <figure className="mind-study">
                 <figcaption>{beat.signal}</figcaption>
