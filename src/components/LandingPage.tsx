@@ -6,6 +6,7 @@ import { DiscoverySequence } from "./DiscoverySequence";
 import { ThresholdField } from "./ThresholdField";
 import { FooterColophon } from "./FooterColophon";
 import { FounderLetter } from "./FounderLetter";
+import { showFounder } from "@/featureFlags";
 import { LandingStage } from "./LandingStage";
 import { PauseMotion } from "./PauseMotion";
 
@@ -159,7 +160,7 @@ export function LandingPage() {
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
             </div>
         </section>
-        <FounderLetter />
+        {showFounder && <FounderLetter />}
       </main>
       <FooterColophon />
       <div className="ld-grain" aria-hidden="true" />
