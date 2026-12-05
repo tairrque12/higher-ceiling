@@ -127,7 +127,7 @@ export function LandingPage() {
             <ThresholdField />
             <div className="threshold-copy">
               <p className="ld-eyebrow">The Invitation</p>
-              <h2 className="ld-h2" id="invitation-title">Possibility begins with a first step.</h2>
+              <h2 className="ld-h2" id="invitation-title"><span className="threshold-line-first">Possibility begins</span>{" "}<span className="threshold-line-second">with a first step.</span></h2>
               <a className="hero-invitation" href="/join"><span>Join The Higher Ceiling Fellowship</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
             </div>
