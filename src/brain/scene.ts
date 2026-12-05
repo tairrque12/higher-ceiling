@@ -13,7 +13,7 @@ const visit = [
   "Notice what holds your attention.",
   "See a real workplace before you decide.",
   "Strengths start to stand out when you try something real.",
-  "Higher Ceiling helps rising seniors discover what they're good at.",
+  "Higher Ceiling helps high school students discover what they're good at.",
   "Firsthand exposure comes before a decision.",
   "A visit is a chance to watch the work.",
   "What you see changes what you think is possible.",
@@ -42,13 +42,13 @@ const workshop = [
   "Strengths show up in the doing.",
   "You don't have to name a path first.",
   "Find out what you can do before you decide.",
-  "Higher Ceiling puts rising seniors in the work.",
+  "Higher Ceiling helps students try real work.",
 ];
 
 const mentor = [
   "Think bigger and dream bigger.",
   "A mentor who's taken the path you're considering.",
-  "When something clicks, go deeper with a mentor.",
+  "Explore further through real work and mentorship.",
   "Someone who came through an apprenticeship can compare training options.",
   "Together they can figure out what applying would take.",
   "A mentor match follows firsthand exposure.",

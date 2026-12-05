@@ -18,7 +18,7 @@ function Cta({ id }: { id?: string }) {
   return (
     <a id={id} className="ld-cta" href="/join" aria-label={copy.cta}>
       <span className="ld-cta-full">{copy.cta}</span>
-      <span className="ld-cta-short">Join the Fellowship</span>
+
     </a>
   );
 }
@@ -123,14 +123,7 @@ export function LandingPage() {
               {copy.hero.h1}
             </h1>
             <p className="ld-lede">{copy.hero.lede}</p>
-            <div className="ld-audience">
-              {copy.hero.audiences.map((item) => (
-                <p key={item.who}>
-                  <b>{item.who}</b>
-                  <span>{item.line}</span>
-                </p>
-              ))}
-            </div>
+            <p className="ld-lede hero-supporting">{copy.hero.supporting}</p>
             <div className="ld-actions">
               <a className="hero-invitation" href="/join"><span>{copy.cta}</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
@@ -140,6 +133,22 @@ export function LandingPage() {
         </section>
 
         <DiscoverySequence />
+
+        <section className="ld-sec fellowship-chapter" aria-labelledby="explore-title">
+          <p className="ld-eyebrow">The Fellowship</p>
+          <h2 className="ld-h2" id="explore-title">Explore what clicks.</h2>
+          <p className="ld-sec-lede">When something catches your interest, Higher Ceiling helps you explore it further through focused visits, job shadows, and hands-on projects. We match you with someone who does the work or has taken the path you’re considering. They’ll answer your questions, give you honest feedback, and check in as you follow through.</p>
+        </section>
+        <section className="ld-sec fellowship-chapter" aria-labelledby="next-step-title">
+          <h2 className="ld-h2" id="next-step-title">Take a real next step.</h2>
+          <p className="ld-sec-lede">Use what you learned to decide what makes sense after graduation. With your mentor, compare what different options require, what they cost, and how to get started. Then take a concrete step, like applying to college or an apprenticeship, speaking with someone who’s served, applying for a job, or testing a business idea.</p>
+        </section>
+        <section className="ld-sec fellowship-chapter fellowship-funding" aria-labelledby="funding-title">
+          <h2 className="ld-h2" id="funding-title">Help students take the next step.</h2>
+          <p className="ld-sec-lede">A student might need tools to start an apprenticeship, help paying a college application fee, money for a training course, or materials to test a business idea. Higher Ceiling plans to offer grants and scholarships tied to a specific next step a student wants to take.</p>
+          <p className="ld-sec-lede">If you’d like to help fund those next steps, tell us how you’d like to support the Fellowship.</p>
+          <a className="hero-invitation funding-invitation" href="/join/?role=supporter"><span>{copy.cta}</span></a>
+        </section>
 
         <section id="join" className="ld-sec invitation-section" aria-labelledby="invitation-title">
             <ThresholdField />

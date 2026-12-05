@@ -57,6 +57,18 @@ describe("handleInterest: stored", () => {
     }
   });
 
+  it("stores each supporter funding choice separately or together", async () => {
+    const grants = "Help fund student grants and scholarships";
+    const costs = "Help cover Fellowship costs";
+    for (const interests of [[grants], [costs], [grants, costs]]) {
+      const kv = memoryKv();
+      const response = await handleInterest(post({ ...valid, involvement: "supporter", interests }), { INTEREST: kv }, deps());
+      assert.equal((await read(response)).stored, true);
+      const record = JSON.parse(kv.data.get("interest:fixed-id")!);
+      assert.deepEqual(record.interests, interests);
+    }
+  });
+
   it("does not store the honeypot field", async () => {
     const kv = memoryKv();
     await handleInterest(post(valid), { INTEREST: kv }, deps());
