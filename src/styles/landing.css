@@ -1473,8 +1473,6 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
   letter-spacing: -0.01em;
   text-decoration: none;
 }
-.ld-contact { margin-top: 0.5rem; color: var(--foreground); }
-.ld-contact:hover, .ld-contact:focus-visible { color: var(--primary); }
 .ld-elsewhere-text { min-width: 0; }
 .ld-elsewhere-text {
   background-image: linear-gradient(currentColor, currentColor);
