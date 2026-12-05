@@ -62,18 +62,34 @@ export function LandingPage() {
   }, []);
 
   useEffect(() => {
-    const pin = document.querySelector(".ld-foot-pin");
-    if (!pin || !("IntersectionObserver" in window)) return;
-    const seen = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) document.documentElement.classList.add("rq-foot-in");
-      },
-      { rootMargin: "0px 0px -20% 0px", threshold: [0, 0.15, 1] },
-    );
-    seen.observe(pin);
+    const art = document.querySelector<HTMLElement>(".mind-hero-art");
+    if (!art) return;
+    const hero = art.closest<HTMLElement>(".ld-hero");
+    // The live brain sits at 0.525vh. The poster is centred in the art box, and
+    // those only coincide at 1440. Shift the still at 1366 and below.
+    const apply = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const stacked = vw < 768 || vw / vh <= 1.05;
+      if (vw > 1366 || stacked) {
+        art.style.removeProperty("--poster-dy");
+        return;
+      }
+      const rect = art.getBoundingClientRect();
+      const artH = rect.height;
+      const artCenter = rect.top + window.scrollY + artH / 2;
+      const dy = 0.525 * vh - artCenter - 14.4 * (artH / 538.2);
+      art.style.setProperty("--poster-dy", `${dy}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(art);
+    if (hero) ro.observe(hero);
+    window.addEventListener("resize", apply);
     return () => {
-      seen.disconnect();
-      document.documentElement.classList.remove("rq-foot-in");
+      ro.disconnect();
+      window.removeEventListener("resize", apply);
+      art.style.removeProperty("--poster-dy");
     };
   }, []);
 
@@ -95,8 +111,10 @@ export function LandingPage() {
           <div className="mind-hero-art" aria-hidden="true">
             <picture>
               <source media={DARK_STACKED} srcSet="/landing/poster-dark-m.webp" width={680} height={589} />
+              <source type="image/avif" media="(prefers-color-scheme: dark)" srcSet="/landing/poster-dark-d.avif" width={998} height={811} />
               <source media="(prefers-color-scheme: dark)" srcSet="/landing/poster-dark-d.webp" width={998} height={811} />
               <source media={STACKED} srcSet="/landing/poster-light-m.webp" width={680} height={589} />
+              <source type="image/avif" srcSet="/landing/poster-light-d.avif" width={998} height={811} />
               <img src="/landing/poster-light-d.webp" alt="" width={998} height={811} fetchPriority="high" decoding="async" />
             </picture>
           </div>

@@ -844,9 +844,10 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     perfMon.paint(now);
     // Let the driver queue draws without a synchronous GPU readback.
     const slow = performance.now() - started > 16;
-    // Phones draw a couple of frames, then hold a still. Scroll wakes the field
-    // again. Pause, a hidden tab, and a slow frame stop the loop.
-    if (live.paused || document.hidden || (opts.tier === "B" && framesDrawn >= 2) || slow) {
+    // Tier B holds a still after a couple of frames, unless the hover ramp is
+    // still open. Otherwise a phone tap paints before the warm mix is visible.
+    // Pause, a hidden tab, and a slow frame stop the loop. Scroll wakes it.
+    if (live.paused || document.hidden || (opts.tier === "B" && framesDrawn >= 2 && !(live.hoverSmooth > 0.01 && live.hoverSmooth < 0.99)) || slow) {
       if (slow) perfMon.noteStop();
       raf = 0;
       return;
@@ -926,6 +927,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       live.tapped = region;
       pointer.has = true;
       pointer.touch = true;
+      wake();
       return;
     }
     if (!live.over || (opts.embedded && live.hover < 0)) return;

@@ -168,7 +168,7 @@ void main() {
   vAlpha *= mix(1.0, mix(1.0, env, drifting), uDrift * (1.0 - tm));
   vMark = tm;
   vRegion = aRegion;
-  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 + 0.25 * tm + f2 * 0.25 * tm);
+  float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85 + vHover * 0.30) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 + 0.25 * tm + f2 * 0.25 * tm);
   gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -189,12 +189,12 @@ void main() {
   float spike = max(vHot, vIgnite);
   float ascent = clamp(vRise * 0.22 + spike * 0.92, 0.0, 1.0);
   vec3 c = mix(uInk, uLit, ascent * 0.62);
-  c = mix(c, uWarm, clamp(vHover, 0.0, 1.0) * 0.90);
+  c = mix(c, uWarm, clamp(vHover, 0.0, 1.0) * 1.00);
   c = mix(c, uWarm, vStrength * 0.38);
   c = mix(c, uMuted, step(3.5, vRegion) * 0.5);
   c = mix(c, uPrimary, vMark);
   float base = mix(vRegion > 3.5 ? 0.75 : 0.95, 1.0, vMark);
-  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45);
+  float a = m * vAlpha * uOpacity * base * (1.0 + max(vHot, vIgnite) * 0.35 + vStrength * 0.45 + vHover * 0.25);
   if (a < 0.01) discard;
   float depth = gl_FragCoord.z / gl_FragCoord.w;
   c = mix(c, uBg, smoothstep(6.6, 10.0, depth) * 0.7);

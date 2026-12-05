@@ -148,11 +148,23 @@ test("(5) the homepage hero poster is an HTML-discoverable <img> with a phone va
   const byMedia = (media) => sources.find((s) => attr(s, "media") === media);
   const lightMobile = byMedia(MOBILE_POSTER_MEDIA);
   const darkMobile = byMedia(DARK_MOBILE_POSTER_MEDIA);
-  const dark = byMedia("(prefers-color-scheme: dark)");
+  const dark = sources.find((s) => attr(s, "media") === "(prefers-color-scheme: dark)" && attr(s, "srcset") === "/landing/poster-dark-d.webp");
+  const avif = sources.filter((s) => (attr(s, "type") || "").toLowerCase() === "image/avif");
+  const darkAvif = avif.find((s) => attr(s, "srcset") === "/landing/poster-dark-d.avif");
+  const lightAvif = avif.find((s) => attr(s, "srcset") === "/landing/poster-light-d.avif");
   assert.ok(lightMobile && attr(lightMobile, "srcset") === "/landing/poster-light-m.webp", "light phone poster source");
   assert.ok(darkMobile && attr(darkMobile, "srcset") === "/landing/poster-dark-m.webp", "dark phone poster source");
   assert.ok(dark && attr(dark, "srcset") === "/landing/poster-dark-d.webp", "dark desktop poster source");
-  assert.ok(sources.indexOf(darkMobile) < sources.indexOf(dark), "dark phone must be listed before dark desktop (first match wins)");
+  assert.ok(darkAvif, "dark desktop AVIF source");
+  assert.equal(attr(darkAvif, "media"), "(prefers-color-scheme: dark)", "dark AVIF is the desktop dark still");
+  assert.ok(lightAvif && !attr(lightAvif, "media"), "light desktop AVIF source, before the webp <img>");
+  assert.equal(attr(darkAvif, "width"), "998");
+  assert.equal(attr(darkAvif, "height"), "811");
+  assert.equal(attr(lightAvif, "width"), "998");
+  assert.equal(attr(lightAvif, "height"), "811");
+  assert.ok(sources.indexOf(darkMobile) < sources.indexOf(darkAvif), "dark phone must be listed before dark desktop AVIF (first match wins)");
+  assert.ok(sources.indexOf(darkAvif) < sources.indexOf(dark), "dark AVIF must be listed before the dark WebP fallback");
+  assert.ok(sources.indexOf(lightMobile) < sources.indexOf(lightAvif), "light phone must be listed before light desktop AVIF");
   const [img] = tags(inner, "img");
   assert.equal(attr(img, "src"), "/landing/poster-light-d.webp", "light desktop poster is the <img> fallback");
   assert.equal(attr(img, "fetchpriority"), "high", "the poster is the LCP element");
@@ -162,6 +174,16 @@ test("(5) the homepage hero poster is an HTML-discoverable <img> with a phone va
   for (const asset of ["poster-light-m", "poster-dark-m", "poster-light-d", "poster-dark-d"]) {
     assert.ok(exists(`landing/${asset}.webp`), `${asset}.webp missing from dist`);
   }
+  const AVIF_CAP = 150 * 1024;
+  const WEBP_CAP = 330 * 1024;
+  const size = (file) => fs.statSync(path.join(dist, file)).size;
+  for (const asset of ["poster-light-d", "poster-dark-d"]) {
+    assert.ok(exists(`landing/${asset}.avif`), `${asset}.avif missing from dist`);
+    const avifBytes = size(`landing/${asset}.avif`);
+    const webpBytes = size(`landing/${asset}.webp`);
+    assert.ok(avifBytes <= AVIF_CAP, `${asset}.avif is ${avifBytes} bytes, cap is ${AVIF_CAP}`);
+    assert.ok(webpBytes <= WEBP_CAP, `${asset}.webp is ${webpBytes} bytes, cap is ${WEBP_CAP}`);
+  }
 });
 
 test("(5) fetchpriority=high is used on the LCP poster only, and /join/ has no poster", () => {
@@ -169,7 +191,7 @@ test("(5) fetchpriority=high is used on the LCP poster only, and /join/ has no p
   assert.equal(tags(home, "img").filter((t) => /fetchpriority/i.test(t)).length, 1, "one prioritised <img> on /");
   assert.equal([...home.matchAll(/fetchpriority/gi)].length, 1, "no other element carries fetchpriority");
   const join = read("join/index.html");
-  assert.doesNotMatch(join, /fetchpriority|poster-(light|dark)-[dm]\.webp|<picture/i, "/join/ must not fetch the landing poster");
+  assert.doesNotMatch(join, /fetchpriority|poster-(light|dark)-[dm]\.(webp|avif)|<picture/i, "/join/ must not fetch the landing poster");
 });
 
 test("(6) italic serif and Geist Mono @font-face rules are not in the render-blocking CSS", () => {
