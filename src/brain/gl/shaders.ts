@@ -11,7 +11,7 @@ vec3 rotY(vec3 p, float a) {
 }`;
 
 export const wordVert = /* glsl */ `
-uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uCore, uPageH, uDarkV, uSpin, uMark, uMarkH, uMPAmt, uRelease;
+uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uCore, uPageH, uDarkV, uSpin, uMark, uMarkH, uMPAmt, uRelease, uMarkOffset;
 uniform vec3 uPointer, uMP;
 attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
 attribute vec4 aUV;
@@ -68,6 +68,7 @@ void main() {
   vNear = f * (1.0 - tm);
   vUv = aUV.xy + uv * aUV.zw;
   gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
+  gl_Position.y -= uMarkOffset * tm * gl_Position.w;
 }`;
 
 export const wordFrag = /* glsl */ `
@@ -91,7 +92,7 @@ void main() {
 }`;
 
 export const pointVert = /* glsl */ `
-uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt, uRelease;
+uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt, uRelease, uMarkOffset;
 uniform vec3 uPointer, uMP;
 uniform vec4 uIgnite;
 uniform float uDiscovery;
@@ -175,6 +176,7 @@ void main() {
   float sz = mix(1.0, 2.7, vShape) * (isBook ? 1.15 : 1.0) * (1.0 + f * 0.6 + vIgnite * 0.55 + vStrength * 0.85 + vHover * 0.30) * (aRegion > 3.5 ? 0.85 : 1.0) * (1.0 + 0.25 * tm + f2 * 0.25 * tm);
   gl_PointSize = max(1.0, uPx * sz / -mv.z);
   gl_Position = projectionMatrix * mv;
+  gl_Position.y -= uMarkOffset * tm * gl_Position.w;
 }`;
 
 export const pointFrag = /* glsl */ `

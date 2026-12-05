@@ -13,7 +13,6 @@
   .ld {
     --ld-pad: 1.25rem;
     --ld-head-height: calc(4.75rem + env(safe-area-inset-top));
-    --ld-foot-pin: max(30svh, 14rem);
   }
 }
 
@@ -1469,10 +1468,6 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
 .ld-elsewhere-link:hover .ld-elsewhere-text,
 .ld-elsewhere-link:focus-visible .ld-elsewhere-text { background-size: 100% 1px; }
 .ld-foot-icon { flex: none; }
-@media (max-width: 767.98px) {
-  .ld-mark-fallback { margin-bottom: 56px; }
-  .ld-foot-pin { padding-bottom: 3rem; }
-}
 @media (min-width: 768px) {
   .ld-foot-pin {
     justify-content: flex-start;
@@ -1511,17 +1506,11 @@ html.rq-paused .ld-elsewhere-link { text-decoration: underline; text-underline-o
 html.rq-paused .ld-panel { transition: none; transform: none; }
 
 @media (max-width: 767.98px) {
-  html:not(.rq-paused):not([data-tier="C"]) #colophon {
-    min-height: calc(max(100svh, 46rem) + var(--ld-foot-pin));
-  }
-  html:not(.rq-paused):not([data-tier="C"]) .ld-foot-pin {
-    position: sticky;
-    top: 0;
-    min-height: 100svh;
+  .ld-foot-pin {
+    min-height: 0;
     justify-content: flex-start;
-  }
-  .ld-foot-pin .ld-elsewhere {
-    margin-top: auto;
+    gap: 1.75rem;
+    padding: 2rem var(--ld-pad) calc(2rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -1635,3 +1624,26 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
 /* When WebGL is unavailable, retain the existing anatomical poster behind the studies. */
 html:not(.rq-gl-on) :is(.journey-art, .journey-art-mobile) { background: url('/landing/poster-light-d.webp') center / contain no-repeat; }
 html.dark:not(.rq-gl-on) :is(.journey-art, .journey-art-mobile) { background-image: url('/landing/poster-dark-d.webp'); }
+
+/* Keep phone chapters in reading rhythm rather than spacing each like a cover. */
+@media (max-width: 767.98px) {
+  .ld-hero { row-gap: .75rem; }
+  .mind-track { --run: clamp(13rem, 36svh, 20rem); }
+  html[data-mind-live] .mind-sheet {
+    align-content: start;
+    row-gap: .75rem;
+    padding-block: calc(var(--ld-head-height) + 1rem) 1.25rem;
+  }
+  html[data-mind-live] .mind-edition { align-items: start; margin-top: 0; }
+  html[data-mind-live] .mind-art { height: clamp(8rem, 27svh, 14rem); }
+  html:not([data-mind-live]) .mind-sheet { padding-block: 2rem 1rem; }
+  html:not([data-mind-live]) .mind-caption { margin-bottom: 1.75rem; }
+  html:not([data-mind-live]) .mind-caption:last-child { margin-bottom: 0; }
+  .journey-art-mobile { height: clamp(9rem, 23svh, 13rem); margin-bottom: .65rem; }
+  .journey-chapter { padding-block: 1.25rem 1.5rem; }
+  .journey-chapter::before { top: 1.75rem; }
+  .journey-copy::before { top: 1.75rem; bottom: 3rem; }
+  .journey-support-link { margin-top: 1rem; }
+  #join.invitation-section { min-height: min(66svh, 32rem); padding: 3.5rem var(--ld-pad); }
+  .threshold-copy .hero-invitation { margin-top: 1.5rem; }
+}
