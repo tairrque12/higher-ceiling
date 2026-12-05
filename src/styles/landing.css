@@ -1645,16 +1645,20 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
     pointer-events: none;
     opacity: var(--thr-vis, 0);
   }
-  /* A paper halo on the lines. A filled box on .threshold-copy would cover the
-     dotted frame, which is painted underneath the copy. The note is one line
-     below that frame, so its own paper chip stays clear of the dots. */
+  /* Paper behind the lines only. A filled box on .threshold-copy would cover
+     the dotted frame, which is painted underneath the copy. The feather is
+     wide so the edge dissolves into the brain instead of reading as a card.
+     The note sits one line below the frame, so its chip stays off the dots. */
   .threshold-copy .ld-eyebrow,
   .threshold-copy .ld-h2 {
-    text-shadow:
-      0 0 8px var(--background),
-      0 0 16px var(--background);
+    position: relative;
+    z-index: 1;
+    background: var(--background);
+    box-shadow: 0 0 42px 16px var(--background);
   }
   .threshold-copy .hero-invitation-note {
+    position: relative;
+    z-index: 1;
     width: fit-content;
     margin-inline: auto;
     padding: 0.12rem 0.4rem;
