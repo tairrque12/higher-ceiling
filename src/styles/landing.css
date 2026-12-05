@@ -124,7 +124,7 @@ html.rq-paused .ld-pause-on { display: inline; }
   html.rq-paused .ld-pause-icon-play { display: block; }
 }
 @media (max-width: 339.98px) {
-  .ld-mark-link { font-size: 0.72rem; }
+  .ld-mark-link { font-size: 0.72rem; letter-spacing: -0.05em; white-space: nowrap; }
   .ld-head .ld-cta { padding-inline: 0.55rem; white-space: normal; }
 }
 html[data-tier="C"] .ld-pause { display: none; }
@@ -698,6 +698,7 @@ html[data-tier="pending"] .ld-stage {
 .mind-hero-art img {
   object-fit: contain;
   object-position: center;
+  transform: translateY(var(--poster-dy, 0px));
 }
 .rq-gl-on .mind-hero-art picture {
   visibility: hidden;
