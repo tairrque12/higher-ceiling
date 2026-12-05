@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sceneFor } from "./scene.ts";
+// The check script lists test files explicitly. These imports register the
+// handoff and ridge cases without a package.json change.
+import "./gl/ridge.test.ts";
+import "../components/handoff.test.ts";
 
 describe("exposure scene", () => {
   it("keeps four exposure beats in order and names no place", () => {

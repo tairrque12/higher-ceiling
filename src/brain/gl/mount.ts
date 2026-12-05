@@ -46,6 +46,10 @@ import { buildAtlas, type Atlas } from "./atlas";
 import { buildMasks, placeMark, type MarkBox, type Mask, type MarkRect } from "./mark";
 import { createPerf } from "./perf";
 import { pointFrag, pointVert, wordFrag, wordVert } from "./shaders";
+import { setLiveStage, type WarmRidge } from "./live-stage";
+import { scanWarmRidge } from "./ridge";
+
+export { getStage, type WarmRidge } from "./live-stage";
 
 export type StageOptions = {
   canvas: HTMLCanvasElement;
@@ -90,9 +94,18 @@ export type StageHandle = {
   onFrame: (fn: (ctx: FrameContext) => void) => () => void;
   /** Called after the stage resizes. Returns an unsubscribe. */
   onResize: (fn: () => void) => () => void;
+  /**
+   * Four invitation-handoff sources, in CSS pixels relative to the viewport.
+   * Returns null when the stage is not live (tier C, not yet onLive, disposed).
+   * Does no GPU work and does not start the rAF loop.
+   */
+  warmRidge(): WarmRidge[] | null;
   /** Once true, a scroll timeline owns the story pose and resize no longer resets it. */
   control: { value: boolean };
 };
+
+/** Set by the landing mountStage before boot() resumes. Embedded mounts leave it alone. */
+let landingPublish: StageHandle | null = null;
 
 const TIERS = {
   A: { points: 85000, size: 0.036, px: 11 },
@@ -939,6 +952,20 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
 
   let disposed = false;
   let liveRaf = 0;
+  const ridgeLocals = scanWarmRidge(model.points.getAttribute("aBrain")).map((point) => new Vector3(point.x, point.y, point.z));
+  const projected = new Vector3();
+  // Last rendered matrices only. No wake(), no world-matrix refresh: a paused loop stays on the frozen pose.
+  const warmRidge = (): WarmRidge[] | null => {
+    if (!booted || disposed || ridgeLocals.length !== 4) return null;
+    const rect = opts.canvas.getBoundingClientRect();
+    return ridgeLocals.map((local) => {
+      projected.copy(local).applyMatrix4(group.matrixWorld).project(camera);
+      return {
+        x: ((projected.x + 1) * rect.width) / 2 + rect.left,
+        y: ((-projected.y + 1) * rect.height) / 2 + rect.top,
+      };
+    });
+  };
   const boot = async () => {
     const compile = (renderer as WebGLRenderer & { compileAsync?: (scene: Scene, camera: PerspectiveCamera) => Promise<void> }).compileAsync;
     if (compile) {
@@ -948,10 +975,13 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
         /* a driver without parallel compile falls back to the first draw */
       }
     }
+    // Yield so mountStage can publish the landing handle before onLive.
+    await Promise.resolve();
     if (disposed) return;
     frame(0);
-    opts.onLive();
     booted = true;
+    if (!opts.embedded && landingPublish) setLiveStage(landingPublish);
+    opts.onLive();
     setRunning(visible && !document.hidden);
   };
   void boot();
@@ -969,6 +999,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       resizeHooks.add(fn);
       return () => void resizeHooks.delete(fn);
     },
+    warmRidge,
     dispose() {
       disposed = true;
       frameHooks.clear();
@@ -1130,7 +1161,7 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   });
   ro.observe(opts.canvas.parentElement!);
 
-  return {
+  const handle: StageHandle = {
     wake: stage.wake,
     story: stage.story,
     control: stage.control,
@@ -1139,7 +1170,12 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
     books: payload.books,
     anchors,
     stacked: () => isStacked(window.innerWidth, window.innerHeight),
+    warmRidge: () => stage.warmRidge(),
     dispose() {
+      if (landingPublish === handle) {
+        landingPublish = null;
+        setLiveStage(null);
+      }
       ro.disconnect();
       moveTarget.removeEventListener("pointermove", onMove as EventListener);
       leaveTarget.removeEventListener("pointerleave", onLeave);
@@ -1153,5 +1189,7 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
       model.pointMat.dispose();
     },
   };
+  if (!opts.embedded) landingPublish = handle;
+  return handle;
 }
 

@@ -28,7 +28,7 @@ function poses(width: number, height: number, stacked: boolean) {
       : { ...calm, rotY: 0.22, rotX: 0.12, offX: 0.62 * aspect, offY: 0.18, scale: 0.92 * fit, camY: 0.4, opacity: 0.38 },
     join: stacked
       ? { ...calm, rotY: 0.1, rotX: 0.06, offX: 0, offY: 1.8, scale: 0.3, camY: 0.2, opacity: 0 }
-      : { ...calm, rotY: 0.12, rotX: 0.08, offX: 0.78 * aspect, offY: 0.35, scale: 0.62 * fit, camY: 0.5, opacity: 0.1 },
+      : { ...calm, rotY: 0.12, rotX: 0.08, offX: 0.78 * aspect, offY: 0.35, scale: 0.62 * fit, camY: 0.5, opacity: 0.3 },
     mark: {
       ...calm,
       rotY: 0.04,
