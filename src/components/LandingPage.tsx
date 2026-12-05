@@ -7,21 +7,12 @@ import { ThresholdField } from "./ThresholdField";
 import { FooterColophon } from "./FooterColophon";
 import { FounderLetter } from "./FounderLetter";
 import { LandingStage } from "./LandingStage";
-import { PauseMotion } from "./PauseMotion";
+import { HorizonNav } from "./HorizonNav";
 
 /** Same breakpoint as the stacked hero layout in landing.css (phones get the smaller poster). */
 const STACKED = "(max-width: 767.98px), (max-aspect-ratio: 21/20)";
 /** A media list ORs at the comma, so "dark and stacked" has to repeat the dark term. */
 const DARK_STACKED = "(prefers-color-scheme: dark) and (max-width: 767.98px), (prefers-color-scheme: dark) and (max-aspect-ratio: 21/20)";
-
-function Cta({ id }: { id?: string }) {
-  return (
-    <a id={id} className="ld-cta" href="/join" aria-label={copy.cta}>
-      <span className="ld-cta-full">{copy.cta}</span>
-      <span className="ld-cta-short">Join the Fellowship</span>
-    </a>
-  );
-}
 
 export function LandingPage() {
   useEffect(() => {
@@ -98,13 +89,7 @@ export function LandingPage() {
       <a className="ld-skip" href="#main">
         {copy.skip}
       </a>
-      <header className="ld-head">
-        <a className="ld-mark-link" href="/" aria-label={copy.wordmarkLabel}>
-          {copy.wordmark}
-        </a>
-        <PauseMotion label={copy.pause} playLabel={copy.play} />
-        <Cta id="header-join" />
-      </header>
+      <HorizonNav />
       <main id="main">
         <section className="ld-hero" id="hero" aria-labelledby="ld-h1">
           <LandingStage />
