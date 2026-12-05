@@ -48,9 +48,6 @@ export function FooterColophon() {
               </a>
             </li>
           </ul>
-          <a className="ld-elsewhere-link ld-contact" href="mailto:hello@higherceiling.org">
-            <span className="ld-elsewhere-text">Questions? hello@higherceiling.org</span>
-          </a>
         </nav>
         <p className="ld-foot-legal">
           <span>{copy.footer.chapters}</span>
