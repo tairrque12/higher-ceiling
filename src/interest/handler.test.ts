@@ -45,10 +45,35 @@ describe("handleInterest: stored", () => {
     assert.equal(record.at, NOW.toISOString());
   });
 
+  it("stores the role and all selected interests for every involvement", async () => {
+    for (const involvement of ["student", "family", "mentor", "host", "supporter"]) {
+      const kv = memoryKv();
+      const selected = ["Skilled trades", "I’m still figuring it out"];
+      const response = await handleInterest(post({ ...valid, involvement, interests: selected }), { INTEREST: kv }, deps());
+      assert.equal((await read(response)).stored, true);
+      const record = JSON.parse(kv.data.get("interest:fixed-id")!);
+      assert.equal(record.involvement, involvement);
+      assert.deepEqual(record.interests, selected);
+    }
+  });
+
   it("does not store the honeypot field", async () => {
     const kv = memoryKv();
     await handleInterest(post(valid), { INTEREST: kv }, deps());
     assert.equal("company" in JSON.parse([...kv.data.values()][0]!), false);
+  });
+
+  it("stores a phone-only registration without attempting email", async () => {
+    const sent: InterestRecord[] = [];
+    const kv = memoryKv();
+    const response = await handleInterest(post({ ...valid, email: "" }), { INTEREST: kv }, deps({ sent }));
+    const body = await read(response);
+    assert.equal(body.stored, true);
+    assert.equal(body.emailed, false);
+    assert.equal(sent.length, 0);
+    const record = JSON.parse(kv.data.get("interest:fixed-id")!);
+    assert.equal(record.email, "");
+    assert.equal(record.phone, valid.phone);
   });
 
   it("calls the confirmation hook once, after the write, with the stored record", async () => {

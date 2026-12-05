@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { CTA_LABEL } from "../copy.ts";
 import { emailNotice, emailPlain, foundingLede, ROLE_COPY, roleLabel } from "./roleCopy.ts";
 import { roles } from "./roles.ts";
 import { buildPayload, emptyDetails, submitButton, submitJoin, validateDetails, type Details, type JoinStatus } from "./submit.ts";
@@ -13,12 +12,14 @@ function fetchReturning(status: number, body: unknown): typeof fetch {
 }
 
 describe("validateDetails", () => {
-  it("requires first name, last name and a valid email; phone is optional", () => {
+  it("requires first and last name and at least one contact method", () => {
     assert.deepEqual(validateDetails({ ...emptyDetails, first: "Ada", last: "Baker", email: "ada@example.com" }), {});
     const errors = validateDetails(emptyDetails);
     assert.equal(errors.first, "Enter your first name.");
     assert.equal(errors.last, "Enter your last name.");
-    assert.equal(errors.email, "Enter a valid email address.");
+    assert.deepEqual(validateDetails({ ...emptyDetails, first: "Ada", last: "Baker", phone: "5125550100" }), {});
+    assert.deepEqual(validateDetails(details), {});
+    assert.equal(errors.email, "Enter an email address or phone number.");
   });
 
   it("rejects a phone number that is not a phone number, and a bad website", () => {
@@ -52,6 +53,15 @@ describe("submitJoin states", () => {
     const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, { ok: true, stored: true, message: "x" }), (s) => seen.push(s));
     assert.deepEqual(seen, ["sending", "success"]);
     assert.equal(result.kind, "success");
+  });
+
+  it("does not show success unless the server confirms a save", async () => {
+    for (const body of [{ ok: true, stored: false }, { ok: true }]) {
+      const seen: JoinStatus[] = [];
+      const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, body), s => seen.push(s));
+      assert.equal(result.kind, "error");
+      assert.deepEqual(seen, ["sending", "error"]);
+    }
   });
 
   it("goes sending then error on a 503 {stored:false} and keeps a clear message", async () => {
@@ -93,12 +103,11 @@ describe("submitJoin states", () => {
 });
 
 describe("submitButton", () => {
-  it("is disabled and says Sending while sending, and uses the site CTA otherwise", () => {
+  it("is disabled while sending and otherwise invites registration", () => {
     assert.deepEqual(submitButton("sending"), { disabled: true, label: "Sending…" });
     for (const status of ["idle", "error", "success"] as const) {
       assert.equal(submitButton(status).disabled, false);
-      assert.equal(submitButton(status).label, "Join The Higher Ceiling Fellowship");
-      assert.equal(submitButton(status).label, CTA_LABEL);
+      assert.equal(submitButton(status).label, "Register my interest");
     }
   });
 });
@@ -144,16 +153,16 @@ describe("role label map", () => {
     assert.equal(roleLabel("host"), "Partner");
     assert.equal(roleLabel("supporter"), "Supporter");
     assert.equal(roleLabel("student"), "Student");
-    assert.equal(roleLabel("family"), "Family");
+    assert.equal(roleLabel("family"), "Parent or guardian");
     assert.equal(roleLabel("mentor"), "Mentor");
     assert.equal(roles.host.title, "Partner");
     assert.equal(Object.hasOwn(roles, "host"), true);
     assert.equal(Object.hasOwn(roles, "partner"), false);
     assert.equal(Object.hasOwn(ROLE_COPY, "host"), true);
-    assert.equal(foundingLede("student"), "You’re on the founding list. You don’t need to have it figured out.");
-    assert.match(foundingLede("host"), /founding list/);
+    assert.equal(foundingLede("student"), "Your interest has been registered. You don’t need to have it figured out.");
+    assert.match(foundingLede("host"), /interest has been registered/);
     assert.match(ROLE_COPY.host.roleLine, /workplace/);
-    assert.equal(ROLE_COPY.host.nextStep.includes("firsthand exposure"), true);
+    assert.match(ROLE_COPY.host.nextStep, /workplace visit/);
   });
 });
 
@@ -166,7 +175,7 @@ describe("JoinPage source", () => {
     assert.match(source, /submitJoin/);
     assert.match(source, /disabled=\{/);
     assert.match(source, /Confirmation/);
-    assert.doesNotMatch(source, /Register my interest/);
+
     assert.doesNotMatch(source, /Thanks, you're on the list/);
     assert.doesNotMatch(source, /YOUR FIRST STEP/);
   });

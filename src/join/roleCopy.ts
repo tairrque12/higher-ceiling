@@ -3,38 +3,18 @@
 export const CONTACT_EMAIL = "info@higherceiling.org";
 
 export const ROLE_COPY = {
-  student: {
-    label: "Student",
-    roleLine: "You don’t need to have it figured out.",
-    nextStep: "You’ll hear when fellowship applications open.",
-  },
-  family: {
-    label: "Family",
-    roleLine: "Helping a student see what’s possible starts here.",
-    nextStep: "You’ll hear when fellowship applications open. We’ll share information about how families can get involved.",
-  },
-  mentor: {
-    label: "Mentor",
-    roleLine: "Your journey could help someone understand their own.",
-    nextStep: "You’ll hear how you can help launch the first chapter cohort. We’ll share future opportunities to mentor students.",
-  },
-  host: {
-    label: "Partner",
-    roleLine: "Your workplace could help students understand what real work looks like.",
-    nextStep: "You’ll hear how you can help launch the first chapter cohort. We’ll be in touch about potential firsthand exposure opportunities.",
-  },
-  supporter: {
-    label: "Supporter",
-    roleLine: "There are many ways to help expand someone’s possibilities.",
-    nextStep: "You’ll hear how you can help launch the first chapter cohort. We’ll share ways to support Higher Ceiling as it develops.",
-  },
+  student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll let you know when applications open for the first Fellowship and how to apply." },
+  family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll share what the first Fellowship involves and how your student can apply." },
+  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll share what mentoring involves and how to take the next step." },
+  host: { label: "Partner", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll follow up about what students could do with you, such as a workplace visit, a job shadow, or a hands-on workshop." },
+  supporter: { label: "Supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll follow up with ways to help launch the first Fellowship based on what you’re interested in." },
 } as const;
 
 export type RoleId = keyof typeof ROLE_COPY;
 
 export const COPY = {
-  eyebrow: "You’re in",
-  founding: "You’re on the founding list.",
+  eyebrow: "Interest registered",
+  founding: "Your interest has been registered.",
   emailLabel: "Confirmation email",
   sentBefore: "A confirmation email is on its way to",
   sentAfter: "If it doesn’t arrive, check your spam folder or write",
@@ -44,11 +24,11 @@ export const COPY = {
   nextTitle: "What happens next",
   sooner: "If you need us sooner, write",
   return: "Return to the story",
-  liveSent: "You’re on the founding list. A confirmation email is on its way.",
-  liveFailed: "You’re on the founding list. We couldn’t send the confirmation email.",
-  liveQuiet: "You’re on the founding list.",
+  liveSent: "Your interest has been registered. A confirmation email is on its way.",
+  liveFailed: "Your interest has been registered. We couldn’t send the confirmation email.",
+  liveQuiet: "Your interest has been registered.",
   saveError: "We couldn’t save your details. Please try again, or write",
-  rail: ["Role", "Interests", "Details"] as const,
+  rail: ["Your role", "Your interests", "Contact info"] as const,
   complete: "Complete",
   lockup: ["HIGHER CEILING", "THINK BIGGER.", "DREAM BIGGER."] as const,
 } as const;
@@ -57,8 +37,7 @@ export type EmailNotice = "sent" | "failed" | "none";
 
 /**
  * emailed true shows the on-its-way line, false shows the saved note.
- * A missing emailed field shows neither. stored false is the honeypot:
- * the confirmation still renders, with no email claim.
+ * A missing emailed field shows neither. A stored:false response has no email claim.
  */
 export function emailNotice(body: { stored?: boolean; emailed?: unknown }): EmailNotice {
   if (body.stored === false) return "none";

@@ -1,11 +1,47 @@
 import { ROLE_COPY } from "./roleCopy.ts";
 
+/** The keys remain the IDs already used by saved submissions and the API. */
 export const roles = {
-  student: { title: ROLE_COPY.student.label, description: "Explore what comes after high school.", question: "What are you curious about?", hint: "You don't need to have it figured out.", interests: ["College", "Skilled trades", "Military service", "Employment", "Entrepreneurship", "Still exploring"], next: "We'll keep you informed about fellowship opportunities." },
-  family: { title: ROLE_COPY.family.label, description: "Help a student discover their possibilities.", question: "How can we help your student?", hint: "Tell us what you're hoping they'll discover.", interests: ["Exploring career paths", "Understanding education options", "Finding mentorship", "Gaining firsthand experience", "Learning more about the fellowship"], next: "We'll share information about fellowship opportunities and how families can get involved." },
-  mentor: { title: ROLE_COPY.mentor.label, description: "Share your experience with someone starting out.", question: "What experience could you share?", hint: "Your journey could help someone understand their own.", interests: ["College and higher education", "Skilled trades", "Military service", "Professional careers", "Entrepreneurship", "Personal and professional development"], next: "We'll share future opportunities to mentor students." },
-  host: { title: ROLE_COPY.host.label, description: "Open your workplace to the next generation.", question: "What could students experience with you?", hint: "Help students understand what real work looks like.", interests: ["Workplace visits", "Job shadowing", "Hands-on workshops", "Career conversations", "Industry demonstrations"], next: "We'll be in touch about potential firsthand exposure opportunities." },
-  supporter: { title: ROLE_COPY.supporter.label, description: "Help make these opportunities possible.", question: "How would you like to contribute?", hint: "There are many ways to help expand someone's possibilities.", interests: ["Financial support", "Equipment and materials", "Transportation", "Community connections", "Volunteering", "Learning more"], next: "We'll share ways to support Higher Ceiling as it develops." },
+  student: {
+    title: ROLE_COPY.student.label,
+    description: "I want to try real work and explore my options after high school.",
+    question: "What are you curious about?",
+    hint: "You don’t need to have it figured out.",
+    interests: ["Two-year or four-year college", "Skilled trades", "Military service", "Going straight to work", "Starting a business", "I’m still figuring it out"],
+    next: ROLE_COPY.student.nextStep,
+  },
+  family: {
+    title: ROLE_COPY.family.label,
+    description: "I’m interested in the Fellowship for my student.",
+    question: "What would you like your student to get out of the Fellowship?",
+    hint: "",
+    interests: ["Explore career options", "Compare paths after high school", "Visit workplaces and try real tasks", "Get guidance from a mentor", "I’d like to learn more"],
+    next: ROLE_COPY.family.nextStep,
+  },
+  mentor: {
+    title: ROLE_COPY.mentor.label,
+    description: "I’d like to guide a student who’s exploring a path I’ve taken.",
+    question: "What experience could you share?",
+    hint: "Tell us which paths you’ve taken and could help a student explore.",
+    interests: ["Two-year or four-year college", "Skilled trades", "Military service", "Going straight to work after high school", "Starting a business"],
+    next: ROLE_COPY.mentor.nextStep,
+  },
+  host: {
+    title: ROLE_COPY.host.label,
+    description: "I’d like to host students or give them a firsthand look at my work.",
+    question: "How could you help students explore what’s next?",
+    hint: "",
+    interests: ["Host a workplace visit", "Offer a job shadow", "Lead a hands-on workshop", "Speak with students about your work", "Demonstrate a task from your field"],
+    next: ROLE_COPY.host.nextStep,
+  },
+  supporter: {
+    title: ROLE_COPY.supporter.label,
+    description: "I’d like to help with funding, materials, transportation, volunteering, or introductions.",
+    question: "How would you like to help?",
+    hint: "Help students get to a workplace, get the materials they need to try the work, or connect with people who can show them a new path.",
+    interests: ["Help cover program costs", "Provide equipment or workshop materials", "Help with transportation for visits", "Connect us with a school or community organization", "Volunteer at a visit or workshop", "I’d like to learn more"],
+    next: ROLE_COPY.supporter.nextStep,
+  },
 } as const;
 export type Role = keyof typeof roles;
 export function isRole(value: string | null): value is Role {

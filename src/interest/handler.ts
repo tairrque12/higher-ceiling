@@ -79,7 +79,7 @@ export async function handleInterest(
   // the screen uses emailed:false to show "saved, email didn't send".
   let emailed = false;
   try {
-    emailed = (await sendConfirmation(env, record)) === true;
+    if (record.email) emailed = (await sendConfirmation(env, record)) === true;
   } catch (error) {
     console.error("interest: confirmation send failed", error instanceof Error ? error.name : "unknown");
   }
