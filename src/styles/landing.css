@@ -1613,8 +1613,15 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
 /* The field itself interpolates the scroll states. */
 .threshold-field { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.rq-paused):not([data-tier="C"]) .threshold-copy .ld-h2 {
-    transform: translateY(calc((1 - var(--threshold-arrival, 1)) * 12px));
+  html:not(.rq-paused):not([data-tier="C"]) .threshold-line-first,
+  html:not(.rq-paused):not([data-tier="C"]) .threshold-line-second {
+    position: relative;
     opacity: calc(.84 + .16 * var(--threshold-arrival, 1));
+  }
+  html:not(.rq-paused):not([data-tier="C"]) .threshold-line-first {
+    top: calc((1 - var(--threshold-arrival, 1)) * 6px);
+  }
+  html:not(.rq-paused):not([data-tier="C"]) .threshold-line-second {
+    top: calc((1 - var(--threshold-arrival, 1)) * 12px);
   }
 }
