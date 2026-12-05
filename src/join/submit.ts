@@ -1,6 +1,5 @@
 /** Form state and the POST to /api/interest, kept free of React so it can be tested. */
 
-import { CTA_LABEL } from "../copy.ts";
 
 export type Details = {
   first: string;
@@ -46,7 +45,8 @@ export function validateDetails(d: Details): DetailsErrors {
   const errors: DetailsErrors = {};
   if (!d.first.trim()) errors.first = "Enter your first name.";
   if (!d.last.trim()) errors.last = "Enter your last name.";
-  if (!EMAIL.test(d.email.trim())) errors.email = "Enter a valid email address.";
+  if (!d.email.trim() && !d.phone.trim()) errors.email = "Enter an email address or phone number.";
+  else if (d.email.trim() && !EMAIL.test(d.email.trim())) errors.email = "Enter a valid email address.";
   const digits = d.phone.replace(/\D/g, "");
   if (d.phone.trim() && (!/^[+\d\s().-]+$/u.test(d.phone.trim()) || digits.length < 7 || digits.length > 15)) errors.phone = "Enter a valid phone number.";
   if (d.website.trim()) {
@@ -77,7 +77,7 @@ export function buildPayload(role: string, interests: string[], d: Details): Joi
 }
 
 export function submitButton(status: JoinStatus): { disabled: boolean; label: string } {
-  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: CTA_LABEL };
+  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: "Register my interest" };
 }
 
 function flag(value: unknown): boolean | undefined {
@@ -100,7 +100,7 @@ export const API_TO_FORM: Record<string, keyof Details | "form"> = {
 };
 
 /**
- * POST the signup. Success only on a 2xx JSON response with ok:true. The server
+ * POST the signup. Success only on a 2xx JSON response with ok:true and stored:true. The server
  * returns 5xx {stored:false} when nothing was saved. Anything else, including a
  * network failure or an HTML fallback page, is an error, so the person is never
  * told they are on the list when they are not.
@@ -118,7 +118,7 @@ export async function submitJoin(
       body: JSON.stringify(payload),
     });
     const body = (await res.json().catch(() => null)) as { ok?: boolean; stored?: unknown; emailed?: unknown; message?: string; errors?: Record<string, string> } | null;
-    if (res.ok && body?.ok === true) {
+    if (res.ok && body?.ok === true && body.stored === true) {
       onStatus("success");
       return { kind: "success", message: body.message ?? "", stored: flag(body.stored), emailed: flag(body.emailed) };
     }

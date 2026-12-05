@@ -11,12 +11,10 @@ export function ContactLink(): ReactElement {
 }
 
 export function Confirmation({
-  firstName,
   email,
   involvement,
   notice,
 }: {
-  firstName: string;
   email: string;
   involvement: RoleId;
   notice: EmailNotice;
@@ -51,7 +49,7 @@ export function Confirmation({
       <div className="cf-done">
         <p className="cf-eyebrow">{COPY.eyebrow}</p>
         <h2 className="cf-q" id="confirmation-heading" tabIndex={-1} ref={heading}>
-          Thanks, {firstName}.
+          Thanks for registering your interest.
         </h2>
         <p className="cf-msg">
           {COPY.founding} {copy.roleLine}

@@ -158,7 +158,8 @@ export function validateInterest(input: unknown): InterestResult {
   if (!lastName) errors.lastName = "Enter your last name.";
   else if (lastName.length > NAME_MAX) errors.lastName = TOO_LONG;
   if (email.length > EMAIL_MAX) errors.email = "That email address is too long.";
-  else if (!EMAIL.test(email)) errors.email = "Enter a valid email address.";
+  else if (!email && !phone) errors.email = "Enter an email address or phone number.";
+  else if (email && !EMAIL.test(email)) errors.email = "Enter a valid email address.";
   if (phone) {
     const digits = phone.replace(/\D/g, "");
     if (phone.length > PHONE_MAX || !PHONE_CHARS.test(phone) || digits.length < 7 || digits.length > 15) {

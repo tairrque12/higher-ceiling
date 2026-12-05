@@ -60,6 +60,12 @@ describe("validateInterest: accepted submissions", () => {
     }
   });
 
+  it("accepts email only, phone only, or both", () => {
+    assert.equal(ok(valid).phone, "");
+    assert.equal(ok({ ...valid, email: "", phone: "5125550100" }).email, "");
+    assert.equal(ok({ ...valid, phone: "5125550100" }).phone, "5125550100");
+  });
+
   it("accepts every role and keeps interests for all of them", () => {
     for (const involvement of ["student", "family", "mentor", "host", "supporter"]) {
       const value = ok({ ...valid, involvement, interests: ["Skilled trades", "Still exploring"] });
@@ -87,11 +93,11 @@ describe("validateInterest: accepted submissions", () => {
 });
 
 describe("validateInterest: rejected submissions", () => {
-  it("requires first name, last name and email", () => {
+  it("requires first name, last name and a contact method", () => {
     const errors = bad({ involvement: "student" });
     assert.equal(errors.firstName, "Enter your first name.");
     assert.equal(errors.lastName, "Enter your last name.");
-    assert.equal(errors.email, "Enter a valid email address.");
+    assert.equal(errors.email, "Enter an email address or phone number.");
   });
 
   it("rejects a missing involvement and an invalid email", () => {
@@ -143,7 +149,7 @@ describe("validateInterest: rejected submissions", () => {
     const errors = bad({ involvement: "student", firstName: 5, lastName: { a: 1 }, email: ["a@b.co"] });
     assert.equal(errors.firstName, "Enter your first name.");
     assert.equal(errors.lastName, "Enter your last name.");
-    assert.equal(errors.email, "Enter a valid email address.");
+    assert.equal(errors.email, "Enter an email address or phone number.");
     assert.deepEqual(bad(null).involvement, "Choose how you want to be involved.");
   });
 
