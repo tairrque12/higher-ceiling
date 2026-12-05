@@ -159,10 +159,6 @@ export function DiscoverySequence() {
               A strength starts to stand out when you get a chance to try something real. Notice what holds your
               attention, where you improve, and what you want to explore further.
             </p>
-            <p className="mind-conclusion">That's a reason to go deeper, not a decision you have to make today.</p>
-            <p className="ld-note">
-              The brain animation is a visual metaphor for discovery, not an assessment of a student's abilities.
-            </p>
           </section>
         </div>
         <div className="mind-art" aria-hidden="true" />

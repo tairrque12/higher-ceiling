@@ -29,7 +29,7 @@ export const copy = {
         id: "mentor",
         heading: "Explore what clicks",
         name: "A mentor on the path",
-        line: "When something clicks, get more chances to go deeper, with a mentor who's taken the path you're considering.",
+        line: "Visit another workplace, try a new task, or get feedback from someone who does the work.",
       },
     ],
   },
@@ -110,9 +110,7 @@ export const copy = {
   },
   footer: {
     name: "Higher Ceiling",
-    chapters: "Built to grow through a network of chapters.",
     email: "info@higherceiling.org",
-    credit: "Cortical surface from the BOLD5000 dataset, participant sub-CSI1, CC0.",
     mottoLabel: "Higher Ceiling. Think Bigger, Dream Bigger.",
     wordmark: "HIGHER CEILING",
     think: "THINK BIGGER.",
