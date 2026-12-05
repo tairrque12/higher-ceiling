@@ -1626,3 +1626,9 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
     top: calc((1 - var(--threshold-arrival, 1)) * 12px);
   }
 }
+
+/* Desktop invitation lets the fixed join-pose brain show through. Stacked
+   viewports keep the opaque section (max-width 767.98px and max-aspect-ratio 21/20). */
+@media (min-width: 768px) and (min-aspect-ratio: 21/20) {
+  .invitation-section { background: transparent; }
+}
