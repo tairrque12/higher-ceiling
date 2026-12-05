@@ -34,6 +34,8 @@ import { igniteLevels } from "@/brain/ignite";
 import {reliefVert, reliefFrag} from "./relief";
 import { makeEtching } from "./etching";
 import { discoveryFrame } from "../story/framing";
+import { getGeo } from "../story/geometry";
+import { releaseProgress } from "../story/convergence";
 import { clamp, discoveryVisual } from "@/brain/discovery";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
@@ -323,6 +325,7 @@ function buildModel(
     uDrift: { value: 1 },
     uSpin: { value: 0 },
     uMark: { value: 0 },
+    uRelease: { value: 0 },
     uMarkH: { value: 0.1 },
     uMP: { value: new Vector3(9, 9, 0) },
     uMPAmt: { value: 0 },
@@ -648,6 +651,9 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       L.drift += dt * YAW_W;
     }
     const S = story;
+    const height = Math.max(1, window.innerHeight);
+    const release = opts.embedded || opts.capture ? 0 : releaseProgress(getGeo().invitationTop - window.scrollY, height);
+    model.wordMat.uniforms.uRelease.value = release;
     const artScale=frameManuscript?.(camera,size.width,size.height) ?? 0;
     const now = performance.now();
     const moving = artScale > 0 && !opts.capture && !L.paused && now - scrollQuality.input < 220;
@@ -795,7 +801,7 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     (P.uIgnite.value as Vector4).set(spike[0], spike[1], spike[2], spike[3]);
     const discovery=discoveryVisual();
     P.uDiscovery.value=opts.embedded?0:discovery.growth;
-    if(relief) relief.uniforms.uShow.value=artScale>0 ? .20 + .30*discovery.levels[0] : 0;
+    if(relief) relief.uniforms.uShow.value=artScale>0 ? (.20 + .30*discovery.levels[0]) * (1 - release) : 0;
     if(etching){
       etching.reveal(discovery.levels[2] > 0 ? 2 : discovery.levels[1] > 0 ? 1 : 0);
       const u=etching.uniforms;

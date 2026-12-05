@@ -11,7 +11,7 @@ vec3 rotY(vec3 p, float a) {
 }`;
 
 export const wordVert = /* glsl */ `
-uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uCore, uPageH, uDarkV, uSpin, uMark, uMarkH, uMPAmt;
+uniform float uTime, uBook, uPage, uDive, uPointerAmt, uHover, uSize, uDrift, uCore, uPageH, uDarkV, uSpin, uMark, uMarkH, uMPAmt, uRelease;
 uniform vec3 uPointer, uMP;
 attribute vec3 aBrain, aNormal, aBook, aPage, aCenter, aMark;
 attribute vec4 aUV;
@@ -30,6 +30,8 @@ void main() {
   vec3 bookW = rotY(aBook, uSpin);
   vec3 w = mix(wb.xyz, bookW, tb);
   w = mix(w, aPage, tp);
+  vec2 releaseDir = normalize(vec2(abs(w.x) + .28, w.y + .08));
+  w += vec3(releaseDir * (7.0 + aRand * 3.0), (aRand - .5) * 1.2) * uRelease * (1.0 - uMark);
   // the colophon pours in three beats. Every particle has landed when uMark is 1.
   float delay = aLine * 0.16;
   float span = max(0.001, 1.0 - delay);
@@ -89,7 +91,7 @@ void main() {
 }`;
 
 export const pointVert = /* glsl */ `
-uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt;
+uniform float uTime, uBook, uPage, uPointerAmt, uPx, uHoverRegion, uHoverAmt, uMarginsGlow, uDrift, uSpin, uScatter, uDarkV, uMark, uMPAmt, uRelease;
 uniform vec3 uPointer, uMP;
 uniform vec4 uIgnite;
 uniform float uDiscovery;
@@ -130,6 +132,8 @@ void main() {
   vec3 w = wb.xyz;
   if (isBook) w = mix(w, rotY(aBook, uSpin), tb); else w += nW * tb * (0.5 + aRand * 1.6);
   w += normalize(w + vec3(0.0001)) * uScatter * (0.5 + aRand * 2.0);
+  vec2 releaseDir = normalize(vec2(abs(w.x) + .28, w.y + .08));
+  w += vec3(releaseDir * (7.0 + aRand * 3.0), (aRand - .5) * 1.2) * uRelease * (1.0 - uMark);
   float delay = aLine * 0.16;
   float span = max(0.001, 1.0 - delay);
   float u = clamp((uMark - delay) / span, 0.0, 1.0);
