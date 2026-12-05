@@ -1627,8 +1627,38 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
   }
 }
 
-/* Desktop invitation lets the fixed join-pose brain show through. Stacked
-   viewports keep the opaque section (max-width 767.98px and max-aspect-ratio 21/20). */
+/* Desktop invitation lets the fixed join-pose brain show through. The handoff
+   canvas is viewport-fixed so the ribbons can leave the brain. Stacked
+   viewports keep the opaque section and the absolute field. */
 @media (min-width: 768px) and (min-aspect-ratio: 21/20) {
-  .invitation-section { background: transparent; }
+  /* #join sets an opaque background at higher specificity than the class. */
+  #join.invitation-section {
+    background: transparent;
+    overflow: visible;
+  }
+  .threshold-field {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--thr-vis, 0);
+  }
+  /* A paper halo on the lines. A filled box on .threshold-copy would cover the
+     dotted frame, which is painted underneath the copy. The note is one line
+     below that frame, so its own paper chip stays clear of the dots. */
+  .threshold-copy .ld-eyebrow,
+  .threshold-copy .ld-h2 {
+    text-shadow:
+      0 0 8px var(--background),
+      0 0 16px var(--background);
+  }
+  .threshold-copy .hero-invitation-note {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.12rem 0.4rem;
+    background: var(--background);
+    box-shadow: 0 0 10px 3px var(--background);
+  }
 }
