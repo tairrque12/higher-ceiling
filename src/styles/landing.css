@@ -1587,45 +1587,15 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
   }
 }
 
-/* Desktop invitation lets the fixed join-pose brain show through. The handoff
-   canvas is viewport-fixed so the ribbons can leave the brain. Stacked
-   viewports keep the opaque section and the absolute field. */
-@media (min-width: 768px) and (min-aspect-ratio: 21/20) {
-  /* #join sets an opaque background at higher specificity than the class. */
-  #join.invitation-section {
-    background: transparent;
-    overflow: visible;
-  }
-  .threshold-field {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: -1;
-    pointer-events: none;
-    opacity: var(--thr-vis, 0);
-  }
-  /* Paper behind the lines only. A filled box on .threshold-copy would cover
-     the dotted frame, which is painted underneath the copy. The feather is
-     wide so the edge dissolves into the brain instead of reading as a card.
-     The note sits one line below the frame, so its chip stays off the dots. */
-  .threshold-copy .ld-eyebrow,
-  .threshold-copy .ld-h2 {
-    position: relative;
-    z-index: 1;
-    background: var(--background);
-    box-shadow: 0 0 42px 16px var(--background);
-  }
-  .threshold-copy .hero-invitation-note {
-    position: relative;
-    z-index: 1;
-    width: fit-content;
-    margin-inline: auto;
-    padding: 0.12rem 0.4rem;
-    background: var(--background);
-    box-shadow: 0 0 10px 3px var(--background);
-  }
-}
+/* The field is contained in the invitation; actual particles leave the brain. */
+#join.invitation-section { background: transparent; }
+#join .hero-invitation::after { display: none; }
+#join .hero-invitation:active { transform: none; }
+.journey-support-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2rem; color: var(--primary); font: 500 1rem/1.4 var(--font-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; transition: text-decoration-thickness .2s ease, color .2s ease; }
+.journey-support-link:hover { text-decoration-thickness: 2px; }
+.journey-support-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.journey-support-link:active { color: var(--foreground); }
+@media (prefers-reduced-motion: reduce) { .journey-support-link { transition: none; } }
 
 /* Continuation of the fellowship story, using the existing editorial grid. */
 .hero-supporting { margin-top: 1rem; }

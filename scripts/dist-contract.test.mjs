@@ -297,6 +297,6 @@ test("fellowship journey preserves the three chapters and supporter registration
   assert.ok(positions.every((position) => position >= 0), "all story headings are rendered");
   assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), "the story follows discovery to invitation");
   assert.match(html, /class="fellowship-journey"/);
-  assert.match(html, /href="\/join\/\?role=supporter"/);
+  assert.match(html, /href="\/join\?role=supporter"/);
   assert.doesNotMatch(html, /class="ld-sec fellowship-chapter/);
 });

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { getStage } from "@/brain/gl/live-stage";
-import { copy } from "@/copy";
 
 type Particle = { strand: number; u: number; drift: number; weight: number; phase: number };
 const particles: Particle[] = (() => {
@@ -140,7 +139,7 @@ export function FellowshipJourney() {
         <div className="journey-art-mobile" aria-hidden="true"><JourneyField /></div><h2 className="ld-h2" id="funding-title">Help students take the next step.</h2>
         <p className="ld-sec-lede">A student might need tools to start an apprenticeship, help paying a college application fee, money for a training course, or materials to test a business idea. Higher Ceiling plans to offer grants and scholarships tied to a specific next step a student wants to take.</p>
         <p className="ld-sec-lede">If you’d like to help fund those next steps, tell us how you’d like to support the Fellowship.</p>
-        <a className="hero-invitation funding-invitation" href="/join/?role=supporter"><span>{copy.cta}</span></a>
+        <a className="journey-support-link" href="/join?role=supporter">Support The Fellowship</a>
       </article>
     </div>
   </section>;

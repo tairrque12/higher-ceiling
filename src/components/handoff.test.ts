@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { describe, it } from "node:test";
+import { releaseProgress } from "../brain/story/convergence.ts";
 import {
   BENDS,
   DOT,
@@ -114,15 +115,26 @@ describe("desktop invitation locks", () => {
     assert.equal(join.includes("opacity: 0.1"), false);
   });
 
-  it("keeps the transparent section and the fixed field on the desktop query only", () => {
+  it("keeps the field in the invitation and retains visible keyboard focus without a dotted frame", () => {
     const css = fs.readFileSync(new URL("../styles/landing.css", import.meta.url), "utf8");
-    assert.match(css, /\.invitation-section \{\n  position: relative;[\s\S]*?background: var\(--background\);\n\}/);
-    const desktop = css.slice(css.indexOf("@media (min-width: 768px) and (min-aspect-ratio: 21/20)"));
-    assert.match(desktop, /#join\.invitation-section \{[\s\S]*background: transparent;/);
-    assert.match(desktop, /position: fixed;/);
-    assert.match(desktop, /opacity: var\(--thr-vis, 0\)/);
-    const phone = css.match(/@media \(max-width: 767\.98px\) \{\n  \.invitation-section \{ min-height: 76svh; padding: 7rem 1\.25rem; \}/);
-    assert.ok(phone);
-    assert.equal(phone[0].includes("transparent"), false);
+    const field = fs.readFileSync(new URL("./ThresholdField.tsx", import.meta.url), "utf8");
+    assert.match(css, /#join\.invitation-section \{ background: transparent; \}/);
+    assert.match(css, /\.threshold-field \{[\s\S]*?position: absolute;/);
+    assert.match(css, /#join \.hero-invitation::after \{ display: none; \}/);
+    assert.match(css, /\.hero-invitation:focus-visible[^\{]*\{outline: 2px solid var\(--ring\)/);
+    assert.doesNotMatch(field, /mountDesktopHandoff|buildSlots/);
+  });
+});
+
+describe("invitation particle release", () => {
+  it("starts at viewport entry, resolves before center, and reverses deterministically", () => {
+    const height = 900;
+    assert.equal(releaseProgress(height, height), 0);
+    assert.equal(releaseProgress(height * .95, height), 0);
+    const middle = releaseProgress(height * .60, height);
+    assert.ok(middle > 0 && middle < 1);
+    assert.equal(releaseProgress(height * .25, height), 1);
+    assert.equal(releaseProgress(-height, height), 1);
+    assert.equal(releaseProgress(height * .60, height), middle);
   });
 });
