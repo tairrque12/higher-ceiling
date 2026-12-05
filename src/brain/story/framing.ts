@@ -27,6 +27,8 @@ function stuck(box: Box, sheetTop: number, scrollY: number, scrollable: number):
 /** Apply an off-axis projection so the brain stays optically centred in the
  * actual column. Nothing is clipped or painted over to make room for the type. */
 export function discoveryFrame() {
+  let journey: HTMLElement | null = null;
+  let journeyArts: HTMLElement[] = [];
   return (camera: PerspectiveCamera, width: number, height: number) => {
     if (!document.documentElement.hasAttribute("data-mind-live")) {
       if (camera.view?.enabled) camera.clearViewOffset();
@@ -36,6 +38,20 @@ export function discoveryFrame() {
     const scrollY = window.scrollY;
     const pageBottom = geo.trackTop + geo.trackHeight - scrollY;
     if (pageBottom <= 0) {
+      if (!journey) {
+        journey = document.querySelector<HTMLElement>(".fellowship-journey");
+        if (journey) journeyArts = Array.from(journey.querySelectorAll<HTMLElement>(".journey-art, .journey-art-mobile"));
+      }
+      const art = journeyArts.find((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < height; });
+      const bounds = journey?.getBoundingClientRect();
+      if (art && bounds && bounds.top < height && bounds.bottom > 0) {
+        const rect = art.getBoundingClientRect();
+        const dx = width / 2 - (rect.left + rect.width / 2);
+        const dy = height / 2 - (rect.top + rect.height / 2);
+        if (!camera.view?.enabled || camera.view.offsetX !== dx || camera.view.offsetY !== dy || camera.view.fullWidth !== width || camera.view.fullHeight !== height) camera.setViewOffset(width, height, dx, dy, width, height);
+        const lens = 2 * Math.tan((camera.fov * Math.PI) / 360);
+        return (lens * camera.position.z) / (height * Math.max(2.6 / Math.max(1, rect.width), 2.03 / Math.max(1, rect.height)) + lens * 0.78);
+      }
       if (camera.view?.enabled) camera.clearViewOffset();
       return 0;
     }
