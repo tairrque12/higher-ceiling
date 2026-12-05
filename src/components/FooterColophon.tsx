@@ -49,10 +49,6 @@ export function FooterColophon() {
             </li>
           </ul>
         </nav>
-        <p className="ld-foot-legal">
-          <span>{copy.footer.chapters}</span>
-          <span>{copy.footer.credit}</span>
-        </p>
       </div>
     </footer>
   );

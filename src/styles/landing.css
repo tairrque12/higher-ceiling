@@ -767,15 +767,6 @@ html[data-tier="pending"] .ld-stage {
   display: block;
   margin-top: 0.35rem;
 }
-.mind-conclusion {
-  margin: 1.3rem 0;
-  color: var(--foreground);
-  max-width: 37ch;
-  font: 500 1.24rem/1.45 var(--font-serif);
-}
-.mind-strength .ld-note {
-  max-width: 44ch;
-}
 .mind-art {
   display: none;
 }
@@ -942,10 +933,6 @@ html:not([data-mind-live]) .particle-study:not([data-painted]) {
     margin-top: 0.75rem;
     font-size: 1.09rem;
   }
-  .mind-conclusion {
-    font-size: 1.09rem;
-    margin-block: 0.8rem;
-  }
   .mind-study {
     margin-top: 1rem;
   }
@@ -1011,10 +998,6 @@ html:not([data-mind-live]) .particle-study:not([data-painted]) {
 @media (max-height: 670px) and (min-height: 541px) and (max-width: 767.98px) {
   html[data-mind-live] .mind-art {
     height: 20svh;
-  }
-  .mind-strength .ld-note {
-    font-size: 0.75rem;
-    margin: 0;
   }
   .mind-study {
     margin-top: 0.65rem;
@@ -1486,34 +1469,14 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
 .ld-elsewhere-link:hover .ld-elsewhere-text,
 .ld-elsewhere-link:focus-visible .ld-elsewhere-text { background-size: 100% 1px; }
 .ld-foot-icon { flex: none; }
-.ld-foot-legal {
-  position: absolute;
-  right: 0;
-  bottom: 2.1rem;
-  left: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  margin: 0;
-  padding-inline: var(--ld-pad);
-  color: var(--muted-foreground);
-  font: 400 0.8125rem/1.5 var(--font-sans);
-}
 @media (max-width: 767.98px) {
   .ld-mark-fallback { margin-bottom: 56px; }
-  .ld-foot-pin { padding-bottom: 8.5rem; }
-  .ld-foot-legal {
-    bottom: 1.4rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-  }
+  .ld-foot-pin { padding-bottom: 3rem; }
 }
 @media (min-width: 768px) {
   .ld-foot-pin {
     justify-content: flex-start;
-    padding: 0 var(--ld-pad) 108px;
+    padding: 0 var(--ld-pad) 3rem;
   }
   .ld-mark-fallback { margin-top: calc(var(--ld-head-height) + 1.25rem); margin-bottom: 0; }
   .ld-elsewhere { width: 100%; margin-top: auto; }
@@ -1530,8 +1493,7 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
   }
 }
 @media (min-width: 1100px) {
-  .ld-foot-pin { padding-inline: 5vw; padding-bottom: 152px; }
-  .ld-foot-legal { padding-inline: 5vw; }
+  .ld-foot-pin { padding-inline: 5vw; padding-bottom: 4rem; }
   .ld-elsewhere-list {
     flex-direction: row;
     align-items: center;

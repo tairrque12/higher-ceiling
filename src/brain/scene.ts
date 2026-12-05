@@ -37,7 +37,7 @@ const workshop = [
   "A hands-on workshop lets you find out what you can do.",
   "Try the work yourself.",
   "Notice what holds your attention and where you improve.",
-  "When something clicks, get more chances to go deeper.",
+  "Visit another workplace, try a new task, or get feedback from someone who does the work.",
   "A workshop is a chance to use your hands.",
   "Strengths show up in the doing.",
   "You don't have to name a path first.",
