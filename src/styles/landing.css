@@ -1640,3 +1640,28 @@ html.rq-paused .ld-panel { transition: none; transform: none; }
   .ld-hero { grid-template-columns: minmax(0, 1fr); }
   .ld-hero .ld-copy, .ld-hero .ld-actions { min-width: 0; }
 }
+
+/* One editorial rail and one persistent particle field. */
+.fellowship-journey { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 6rem); padding-inline: clamp(1.25rem, 5vw, 7rem); background: transparent; }
+.journey-copy { grid-column: 1; grid-row: 1; position: relative; min-width: 0; }
+.journey-copy::before { content: ""; position: absolute; left: 0; top: 7rem; bottom: 10rem; width: 1px; background: var(--border); }
+.journey-chapter { position: relative; padding: clamp(3.5rem, 7vh, 5rem) 0 clamp(3.5rem, 7vh, 5rem) clamp(1.25rem, 2.5vw, 2.5rem); }
+.journey-chapter::before { content: ""; position: absolute; left: -2px; top: clamp(3.5rem, 7vh, 5rem); width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+.journey-chapter .ld-h2 { font-size: clamp(2.5rem, 3.6vw, 4.5rem); line-height: 1.04; max-width: 13ch; }
+.journey-chapter .ld-sec-lede { max-width: 37rem; }
+.journey-art { grid-column: 2; grid-row: 1; position: sticky; top: var(--ld-head-height); align-self: start; height: calc(100svh - var(--ld-head-height)); pointer-events: none; }
+.journey-art-mobile { display: none; }
+.journey-field { display: block; width: 100%; height: 100%; pointer-events: none; }
+@media (max-width: 767.98px), (max-aspect-ratio: 21/20) {
+  .fellowship-journey { display: block; padding-inline: var(--ld-pad); }
+  .journey-art { display: none; }
+  .journey-art-mobile { display: block; height: clamp(10rem, 28svh, 17rem); margin: 0 0 1rem; pointer-events: none; }
+  .journey-copy { z-index: 2; }
+  .journey-copy::before { top: 4rem; bottom: 7rem; }
+  .journey-chapter { padding: 2.5rem 0 3.5rem 1.2rem; }
+  .journey-chapter::before { top: 3rem; }
+  .journey-chapter .ld-h2 { font-size: clamp(2.25rem, 8.5vw, 3.6rem); }
+}
+/* When WebGL is unavailable, retain the existing anatomical poster behind the studies. */
+html:not(.rq-gl-on) :is(.journey-art, .journey-art-mobile) { background: url('/landing/poster-light-d.webp') center / contain no-repeat; }
+html.dark:not(.rq-gl-on) :is(.journey-art, .journey-art-mobile) { background-image: url('/landing/poster-dark-d.webp'); }

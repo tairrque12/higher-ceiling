@@ -64,9 +64,11 @@ export function DiscoverySequence() {
       }
       const past = geo.trackTop + geo.trackHeight - y <= 0;
       if (past) {
-        const quiet = discoveryAt(0);
-        setDiscoveryVisual(quiet);
-        setIgniteLevels(quiet.levels);
+        const journey = document.querySelector<HTMLElement>(".fellowship-journey");
+        const active = journey && journey.getBoundingClientRect().bottom > 0;
+        const next = active ? discoveryAt(1, still) : discoveryAt(0);
+        setDiscoveryVisual(next);
+        setIgniteLevels(next.levels);
       } else {
         setDiscoveryVisual(state);
         setIgniteLevels(state.levels);
