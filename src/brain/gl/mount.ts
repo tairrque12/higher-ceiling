@@ -325,6 +325,7 @@ function buildModel(
     uDrift: { value: 1 },
     uSpin: { value: 0 },
     uMark: { value: 0 },
+    uMarkOffset: { value: 0 },
     uRelease: { value: 0 },
     uMarkH: { value: 0.1 },
     uMP: { value: new Vector3(9, 9, 0) },
@@ -700,17 +701,22 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     }
     const k = 1 - Math.exp(-dt * 8);
     const R = markBox.rect;
+    // On phones the footer is in document flow. Move the projected glyph
+    // targets with it without rebuilding the particle buffers during scroll.
+    const markOffset = !opts.embedded && size.width < 768 && S.mark > 0
+      ? (getGeo().footerTop - window.scrollY) : 0;
+    model.wordMat.uniforms.uMarkOffset.value = 2 * markOffset / Math.max(1, size.height);
     // Pointer projection follows the canvas as it enters the footer.
     const pointerY = (1 - pointer.ndc.y) * size.height / 2;
     const lens =
       pointer.has && !pointer.touch && !L.paused && S.mark > 0.6 && S.dive === 0 &&
       pointer.x >= R.x - 20 && pointer.x <= R.x + R.w + 20 &&
-      pointerY >= R.y - 20 && pointerY <= R.y + R.h + 20;
+      pointerY >= R.y + markOffset - 20 && pointerY <= R.y + markOffset + R.h + 20;
     if (lens) {
       raycaster.setFromCamera(pointer.ndc, camera);
       const { origin, direction } = raycaster.ray;
       const t = -origin.z / (direction.z || -1e-6);
-      lensAt.set(origin.x + direction.x * t, origin.y + direction.y * t, 0);
+      lensAt.set(origin.x + direction.x * t, origin.y + direction.y * t + markOffset * 2 * camera.position.z * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, size.height), 0);
     }
     markBox.amt += ((lens ? (L.paused ? 0.6 : 1) : 0) - markBox.amt) * (opts.capture ? 1 : k);
     if (over) cur.lerp(target, opts.capture ? 1 : 1 - Math.exp(-dt * 14));

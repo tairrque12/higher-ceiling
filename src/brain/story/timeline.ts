@@ -68,9 +68,13 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
   const join = (geo.sections.join ?? geo.invitationTop) / height;
   const footer = geo.footerTop / height;
   const pinH = geo.footPin / height;
-  const pourStart = footer - 0.25;
-  const pourDuration = 0.25 + 0.75 * pinH;
   const total = ScrollTrigger.maxScroll(window) / height;
+  // A compact phone footer enters in normal flow and may never reach the top.
+  const compactFooter = width < 768;
+  const pourStart = compactFooter ? Math.min(total - 0.15, footer - 0.95) : footer - 0.25;
+  const pourDuration = compactFooter ? Math.max(0.01, total - pourStart) : 0.25 + 0.75 * pinH;
+  const joinStart = compactFooter ? pourStart - 0.55 : Math.max(join - 0.2, footer - 0.85);
+  const idleStart = Math.max(strength + STORY.idleLead, (compactFooter ? Math.min(join, joinStart) : join) - 0.8);
   return gsap
     .timeline({
       defaults: { ease: STORY.ease },
@@ -84,8 +88,8 @@ function buildTimeline(story: Story, width: number, height: number, stacked: boo
     })
     .to(story, { ...p.exposure, duration: 0.65 }, Math.max(0.15, exposure - 0.5))
     .to(story, { ...p.strength, duration: 0.75 }, Math.max(exposure + 0.5, strength - 0.4))
-    .to(story, { ...p.idle, duration: 0.8 }, Math.max(strength + STORY.idleLead, join - 0.8))
-    .to(story, { ...p.join, duration: 0.55 }, Math.max(join - 0.2, footer - 0.85))
+    .to(story, { ...p.idle, duration: compactFooter ? Math.max(0.01, joinStart - idleStart) : 0.8 }, idleStart)
+    .to(story, { ...p.join, duration: 0.55 }, joinStart)
     .to(story, { ...p.mark, duration: pourDuration, ease: "power1.out" }, pourStart)
     .set({}, {}, total);
 }
