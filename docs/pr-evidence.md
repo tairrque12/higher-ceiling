@@ -2,6 +2,8 @@
 
 A pull request body has to show proof against its acceptance criteria before review. `scripts/check-pr-evidence.mjs` is the checker. `scripts/lib/pr-evidence.mjs` holds the rules and does no I/O.
 
+GitHub copies `.github/pull_request_template.md` into the body when someone opens a pull request. It reads that file from the repository's default branch, so the template is what new pull requests show after this change is on `main`.
+
 ## How the checker works
 
 Pass a file path, or pipe the body on stdin:
