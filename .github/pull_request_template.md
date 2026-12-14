@@ -14,7 +14,7 @@ This comment is guidance. It does not count as content.
 <!--
 One checklist item per acceptance criterion. Under each item, add a phone screenshot and a desktop screenshot, or a screen recording, of the real flow on the preview URL.
 Capture the flow with a headless browser run such as Playwright when you can.
-The checker ignores this comment. It accepts a markdown image, an img tag with a non-empty src, a GitHub user-attachments URL, or a link ending in .png .jpg .jpeg .webp .gif .mp4 .mov or .webm.
+The checker ignores this comment, code fences, and inline code. It accepts a markdown image, an img tag with a non-empty src, a GitHub user-attachments URL, or a link ending in .png .jpg .jpeg .webp .gif .mp4 .mov or .webm. A repeated heading fails.
 Example, which you should replace with real captures:
 - [ ] Criterion
   Phone: ![phone](https://example.com/phone.png)

@@ -18,12 +18,88 @@ export function stripHtmlComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, "");
 }
 
+function fenceOpen(line) {
+  const tick = /^[ \t]*(`{3,})([^`]*)$/.exec(line);
+  if (tick) return { char: "`", len: tick[1].length };
+  const tilde = /^[ \t]*(~{3,})(.*)$/.exec(line);
+  if (tilde) return { char: "~", len: tilde[1].length };
+  return null;
+}
+
+function fenceClose(line, open) {
+  const match = /^[ \t]*([`~]+)\s*$/.exec(line);
+  if (!match) return false;
+  const marker = match[1];
+  return marker[0] === open.char && marker.length >= open.len;
+}
+
+export function stripFencedCode(text) {
+  const lines = String(text).split(/\r?\n/);
+  const kept = [];
+  for (let i = 0; i < lines.length; i++) {
+    const open = fenceOpen(lines[i]);
+    if (!open) {
+      kept.push(lines[i]);
+      continue;
+    }
+    i += 1;
+    while (i < lines.length && !fenceClose(lines[i], open)) i += 1;
+    kept.push("");
+  }
+  return kept.join("\n");
+}
+
+export function stripInlineCode(text) {
+  const source = String(text);
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    if (source[i] !== "`") {
+      out += source[i];
+      i += 1;
+      continue;
+    }
+    let width = 0;
+    while (source[i + width] === "`") width += 1;
+    let search = i + width;
+    let found = -1;
+    while (search < source.length) {
+      if (source[search] !== "`") {
+        search += 1;
+        continue;
+      }
+      let run = 0;
+      while (source[search + run] === "`") run += 1;
+      if (run === width) {
+        found = search;
+        break;
+      }
+      search += run;
+    }
+    if (found === -1) {
+      out += source.slice(i, i + width);
+      i += width;
+      continue;
+    }
+    out += " ";
+    i = found + width;
+  }
+  return out;
+}
+
+export function preparePrBody(text) {
+  return stripHtmlComments(stripInlineCode(stripFencedCode(text)));
+}
+
 export function sectionBodies(markdown) {
   const sections = new Map();
+  const duplicates = new Set();
   let title = null;
   let lines = [];
   const flush = () => {
-    if (title !== null && !sections.has(title)) sections.set(title, lines.join("\n"));
+    if (title === null) return;
+    if (sections.has(title)) duplicates.add(title);
+    else sections.set(title, lines.join("\n"));
   };
   for (const line of markdown.split(/\r?\n/)) {
     const match = /^##\s+(.+?)\s*$/.exec(line);
@@ -36,7 +112,7 @@ export function sectionBodies(markdown) {
     if (title !== null) lines.push(line);
   }
   flush();
-  return sections;
+  return { sections, duplicates };
 }
 
 function visibleText(section) {
@@ -88,10 +164,14 @@ export function hasHttpsUrl(text) {
 export function checkPrEvidence(body) {
   const errors = [];
   const source = typeof body === "string" ? body : "";
-  const sections = sectionBodies(stripHtmlComments(source));
+  const { sections, duplicates } = sectionBodies(preparePrBody(source));
 
   for (const title of REQUIRED_SECTIONS) {
     const heading = `## ${title}`;
+    if (duplicates.has(title)) {
+      errors.push(`Duplicate section: ${heading}`);
+      continue;
+    }
     if (!sections.has(title)) {
       errors.push(`Missing section: ${heading}`);
       continue;

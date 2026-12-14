@@ -21,7 +21,7 @@ The body needs these headings. Order does not matter. The template in `.github/p
 4. `## Preview URL`
 5. `## Build and test output`
 
-HTML comments are stripped first, then leftover whitespace. A section that is only a comment is empty. The template keeps its guidance in comments so an unfilled body fails.
+Fenced code blocks (a line of three or more backticks, or ~~~, with any info string), inline code spans, and HTML comments are removed before headings are parsed and before a section is checked for text, an image, or an https URL. A heading that appears twice fails. A section that is only a comment, a fence, or inline code is empty. The template keeps its guidance in comments so an unfilled body fails.
 
 Rules:
 

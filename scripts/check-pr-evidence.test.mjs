@@ -125,6 +125,81 @@ test("rejects evidence that names a file type but does not link one", () => {
   );
 });
 
+test("rejects evidence whose only media link is inside a code fence", () => {
+  const fences = [
+    "```\n![phone](https://example.com/phone.png)\n```",
+    "```markdown\n![desktop](desktop.png)\n```",
+    "~~~\n[clip](https://example.com/flow.mp4)\n~~~",
+    "~~~text\n<img src=\"phone.webp\">\n~~~",
+  ];
+  for (const sample of fences) {
+    const result = checkPrEvidence(prBody({ evidence: `- [x] Sample below\n${sample}` }));
+    assert.equal(result.ok, false, sample);
+    assert.ok(
+      result.errors.some((error) => error.startsWith("## Acceptance criteria and evidence must include an image or video link")),
+      result.errors.join("\n"),
+    );
+  }
+});
+
+test("rejects media and preview URLs that appear only in inline code", () => {
+  const result = checkPrEvidence(
+    prBody({
+      evidence: "- [x] Sample `![phone](https://example.com/phone.png)`",
+      preview: "Preview: `https://preview.example.com/pr`",
+    }),
+  );
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.errors.some((error) => error.startsWith("## Acceptance criteria and evidence must include an image or video link")),
+    result.errors.join("\n"),
+  );
+  assert.ok(result.errors.includes("## Preview URL must contain an https URL"), result.errors.join("\n"));
+});
+
+test("treats a section whose only content is a code fence as empty", () => {
+  const result = checkPrEvidence(prBody({ story: "```\nhttps://github.com/tairrque12/higher-ceiling/issues/1\n```" }));
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.includes("Empty section: ## Story link"), result.errors.join("\n"));
+});
+
+test("does not count a heading that appears only inside a code fence", () => {
+  const body = prBody().replace(
+    "## Acceptance criteria and evidence",
+    "```markdown\n## Acceptance criteria and evidence\n![phone](https://example.com/phone.png)\n```",
+  );
+  const result = checkPrEvidence(body);
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.errors.includes("Missing section: ## Acceptance criteria and evidence"),
+    result.errors.join("\n"),
+  );
+});
+
+test("still accepts a capture that sits outside a fence", () => {
+  const result = checkPrEvidence(
+    prBody({
+      evidence: "- [x] Real flow\n![phone](https://example.com/phone.png)\n```\n![ignored](ignored.png)\n```",
+    }),
+  );
+  assert.deepEqual(result, { ok: true, errors: [] });
+});
+
+test("does not treat a fenced copy of a heading as a duplicate", () => {
+  const body = `${prBody()}\n\`\`\`markdown\n## Acceptance criteria and evidence\n![phone](phone.png)\n\`\`\`\n`;
+  assert.deepEqual(checkPrEvidence(body), { ok: true, errors: [] });
+});
+
+test("fails when a real heading is duplicated, whichever copy has the content", () => {
+  const again = "\n## Acceptance criteria and evidence\n![phone](https://example.com/phone.png)\n";
+  const filledThenAgain = checkPrEvidence(prBody() + again);
+  const emptyThenFilled = checkPrEvidence(prBody({ evidence: "   " }) + again);
+  for (const result of [filledThenAgain, emptyThenFilled]) {
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.errors, ["Duplicate section: ## Acceptance criteria and evidence"]);
+  }
+});
+
 test("does not count media hidden in an HTML comment", () => {
   const result = checkPrEvidence(
     prBody({
