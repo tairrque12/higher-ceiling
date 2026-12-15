@@ -36,6 +36,7 @@ import { makeEtching } from "./etching";
 import { discoveryFrame } from "../story/framing";
 import { getGeo } from "../story/geometry";
 import { releaseProgress } from "../story/convergence";
+import { nextFrameHold } from "./hold";
 import { clamp, discoveryVisual } from "@/brain/discovery";
 import { sceneFor } from "@/brain/scene";
 import { selectedPathway } from "@/brain/selection";
@@ -643,6 +644,8 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
       if (gpuQuery) gl.endQuery(timerExt.TIME_ELAPSED_EXT);
     } else renderer.render(scene, camera);
   };
+  let heldEmpty = false;
+  let skipped = false;
   const frame = (rawDt: number) => {
     const cpu0 = perfMon.flag ? performance.now() : 0;
     const L = live;
@@ -827,7 +830,18 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     ctx.width = size.width;
     ctx.height = size.height;
     frameHooks.forEach((fn) => fn(ctx));
-    renderScene();
+    // Once the invitation has released every particle off-screen and the
+    // colophon has not started to pour, the frame is empty. Draw that empty
+    // frame once, then hold it; scroll wakes the loop again.
+    const hold = nextFrameHold(heldEmpty, {
+      embedded: Boolean(opts.embedded),
+      capture: Boolean(opts.capture),
+      release,
+      mark: S.mark,
+    });
+    if (hold.draw) renderScene();
+    heldEmpty = hold.heldEmpty;
+    skipped = hold.stop;
     if (perfMon.flag) perfMon.pushCpu(performance.now(), performance.now() - cpu0);
 
     if (!opts.capture) {
@@ -867,6 +881,10 @@ function startScene(renderer: WebGLRenderer, model: SceneModel, opts: StageOptio
     frame(dt);
     framesDrawn += 1;
     perfMon.paint(now);
+    if (skipped) {
+      raf = 0;
+      return;
+    }
     // Let the driver queue draws without a synchronous GPU readback.
     const slow = performance.now() - started > 16;
     // Tier B holds a still after a couple of frames, unless the hover ramp is
@@ -1144,7 +1162,9 @@ export async function mountStage(opts: StageOptions): Promise<StageHandle> {
   const leaveTarget = opts.embedded ? opts.canvas : document.documentElement;
   const renderer = new WebGLRenderer({
     canvas: opts.canvas,
-    antialias: opts.tier === "A",
+    // Point sprites and alpha-tested word quads are already soft-edged; 4x MSAA
+    // roughly doubled GPU time per frame in measurement with no visible gain.
+    antialias: false,
     alpha: true,
     powerPreference: opts.tier === "A" ? "high-performance" : "low-power",
     preserveDrawingBuffer: opts.capture,
