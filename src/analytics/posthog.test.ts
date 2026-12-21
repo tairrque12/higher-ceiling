@@ -5,14 +5,19 @@ import { describe, it } from "node:test";
 import {
   APP_SUPER_PROPERTY,
   DEFAULT_POSTHOG_HOST,
+  EXCEPTION_PII_PROPERTY_KEYS,
   FORM_FIELD_PROPERTY_KEYS,
   assetsHostFromApiHost,
   attachSpaPageviews,
+  beforeSend,
   buildPostHogInitConfig,
   initPostHog,
   installPostHogSnippet,
+  isExcludedExceptionPath,
   resolvePostHogEnv,
+  sanitizeExceptionProperties,
   stripFormProperties,
+  stripUrlQueryAndHash,
   type PostHogStub,
 } from "./posthog.ts";
 
@@ -106,14 +111,16 @@ describe("resolvePostHogEnv", () => {
 });
 
 describe("buildPostHogInitConfig", () => {
-  it("configures youth PII masking, heatmaps, pageview/pageleave, and autocapture ignorelists", () => {
+  it("configures youth PII masking, heatmaps, pageview/pageleave, exception capture, and autocapture ignorelists", () => {
     const config = buildPostHogInitConfig("https://us.i.posthog.com");
     assert.equal(config.api_host, "https://us.i.posthog.com");
     assert.equal(config.capture_pageview, true);
     assert.equal(config.capture_pageleave, true);
     assert.equal(config.enable_heatmaps, true);
+    assert.equal(config.capture_exceptions, true);
     assert.equal(config.mask_all_text, true);
     assert.equal(config.mask_all_element_attributes, true);
+    assert.equal(config.before_send, beforeSend);
     assert.deepEqual(config.autocapture.element_attribute_ignorelist, [
       "value",
       "placeholder",
@@ -133,6 +140,26 @@ describe("initPostHog", () => {
     assert.deepEqual(result, { enabled: false, reason: "missing-key" });
     assert.equal(scripts.length, 0);
     assert.equal(win.posthog, undefined);
+  });
+
+  it("passes capture_exceptions: true when the env key is configured, and stays a clean no-op when unset", () => {
+    const unset = mockWindow();
+    const unsetResult = initPostHog({ VITE_PUBLIC_POSTHOG_KEY: "" }, unset.win as never);
+    assert.deepEqual(unsetResult, { enabled: false, reason: "missing-key" });
+    assert.equal(unset.scripts.length, 0);
+
+    const set = mockWindow();
+    const result = initPostHog(
+      {
+        VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key",
+        VITE_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
+      },
+      set.win as never,
+    );
+    assert.equal(result.enabled, true);
+    if (!result.enabled) return;
+    assert.equal(result.config.capture_exceptions, true);
+    assert.equal(result.config.before_send, beforeSend);
   });
 
   it("loads the snippet, inits with privacy options, and registers app: higher-ceiling", () => {
@@ -161,12 +188,31 @@ describe("initPostHog", () => {
     assert.equal(result.config.capture_pageview, true);
     assert.equal(result.config.capture_pageleave, true);
     assert.equal(result.config.enable_heatmaps, true);
+    assert.equal(result.config.capture_exceptions, true);
+    assert.equal(result.config.mask_all_text, true);
+    assert.equal(result.config.mask_all_element_attributes, true);
 
     const queuedRegister = stub.find(
       (entry) => Array.isArray(entry) && entry[0] === "register",
     ) as unknown[] | undefined;
     assert.ok(queuedRegister, "register was queued on the stub");
     assert.deepEqual(queuedRegister[1], { app: "higher-ceiling" });
+    assert.deepEqual(APP_SUPER_PROPERTY, { app: "higher-ceiling" });
+  });
+
+  it("keeps posthog.register({ app: \"higher-ceiling\" }) intact on init", () => {
+    const { win } = mockWindow();
+    initPostHog(
+      {
+        VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key",
+        VITE_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
+      },
+      win as never,
+    );
+    const queuedRegister = win.posthog!.find(
+      (entry) => Array.isArray(entry) && entry[0] === "register",
+    ) as unknown[] | undefined;
+    assert.deepEqual(queuedRegister, ["register", { app: "higher-ceiling" }]);
     assert.deepEqual(APP_SUPER_PROPERTY, { app: "higher-ceiling" });
   });
 
@@ -180,6 +226,126 @@ describe("initPostHog", () => {
     assert.deepEqual(
       posthog.find((entry) => Array.isArray(entry) && entry[0] === "register"),
       ["register", { app: "higher-ceiling" }],
+    );
+  });
+});
+
+describe("beforeSend youth PII protection for $exception", () => {
+  it("classifies /admin, /admin/*, and /api/* as excluded exception routes", () => {
+    assert.equal(isExcludedExceptionPath("/admin"), true);
+    assert.equal(isExcludedExceptionPath("/admin/users"), true);
+    assert.equal(isExcludedExceptionPath("/admin/users/1"), true);
+    assert.equal(isExcludedExceptionPath("/api"), true);
+    assert.equal(isExcludedExceptionPath("/api/interest"), true);
+    assert.equal(isExcludedExceptionPath("/"), false);
+    assert.equal(isExcludedExceptionPath("/join"), false);
+    assert.equal(isExcludedExceptionPath("/privacy"), false);
+  });
+
+  it("strips URL query strings and hashes", () => {
+    assert.equal(
+      stripUrlQueryAndHash("https://higherceiling.org/join?email=youth@example.com#section"),
+      "https://higherceiling.org/join",
+    );
+    assert.equal(stripUrlQueryAndHash("/join?phone=555#top"), "/join");
+  });
+
+  it("strips youth PII keys and URL query/hash from exception properties", () => {
+    const cleaned = sanitizeExceptionProperties({
+      $pathname: "/join",
+      $current_url: "https://higherceiling.org/join?email=youth@example.com#form",
+      $referrer: "https://example.com/ref?token=abc#x",
+      email: "youth@example.com",
+      phone: "555-0100",
+      name: "Ada",
+      dob: "2008-01-01",
+      address: "1 Main St",
+      message: "help me apply",
+      notes: "mentor asked",
+      safe: "keep-me",
+    });
+    assert.deepEqual(cleaned, {
+      $pathname: "/join",
+      $current_url: "https://higherceiling.org/join",
+      $referrer: "https://example.com/ref",
+      safe: "keep-me",
+    });
+    for (const key of EXCEPTION_PII_PROPERTY_KEYS) {
+      assert.equal((cleaned as Record<string, unknown> | undefined)?.[key], undefined);
+    }
+  });
+
+  it("drops $exception events on excluded routes via before_send", () => {
+    assert.equal(
+      beforeSend({
+        event: "$exception",
+        properties: { $pathname: "/admin" },
+      }),
+      null,
+    );
+    assert.equal(
+      beforeSend({
+        event: "$exception",
+        properties: { $pathname: "/admin/settings" },
+      }),
+      null,
+    );
+    assert.equal(
+      beforeSend({
+        event: "$exception",
+        properties: {
+          $current_url: "https://higherceiling.org/api/interest?email=youth@example.com",
+        },
+      }),
+      null,
+    );
+  });
+
+  it("lets $exception events through before_send with PII and URL query/hash scrubbed", () => {
+    const result = beforeSend({
+      event: "$exception",
+      properties: {
+        $pathname: "/join",
+        $current_url: "https://higherceiling.org/join?email=youth@example.com#form",
+        email: "youth@example.com",
+        phone: "555",
+        name: "Ada",
+        safe: true,
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.event, "$exception");
+    assert.deepEqual(result.properties, {
+      $pathname: "/join",
+      $current_url: "https://higherceiling.org/join",
+      safe: true,
+    });
+  });
+
+  it("passes non-exception events through before_send unchanged", () => {
+    const pageview = {
+      event: "$pageview",
+      properties: { $pathname: "/admin", email: "keep-for-non-exception-test" },
+    };
+    assert.equal(beforeSend(pageview), pageview);
+    assert.equal(beforeSend(null), null);
+  });
+
+  it("wires before_send into the init config used when the env key is set", () => {
+    const { win } = mockWindow();
+    const result = initPostHog(
+      { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" },
+      win as never,
+    );
+    assert.equal(result.enabled, true);
+    if (!result.enabled) return;
+    assert.equal(result.config.before_send, beforeSend);
+    assert.equal(
+      result.config.before_send({
+        event: "$exception",
+        properties: { $pathname: "/api/interest" },
+      }),
+      null,
     );
   });
 });
