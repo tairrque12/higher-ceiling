@@ -14,6 +14,12 @@
 /join/
   Cache-Control: no-cache
 
+/privacy
+  Cache-Control: no-cache
+
+/privacy/
+  Cache-Control: no-cache
+
 # Anything under /assets/ that is not a real build file is a 404 (see public/assets/404.html).
 # Never cache that. Real files get their own immutable rule from scripts/write-headers.mjs;
 # do not add an immutable wildcard here (it would also stamp the 404).

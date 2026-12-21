@@ -1468,6 +1468,79 @@ html:not(.rq-gl-on) .ld-foot { background: var(--background); }
 .ld-elsewhere-link:hover .ld-elsewhere-text,
 .ld-elsewhere-link:focus-visible .ld-elsewhere-text { background-size: 100% 1px; }
 .ld-foot-icon { flex: none; }
+.ld-foot-privacy {
+  position: relative;
+  z-index: 1;
+  margin: 1.25rem 0 0;
+  max-width: 36rem;
+  color: var(--muted-foreground);
+  font: 400 0.85rem/1.5 var(--font-sans);
+}
+
+.privacy-page {
+  min-height: 100svh;
+  color: var(--foreground);
+  background:
+    radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ld-warm) 8%, var(--background)), var(--background) 42%);
+}
+.privacy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5rem;
+  padding: 1rem clamp(1.25rem, 5vw, 5rem);
+  border-bottom: 1px solid var(--input);
+}
+.privacy-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font: 700 0.78rem/1 var(--font-serif);
+  letter-spacing: 0.18em;
+  text-decoration: none;
+}
+.privacy-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font: 500 0.85rem/1.4 var(--font-sans);
+  text-decoration: none;
+}
+.privacy-return:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.privacy-main {
+  width: min(100% - 2.5rem, 40rem);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 5rem) 0 6rem;
+}
+.privacy-eyebrow {
+  margin: 0;
+  color: var(--primary);
+  font: 500 0.72rem/1.5 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.privacy-main h1 {
+  margin: 0.75rem 0 0;
+  font: 450 clamp(2.4rem, 5vw, 3.6rem)/1.05 var(--font-serif);
+  letter-spacing: -0.04em;
+}
+.privacy-main p {
+  margin: 1.1rem 0 0;
+  color: var(--text-reading);
+  font: 400 1.12rem/1.55 var(--font-serif);
+}
+.privacy-contact {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+}
 @media (min-width: 768px) {
   .ld-foot-pin {
     justify-content: flex-start;

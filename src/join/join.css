@@ -1,5 +1,6 @@
 .join-page { min-height:100svh; color:var(--foreground); background:var(--background); }
 .join-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:5rem; padding:1rem clamp(1.25rem,5vw,5rem); border-bottom:1px solid var(--input); }
+.join-header-links { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; justify-content:flex-end; }
 .join-wordmark { display:inline-flex; align-items:center; min-height:44px; color:inherit; font:700 .78rem/1 var(--font-serif); letter-spacing:.18em; text-decoration:none; }
 .join-return { display:inline-flex; align-items:center; min-height:44px; color:var(--primary); font:500 .85rem/1.4 var(--font-sans); text-decoration:none; }
 .join-return:hover,.join-back-link:hover { text-decoration:underline; text-underline-offset:.25em; }
