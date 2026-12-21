@@ -1,3 +1,4 @@
+import { privacyCopy } from "@/analytics/privacy";
 import { copy } from "@/copy";
 
 function Icon({ d }: { d: string }) {
@@ -47,8 +48,15 @@ export function FooterColophon() {
                 </span>
               </a>
             </li>
+            <li>
+              <a className="ld-elsewhere-link" href="/privacy">
+                <Icon d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4Z" />
+                <span className="ld-elsewhere-text">{privacyCopy.footerLink}</span>
+              </a>
+            </li>
           </ul>
         </nav>
+        <p className="ld-foot-privacy">{privacyCopy.footerNotice}</p>
       </div>
     </footer>
   );

@@ -8,6 +8,26 @@ const vite = await createServer({
   logLevel: "error",
 });
 
+function writeRoute(template, body, { dir, title, description, url }) {
+  fs.mkdirSync(dir, { recursive: true });
+  const replacements = [
+    [/<title>[^<]*<\/title>/, `<title>${title}</title>`],
+    [/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${description}" />`],
+    [/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${url}" />`],
+    ...["og:title", "og:description", "og:url", "twitter:title", "twitter:description"].map((name) => {
+      const attribute = name.startsWith("og:") ? "property" : "name";
+      const value = name.endsWith(":title") ? title : name.endsWith(":description") ? description : url;
+      return [new RegExp(`<meta ${attribute}="${name}" content="[^"]*"\\s*\\/>`), `<meta ${attribute}="${name}" content="${value}" />`];
+    }),
+  ];
+  let next = template;
+  for (const [pattern, replacement] of replacements) {
+    if (!pattern.test(next)) throw new Error(`metadata tag missing for ${url}: ${pattern}`);
+    next = next.replace(pattern, replacement);
+  }
+  fs.writeFileSync(path.join(dir, "index.html"), next.replace("<!--app-->", body));
+}
+
 try {
   const loaded = await vite.ssrLoadModule("/src/entry-server.tsx");
   const html = loaded.render();
@@ -16,29 +36,24 @@ try {
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
   if (!html.includes("Think Bigger, Dream Bigger.")) throw new Error("prerender missed the motto");
-  const join = loaded.render("/join");
-  const joinDir = path.resolve("dist/join");
-  fs.mkdirSync(joinDir, { recursive: true });
-  const joinTitle = "Join The Higher Ceiling Fellowship";
-  const joinDescription = "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.";
-  const joinUrl = "https://higherceiling.org/join";
-  const replacements = [
-    [/<title>[^<]*<\/title>/, `<title>${joinTitle}</title>`],
-    [/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${joinDescription}" />`],
-    [/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${joinUrl}" />`],
-    ...["og:title", "og:description", "og:url", "twitter:title", "twitter:description"].map((name) => {
-      const attribute = name.startsWith("og:") ? "property" : "name";
-      const value = name.endsWith(":title") ? joinTitle : name.endsWith(":description") ? joinDescription : joinUrl;
-      return [new RegExp(`<meta ${attribute}="${name}" content="[^"]*"\\s*\\/>`), `<meta ${attribute}="${name}" content="${value}" />`];
-    }),
-  ];
-  let joinTemplate = template;
-  for (const [pattern, replacement] of replacements) {
-    if (!pattern.test(joinTemplate)) throw new Error(`join metadata tag missing: ${pattern}`);
-    joinTemplate = joinTemplate.replace(pattern, replacement);
-  }
-  fs.writeFileSync(path.join(joinDir, "index.html"), joinTemplate.replace("<!--app-->", join));
-  console.log(`prerendered ${html.length} characters and /join`);
+
+  writeRoute(template, loaded.render("/join"), {
+    dir: path.resolve("dist/join"),
+    title: "Join The Higher Ceiling Fellowship",
+    description:
+      "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.",
+    url: "https://higherceiling.org/join",
+  });
+
+  writeRoute(template, loaded.render("/privacy"), {
+    dir: path.resolve("dist/privacy"),
+    title: "Privacy — Higher Ceiling",
+    description:
+      "Higher Ceiling uses PostHog for analytics, heatmaps, and session replays. Form inputs and text are masked. Visitor data is never sold.",
+    url: "https://higherceiling.org/privacy",
+  });
+
+  console.log(`prerendered ${html.length} characters, /join, and /privacy`);
 } finally {
   await vite.close();
 }

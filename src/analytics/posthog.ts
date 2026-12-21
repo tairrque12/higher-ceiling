@@ -1,0 +1,226 @@
+/**
+ * Lightweight PostHog browser snippet loader.
+ * Loads array.js from the configured assets host — no posthog-js npm dependency.
+ */
+
+export const APP_SUPER_PROPERTY = { app: "higher-ceiling" } as const;
+
+export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+
+/** Form field keys that must never leave the browser as PostHog event properties. */
+export const FORM_FIELD_PROPERTY_KEYS = [
+  "first",
+  "last",
+  "email",
+  "phone",
+  "year",
+  "field",
+  "organization",
+  "website",
+  "company",
+  "value",
+  "placeholder",
+  "$input_value",
+] as const;
+
+export type PostHogEnv = {
+  VITE_PUBLIC_POSTHOG_KEY?: string;
+  VITE_PUBLIC_POSTHOG_HOST?: string;
+};
+
+export type PostHogStub = Array<unknown> & {
+  init: (token: string, config?: Record<string, unknown>, name?: string) => void;
+  register: (properties: Record<string, unknown>) => void;
+  capture: (event: string, properties?: Record<string, unknown>) => void;
+  people?: PostHogStub;
+  _i?: unknown[];
+  __SV?: number;
+  [key: string]: unknown;
+};
+
+export type PostHogInitConfig = {
+  api_host: string;
+  autocapture: {
+    element_attribute_ignorelist: string[];
+  };
+  mask_all_text: true;
+  mask_all_element_attributes: true;
+  capture_pageview: true;
+  capture_pageleave: true;
+  enable_heatmaps: true;
+  session_recording: {
+    maskAllInputs: true;
+    maskTextSelector: "*";
+  };
+};
+
+export function resolvePostHogEnv(env: PostHogEnv = import.meta.env as PostHogEnv): {
+  key: string;
+  host: string;
+  enabled: boolean;
+} {
+  const key = String(env.VITE_PUBLIC_POSTHOG_KEY ?? "").trim();
+  const host = String(env.VITE_PUBLIC_POSTHOG_HOST ?? "").trim() || DEFAULT_POSTHOG_HOST;
+  return { key, host, enabled: key.length > 0 };
+}
+
+export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
+  return {
+    api_host: apiHost,
+    autocapture: {
+      element_attribute_ignorelist: ["value", "placeholder", "aria-label"],
+    },
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    capture_pageview: true,
+    capture_pageleave: true,
+    enable_heatmaps: true,
+    session_recording: {
+      maskAllInputs: true,
+      maskTextSelector: "*",
+    },
+  };
+}
+
+/** Strip known form-field keys so custom captures never send youth PII. */
+export function stripFormProperties(
+  properties: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!properties) return undefined;
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(properties)) {
+    if ((FORM_FIELD_PROPERTY_KEYS as readonly string[]).includes(key)) continue;
+    cleaned[key] = value;
+  }
+  return cleaned;
+}
+
+export function assetsHostFromApiHost(apiHost: string): string {
+  return apiHost.replace(".i.posthog.com", "-assets.i.posthog.com");
+}
+
+type SnippetDocument = Pick<Document, "createElement" | "getElementsByTagName">;
+
+type SnippetWindow = {
+  posthog?: PostHogStub;
+  document: SnippetDocument;
+};
+
+function asStub(value: unknown): PostHogStub {
+  return value as PostHogStub;
+}
+
+/**
+ * Install the official PostHog stub + async array.js loader onto `win`.
+ * Mirrors PostHog's browser snippet: `posthog` is an array that queues calls.
+ */
+export function installPostHogSnippet(win: SnippetWindow, apiHost: string): PostHogStub {
+  const existing = win.posthog;
+  if (existing?.__SV) return existing;
+
+  const stub = asStub((win.posthog = asStub(existing || [])));
+  stub._i = stub._i || [];
+  stub.__SV = 1;
+
+  stub.init = function init(token, config, name) {
+    function makeMethod(target: PostHogStub, method: string) {
+      const parts = method.split(".");
+      let current: PostHogStub = target;
+      let key = method;
+      if (parts.length === 2) {
+        current = asStub((target[parts[0]] = asStub(target[parts[0]] || [])));
+        key = parts[1];
+      }
+      current[key] = function queued(this: PostHogStub, ...args: unknown[]) {
+        current.push([key, ...args]);
+      };
+    }
+
+    const script = win.document.createElement("script") as HTMLScriptElement;
+    script.type = "text/javascript";
+    script.crossOrigin = "anonymous";
+    script.async = true;
+    script.src = `${assetsHostFromApiHost(apiHost)}/static/array.js`;
+    const first = win.document.getElementsByTagName("script")[0];
+    first?.parentNode?.insertBefore(script, first);
+
+    let instance = stub;
+    let instanceName = name;
+    if (typeof instanceName !== "undefined") {
+      instance = asStub((stub[instanceName] = asStub(stub[instanceName] || [])));
+    } else {
+      instanceName = "posthog";
+    }
+
+    instance.people = asStub(instance.people || []);
+    const methods =
+      "capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(
+        " ",
+      );
+    for (const method of methods) makeMethod(instance, method);
+    stub._i!.push([token, config, instanceName]);
+  };
+
+  return stub;
+}
+
+type HistoryWindow = SnippetWindow & {
+  location: { pathname: string; search: string };
+  history: History;
+  addEventListener(type: "popstate", listener: () => void): void;
+  removeEventListener(type: "popstate", listener: () => void): void;
+};
+
+/** Capture $pageview when the SPA path changes via history API or back/forward. */
+export function attachSpaPageviews(win: HistoryWindow, posthog: PostHogStub): () => void {
+  let lastPath = `${win.location.pathname}${win.location.search}`;
+  const track = () => {
+    const next = `${win.location.pathname}${win.location.search}`;
+    if (next === lastPath) return;
+    lastPath = next;
+    posthog.capture("$pageview");
+  };
+
+  const originalPush = win.history.pushState.bind(win.history);
+  const originalReplace = win.history.replaceState.bind(win.history);
+  win.history.pushState = function pushState(...args: Parameters<History["pushState"]>) {
+    originalPush(...args);
+    track();
+  };
+  win.history.replaceState = function replaceState(...args: Parameters<History["replaceState"]>) {
+    originalReplace(...args);
+    track();
+  };
+  win.addEventListener("popstate", track);
+
+  return () => {
+    win.history.pushState = originalPush;
+    win.history.replaceState = originalReplace;
+    win.removeEventListener("popstate", track);
+  };
+}
+
+export type InitPostHogResult =
+  | { enabled: false; reason: "missing-key" }
+  | { enabled: true; key: string; host: string; config: PostHogInitConfig };
+
+/**
+ * Initialize PostHog when VITE_PUBLIC_POSTHOG_KEY is set.
+ * No-op (no script, no network) when the key is empty/unset.
+ */
+export function initPostHog(
+  env: PostHogEnv = import.meta.env as PostHogEnv,
+  win: HistoryWindow | undefined = typeof window === "undefined" ? undefined : (window as unknown as HistoryWindow),
+): InitPostHogResult {
+  const { key, host, enabled } = resolvePostHogEnv(env);
+  if (!enabled || !win) {
+    return { enabled: false, reason: "missing-key" };
+  }
+
+  const config = buildPostHogInitConfig(host);
+  const posthog = installPostHogSnippet(win, host);
+  posthog.init(key, config);
+  posthog.register({ ...APP_SUPER_PROPERTY });
+  attachSpaPageviews(win, posthog);
+  return { enabled: true, key, host, config };
+}

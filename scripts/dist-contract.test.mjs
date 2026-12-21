@@ -70,13 +70,13 @@ test("(2) every asset the HTML references is a real file with an immutable rule"
 });
 
 test("(3) HTML routes revalidate on every visit", () => {
-  for (const route of ["/", "/join", "/join/"]) {
+  for (const route of ["/", "/join", "/join/", "/privacy", "/privacy/"]) {
     assert.equal(cc(route), "no-cache", route);
   }
 });
 
 test("(3) every prerendered HTML file has a no-cache route", () => {
-  assert.ok(exists("index.html") && exists("join/index.html"), "prerendered routes missing");
+  assert.ok(exists("index.html") && exists("join/index.html") && exists("privacy/index.html"), "prerendered routes missing");
   const found = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(path.join(dist, dir), { withFileTypes: true })) {
@@ -275,15 +275,16 @@ test("join has its own share metadata and the homepage keeps its source metadata
   assert.equal(withoutRouteMetadata(join), withoutRouteMetadata(home), "other head content stays unchanged");
 });
 
-test("sitemap and prerendered pages expose the join route and touch icon", () => {
+test("sitemap and prerendered pages expose the join route, privacy route, and touch icon", () => {
   const sitemap = read("sitemap.xml");
   assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
+  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/privacy\s*<\/loc>/);
   assert.ok(exists("apple-touch-icon.png"), "touch icon must be in dist");
   const icon = fs.readFileSync(path.join(dist, "apple-touch-icon.png"));
   assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "touch icon is PNG");
   assert.equal(icon.readUInt32BE(16), 180, "touch icon width");
   assert.equal(icon.readUInt32BE(20), 180, "touch icon height");
-  for (const page of ["index.html", "join/index.html"]) {
+  for (const page of ["index.html", "join/index.html", "privacy/index.html"]) {
     const icons = tags(read(page), "link").filter((tag) => attr(tag, "rel") === "apple-touch-icon");
     assert.equal(icons.length, 1, `${page}: exactly one touch icon`);
     assert.equal(attr(icons[0], "href"), "/apple-touch-icon.png");
