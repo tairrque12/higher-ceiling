@@ -95,7 +95,7 @@ export type PostHogInitConfig = {
   capture_exceptions: true;
   session_recording: {
     maskAllInputs: true;
-    maskAllText: true;
+    maskTextSelector: "*";
   };
   before_send: (event: PostHogCaptureEvent | null) => PostHogCaptureEvent | null;
 };
@@ -132,7 +132,7 @@ export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
     capture_exceptions: true,
     session_recording: {
       maskAllInputs: true,
-      maskAllText: true,
+      maskTextSelector: "*",
     },
     before_send: beforeSend,
   };
