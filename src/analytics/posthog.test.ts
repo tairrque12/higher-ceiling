@@ -16,6 +16,8 @@ import {
   isExcludedExceptionPath,
   resolvePostHogEnv,
   sanitizeExceptionProperties,
+  scrubExceptionList,
+  scrubExceptionMessageText,
   stripFormProperties,
   stripUrlQueryAndHash,
   type PostHogStub,
@@ -320,6 +322,94 @@ describe("beforeSend youth PII protection for $exception", () => {
       $current_url: "https://higherceiling.org/join",
       safe: true,
     });
+  });
+
+  it("deep-scrubs $exception_list value, $exception_message, and stack-frame URLs", () => {
+    const dirtyValue =
+      "Request failed for youth@example.com (555-123-4567) at https://higherceiling.org/join?email=youth@example.com#step1";
+    const scrubbedValue =
+      "Request failed for [redacted-email] ([redacted-phone]) at https://higherceiling.org/join";
+
+    assert.equal(scrubExceptionMessageText(dirtyValue), scrubbedValue);
+
+    const scrubbedList = scrubExceptionList([
+      {
+        type: "Error",
+        value: dirtyValue,
+        stacktrace: {
+          frames: [
+            {
+              filename: "https://higherceiling.org/app.js?token=abc#1",
+              abs_path: "https://higherceiling.org/join?dob=2012-01-01",
+              url: "https://higherceiling.org/bundle.js?v=9#L10",
+              function: "submitJoin",
+            },
+          ],
+        },
+      },
+    ]);
+    assert.deepEqual(scrubbedList, [
+      {
+        type: "Error",
+        value: scrubbedValue,
+        stacktrace: {
+          frames: [
+            {
+              filename: "https://higherceiling.org/app.js",
+              abs_path: "https://higherceiling.org/join",
+              url: "https://higherceiling.org/bundle.js",
+              function: "submitJoin",
+            },
+          ],
+        },
+      },
+    ]);
+
+    const result = beforeSend({
+      event: "$exception",
+      properties: {
+        $pathname: "/join",
+        $exception_message: dirtyValue,
+        $exception_list: [
+          {
+            type: "Error",
+            value: dirtyValue,
+            stacktrace: {
+              frames: [
+                {
+                  filename: "https://higherceiling.org/app.js?token=abc#1",
+                  abs_path: "https://higherceiling.org/join?dob=2012-01-01",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.properties?.$exception_message, scrubbedValue);
+    assert.deepEqual(result.properties?.$exception_list, [
+      {
+        type: "Error",
+        value: scrubbedValue,
+        stacktrace: {
+          frames: [
+            {
+              filename: "https://higherceiling.org/app.js",
+              abs_path: "https://higherceiling.org/join",
+            },
+          ],
+        },
+      },
+    ]);
+    const serialized = JSON.stringify(result.properties);
+    assert.doesNotMatch(serialized, /youth@example\.com/);
+    assert.doesNotMatch(serialized, /555-123-4567/);
+    assert.doesNotMatch(serialized, /\?email=/);
+    assert.doesNotMatch(serialized, /\?token=/);
+    assert.doesNotMatch(serialized, /\?dob=/);
+    assert.doesNotMatch(serialized, /#step1/);
+    assert.doesNotMatch(serialized, /#1/);
   });
 
   it("passes non-exception events through before_send unchanged", () => {

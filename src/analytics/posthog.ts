@@ -171,6 +171,64 @@ function isUrlPropertyKey(key: string): boolean {
   return /(?:^|_)url$/i.test(key) || key.toLowerCase() === "href";
 }
 
+const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+/** US-style phone numbers (e.g. 555-123-4567, (555) 123-4567, 5551234567). */
+const PHONE_RE = /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g;
+const EMBEDDED_HTTP_URL_RE = /https?:\/\/[^\s"'<>]+/gi;
+
+/** Strip query/hash from every http(s) URL embedded in free text. */
+export function stripEmbeddedHttpUrlQueryAndHash(text: string): string {
+  return text.replace(EMBEDDED_HTTP_URL_RE, (match) => {
+    let end = match.length;
+    while (end > 0 && /[),.;!?]/.test(match[end - 1]!)) end -= 1;
+    return `${stripUrlQueryAndHash(match.slice(0, end))}${match.slice(end)}`;
+  });
+}
+
+/**
+ * Scrub youth PII from exception message text:
+ * emails → `[redacted-email]`, phones → `[redacted-phone]`,
+ * and query/hash removed from embedded http(s) URLs.
+ */
+export function scrubExceptionMessageText(text: string): string {
+  const withoutUrlSecrets = stripEmbeddedHttpUrlQueryAndHash(text);
+  return withoutUrlSecrets.replace(EMAIL_RE, "[redacted-email]").replace(PHONE_RE, "[redacted-phone]");
+}
+
+function scrubStackFrame(frame: unknown): unknown {
+  if (!frame || typeof frame !== "object" || Array.isArray(frame)) return frame;
+  const next: Record<string, unknown> = { ...(frame as Record<string, unknown>) };
+  for (const key of ["filename", "abs_path", "url"] as const) {
+    const value = next[key];
+    if (typeof value === "string") next[key] = stripUrlQueryAndHash(value);
+  }
+  return next;
+}
+
+function scrubStacktrace(stacktrace: unknown): unknown {
+  if (!stacktrace || typeof stacktrace !== "object" || Array.isArray(stacktrace)) return stacktrace;
+  const next: Record<string, unknown> = { ...(stacktrace as Record<string, unknown>) };
+  if (Array.isArray(next.frames)) {
+    next.frames = next.frames.map(scrubStackFrame);
+  }
+  return next;
+}
+
+/** Deep-scrub PostHog `$exception_list` entries (message `value` + stack-frame URLs). */
+export function scrubExceptionList(list: unknown): unknown {
+  if (!Array.isArray(list)) return list;
+  return list.map((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+    const next: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+    if (typeof next.value === "string") next.value = scrubExceptionMessageText(next.value);
+    if (typeof next.$exception_message === "string") {
+      next.$exception_message = scrubExceptionMessageText(next.$exception_message);
+    }
+    if ("stacktrace" in next) next.stacktrace = scrubStacktrace(next.stacktrace);
+    return next;
+  });
+}
+
 /** Drop youth PII keys and scrub query/hash from URL properties on `$exception` payloads. */
 export function sanitizeExceptionProperties(
   properties: Record<string, unknown> | undefined,
@@ -179,6 +237,14 @@ export function sanitizeExceptionProperties(
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
     if ((EXCEPTION_PII_PROPERTY_KEYS as readonly string[]).includes(key)) continue;
+    if (key === "$exception_list") {
+      cleaned[key] = scrubExceptionList(value);
+      continue;
+    }
+    if (key === "$exception_message" && typeof value === "string") {
+      cleaned[key] = scrubExceptionMessageText(value);
+      continue;
+    }
     if (typeof value === "string" && isUrlPropertyKey(key)) {
       cleaned[key] = stripUrlQueryAndHash(value);
       continue;
