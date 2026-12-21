@@ -23,6 +23,9 @@ import {
   type PostHogStub,
 } from "./posthog.ts";
 
+// Rule 34: do not edit package.json — load metrics tests via the existing check entry.
+import "./metrics.test.ts";
+
 const root = path.resolve(import.meta.dirname, "../..");
 
 function mockWindow() {
