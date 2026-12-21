@@ -170,7 +170,7 @@ describe("buildPostHogInitConfig", () => {
     ]);
     assert.deepEqual(config.session_recording, {
       maskAllInputs: true,
-      maskAllText: true,
+      maskTextSelector: "*",
     });
   });
 });
@@ -236,7 +236,7 @@ describe("initPostHog", () => {
     assert.deepEqual(stub._i![0], ["phc_test_unit_key", result.config, "posthog"]);
     assert.deepEqual(result.config, buildPostHogInitConfig("https://us.i.posthog.com"));
     assert.equal(result.config.session_recording.maskAllInputs, true);
-    assert.equal(result.config.session_recording.maskAllText, true);
+    assert.equal(result.config.session_recording.maskTextSelector, "*");
     assert.equal(result.config.capture_pageview, true);
     assert.equal(result.config.capture_pageleave, true);
     assert.equal(result.config.enable_heatmaps, true);
@@ -567,6 +567,24 @@ describe("join form PostHog protections", () => {
     const source = fs.readFileSync(path.join(root, "src/join/JoinPage.tsx"), "utf8");
     assert.match(source, /<form[^>]*className="[^"]*ph-no-capture[^"]*"/);
     assert.doesNotMatch(source, /data-ph-capture-value/);
+  });
+
+  it("marks the confirmation block with ph-no-capture so submitted emails never enter Session Replay", () => {
+    const source = fs.readFileSync(path.join(root, "src/join/Confirmation.tsx"), "utf8");
+    assert.match(source, /className="[^"]*ph-no-capture[^"]*"/);
+    assert.match(source, /className="cf-addr"/);
+    assert.match(source, /\{email\}/);
+  });
+
+  it("keeps web Session Replay text masking via maskTextSelector (not mobile-only maskAllText)", () => {
+    const config = buildPostHogInitConfig("https://us.i.posthog.com");
+    assert.equal(config.session_recording.maskTextSelector, "*");
+    assert.equal(config.session_recording.maskAllInputs, true);
+    assert.equal(
+      "maskAllText" in config.session_recording,
+      false,
+      "maskAllText is Flutter/mobile-only and must not replace maskTextSelector on web",
+    );
   });
 });
 

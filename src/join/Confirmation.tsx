@@ -29,7 +29,7 @@ export function Confirmation({
   }, [notice]);
 
   return (
-    <div className="cf-center">
+    <div className="cf-center ph-no-capture">
       <ol className="cf-rail" aria-label="Progress: complete">
         {COPY.rail.map((name, index) => (
           <li key={name} className="cf-step">
