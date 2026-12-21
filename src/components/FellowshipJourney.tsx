@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { captureProductEvent, DONATION_CTA_CLICKED } from "@/analytics/posthog";
 import { getStage } from "@/brain/gl/live-stage";
 
 type Particle = { strand: number; u: number; drift: number; weight: number; phase: number };
@@ -139,7 +140,16 @@ export function FellowshipJourney() {
         <div className="journey-art-mobile" aria-hidden="true"><JourneyField /></div><h2 className="ld-h2" id="funding-title">Help students take the next step.</h2>
         <p className="ld-sec-lede">A student might need tools to start an apprenticeship, help paying a college application fee, money for a training course, or materials to test a business idea. Higher Ceiling plans to offer grants and scholarships tied to a specific next step a student wants to take.</p>
         <p className="ld-sec-lede">If you’d like to help fund those next steps, tell us how you’d like to support the Fellowship.</p>
-        <a className="journey-support-link" href="/join?role=supporter">Support The Fellowship</a>
+        <a
+          className="journey-support-link"
+          href="/join?role=supporter"
+          onClick={() => {
+            // Non-PII CTA label only — no contact or form values.
+            captureProductEvent(DONATION_CTA_CLICKED, { cta: "support_fellowship" });
+          }}
+        >
+          Support The Fellowship
+        </a>
       </article>
     </div>
   </section>;

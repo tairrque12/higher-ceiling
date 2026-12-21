@@ -5,14 +5,22 @@ import { describe, it } from "node:test";
 import {
   APP_SUPER_PROPERTY,
   DEFAULT_POSTHOG_HOST,
+  DONATION_CTA_CLICKED,
   EXCEPTION_PII_PROPERTY_KEYS,
   FORM_FIELD_PROPERTY_KEYS,
+  INTEREST_FORM_SUBMITTED,
+  PROGRAM_CTA_CLICKED,
+  VOLUNTEER_SIGNUP_SUBMITTED,
   assetsHostFromApiHost,
   attachSpaPageviews,
   beforeSend,
   buildPostHogInitConfig,
+  captureProductEvent,
+  conversionEventForInvolvement,
+  ensureAppProperty,
   initPostHog,
   installPostHogSnippet,
+  isAnalyticsCaptureHost,
   isExcludedExceptionPath,
   resolvePostHogEnv,
   sanitizeExceptionProperties,
@@ -27,11 +35,12 @@ import {
 import "./metrics.test.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
+const PROD_HOST = "higherceiling.org";
 
-function mockWindow() {
+function mockWindow(hostname = PROD_HOST) {
   const scripts: Array<{ src: string; async: boolean; type: string; crossOrigin: string }> = [];
   const listeners = new Map<string, Set<() => void>>();
-  const historyState = { path: "/", search: "" };
+  const historyState = { path: "/", search: "", hostname };
   const doc = {
     createElement(tag: string) {
       assert.equal(tag, "script");
@@ -81,6 +90,9 @@ function mockWindow() {
       get search() {
         return historyState.search;
       },
+      get hostname() {
+        return historyState.hostname;
+      },
     },
     history,
     addEventListener(type: string, fn: () => void) {
@@ -94,12 +106,28 @@ function mockWindow() {
   return { win, scripts, historyState };
 }
 
+describe("isAnalyticsCaptureHost", () => {
+  it("allows production hosts and skips preview/dev hosts", () => {
+    assert.equal(isAnalyticsCaptureHost("higherceiling.org"), true);
+    assert.equal(isAnalyticsCaptureHost("www.higherceiling.org"), true);
+    assert.equal(isAnalyticsCaptureHost("higher-ceiling.pages.dev"), true);
+
+    assert.equal(isAnalyticsCaptureHost("localhost"), false);
+    assert.equal(isAnalyticsCaptureHost("127.0.0.1"), false);
+    assert.equal(isAnalyticsCaptureHost("higher-ceiling.vercel.app"), false);
+    assert.equal(isAnalyticsCaptureHost("preview.vercel.app"), false);
+    assert.equal(isAnalyticsCaptureHost("abc123.higher-ceiling.pages.dev"), false);
+    assert.equal(isAnalyticsCaptureHost("5c27a325.higher-ceiling.pages.dev"), false);
+  });
+});
+
 describe("resolvePostHogEnv", () => {
   it("disables analytics when the public key is unset or blank", () => {
     assert.deepEqual(resolvePostHogEnv({}), {
       key: "",
       host: DEFAULT_POSTHOG_HOST,
       enabled: false,
+      reason: "missing-key",
     });
     assert.equal(resolvePostHogEnv({ VITE_PUBLIC_POSTHOG_KEY: "   " }).enabled, false);
   });
@@ -112,6 +140,15 @@ describe("resolvePostHogEnv", () => {
     assert.equal(resolved.enabled, true);
     assert.equal(resolved.key, "phc_test_unit_key");
     assert.equal(resolved.host, DEFAULT_POSTHOG_HOST);
+  });
+
+  it("disables capture on non-production hosts even when the key is set", () => {
+    const resolved = resolvePostHogEnv(
+      { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" },
+      "localhost",
+    );
+    assert.equal(resolved.enabled, false);
+    assert.equal(resolved.reason, "non-production-host");
   });
 });
 
@@ -133,7 +170,7 @@ describe("buildPostHogInitConfig", () => {
     ]);
     assert.deepEqual(config.session_recording, {
       maskAllInputs: true,
-      maskTextSelector: "*",
+      maskAllText: true,
     });
   });
 });
@@ -145,6 +182,16 @@ describe("initPostHog", () => {
     assert.deepEqual(result, { enabled: false, reason: "missing-key" });
     assert.equal(scripts.length, 0);
     assert.equal(win.posthog, undefined);
+  });
+
+  it("is a clean no-op on preview/dev hosts even when the key is set", () => {
+    for (const hostname of ["localhost", "127.0.0.1", "foo.vercel.app", "abc.higher-ceiling.pages.dev"]) {
+      const { win, scripts } = mockWindow(hostname);
+      const result = initPostHog({ VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" }, win as never);
+      assert.deepEqual(result, { enabled: false, reason: "non-production-host" });
+      assert.equal(scripts.length, 0);
+      assert.equal(win.posthog, undefined);
+    }
   });
 
   it("passes capture_exceptions: true when the env key is configured, and stays a clean no-op when unset", () => {
@@ -189,7 +236,7 @@ describe("initPostHog", () => {
     assert.deepEqual(stub._i![0], ["phc_test_unit_key", result.config, "posthog"]);
     assert.deepEqual(result.config, buildPostHogInitConfig("https://us.i.posthog.com"));
     assert.equal(result.config.session_recording.maskAllInputs, true);
-    assert.equal(result.config.session_recording.maskTextSelector, "*");
+    assert.equal(result.config.session_recording.maskAllText, true);
     assert.equal(result.config.capture_pageview, true);
     assert.equal(result.config.capture_pageleave, true);
     assert.equal(result.config.enable_heatmaps, true);
@@ -232,6 +279,15 @@ describe("initPostHog", () => {
       posthog.find((entry) => Array.isArray(entry) && entry[0] === "register"),
       ["register", { app: "higher-ceiling" }],
     );
+  });
+
+  it("captures on production hosts when the key is set", () => {
+    for (const hostname of ["higherceiling.org", "www.higherceiling.org", "higher-ceiling.pages.dev"]) {
+      const { win, scripts } = mockWindow(hostname);
+      const result = initPostHog({ VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" }, win as never);
+      assert.equal(result.enabled, true);
+      assert.equal(scripts.length, 1);
+    }
   });
 });
 
@@ -306,7 +362,7 @@ describe("beforeSend youth PII protection for $exception", () => {
     );
   });
 
-  it("lets $exception events through before_send with PII and URL query/hash scrubbed", () => {
+  it("lets $exception events through before_send with PII and URL query/hash scrubbed and app stamped", () => {
     const result = beforeSend({
       event: "$exception",
       properties: {
@@ -324,6 +380,7 @@ describe("beforeSend youth PII protection for $exception", () => {
       $pathname: "/join",
       $current_url: "https://higherceiling.org/join",
       safe: true,
+      app: "higher-ceiling",
     });
   });
 
@@ -415,13 +472,30 @@ describe("beforeSend youth PII protection for $exception", () => {
     assert.doesNotMatch(serialized, /#1/);
   });
 
-  it("passes non-exception events through before_send unchanged", () => {
-    const pageview = {
+  it("stamps app on every non-exception event via before_send (register fallback)", () => {
+    const pageview = beforeSend({
       event: "$pageview",
-      properties: { $pathname: "/admin", email: "keep-for-non-exception-test" },
-    };
-    assert.equal(beforeSend(pageview), pageview);
+      properties: { $pathname: "/" },
+    });
+    assert.deepEqual(pageview?.properties, { $pathname: "/", app: "higher-ceiling" });
+
+    const optIn = beforeSend({ event: "$opt_in" });
+    assert.deepEqual(optIn?.properties, { app: "higher-ceiling" });
+
     assert.equal(beforeSend(null), null);
+    assert.deepEqual(ensureAppProperty(undefined), { app: "higher-ceiling" });
+    assert.deepEqual(ensureAppProperty({ app: "wrong" }), { app: "higher-ceiling" });
+  });
+
+  it("ensures zero events leave before_send without app: higher-ceiling", () => {
+    for (const event of ["$pageview", "$pageleave", "$opt_in", "interest_form_submitted", "$exception"]) {
+      const result = beforeSend({
+        event,
+        properties: event === "$exception" ? { $pathname: "/privacy" } : {},
+      });
+      assert.ok(result);
+      assert.equal(result.properties?.app, "higher-ceiling");
+    }
   });
 
   it("wires before_send into the init config used when the env key is set", () => {
@@ -493,5 +567,76 @@ describe("join form PostHog protections", () => {
     const source = fs.readFileSync(path.join(root, "src/join/JoinPage.tsx"), "utf8");
     assert.match(source, /<form[^>]*className="[^"]*ph-no-capture[^"]*"/);
     assert.doesNotMatch(source, /data-ph-capture-value/);
+  });
+});
+
+describe("core conversion events (zero PII)", () => {
+  it("maps involvement roles to interest vs volunteer conversion events", () => {
+    assert.equal(conversionEventForInvolvement("student"), INTEREST_FORM_SUBMITTED);
+    assert.equal(conversionEventForInvolvement("family"), INTEREST_FORM_SUBMITTED);
+    assert.equal(conversionEventForInvolvement("mentor"), VOLUNTEER_SIGNUP_SUBMITTED);
+    assert.equal(conversionEventForInvolvement("host"), VOLUNTEER_SIGNUP_SUBMITTED);
+    assert.equal(conversionEventForInvolvement("supporter"), VOLUNTEER_SIGNUP_SUBMITTED);
+  });
+
+  it("captureProductEvent strips form-field keys and never sends youth PII", () => {
+    const captures: Array<{ event: string; properties?: Record<string, unknown> }> = [];
+    const win = {
+      posthog: {
+        capture(event: string, properties?: Record<string, unknown>) {
+          captures.push({ event, properties });
+        },
+      } as unknown as PostHogStub,
+    };
+
+    captureProductEvent(
+      INTEREST_FORM_SUBMITTED,
+      {
+        involvement: "student",
+        email: "youth@example.com",
+        first: "Ada",
+        phone: "555-0100",
+        value: "typed",
+      },
+      win,
+    );
+    captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "hero_invitation", email: "x@y.com" }, win);
+    captureProductEvent(DONATION_CTA_CLICKED, { cta: "support_fellowship" }, win);
+    captureProductEvent(VOLUNTEER_SIGNUP_SUBMITTED, { involvement: "mentor", last: "Baker" }, win);
+
+    assert.deepEqual(captures, [
+      { event: INTEREST_FORM_SUBMITTED, properties: { involvement: "student" } },
+      { event: PROGRAM_CTA_CLICKED, properties: { cta: "hero_invitation" } },
+      { event: DONATION_CTA_CLICKED, properties: { cta: "support_fellowship" } },
+      { event: VOLUNTEER_SIGNUP_SUBMITTED, properties: { involvement: "mentor" } },
+    ]);
+    for (const entry of captures) {
+      const serialized = JSON.stringify(entry);
+      assert.doesNotMatch(serialized, /youth@example|Ada|555|Baker|x@y\.com/);
+      assert.doesNotMatch(serialized, /501\(c\)\(3\)|tax-deductible/i);
+    }
+  });
+
+  it("wires conversion captures into the live join form and CTA surfaces without PII", () => {
+    const join = fs.readFileSync(path.join(root, "src/join/JoinPage.tsx"), "utf8");
+    assert.match(join, /captureProductEvent\(conversionEventForInvolvement\(role\)/);
+    assert.match(join, /involvement: role/);
+    assert.doesNotMatch(join, /captureProductEvent\([^)]*email/);
+    assert.doesNotMatch(join, /captureProductEvent\([^)]*details/);
+
+    const landing = fs.readFileSync(path.join(root, "src/components/LandingPage.tsx"), "utf8");
+    assert.match(landing, /PROGRAM_CTA_CLICKED/);
+    assert.match(landing, /captureProductEvent\(PROGRAM_CTA_CLICKED, \{ cta \}/);
+    assert.match(landing, /trackProgramCta\("hero_invitation"\)/);
+    assert.match(landing, /trackProgramCta\(id === "header-join" \? "header_join" : "nav_join"\)/);
+    assert.match(landing, /trackProgramCta\("fellowship_invitation"\)/);
+
+    const journey = fs.readFileSync(path.join(root, "src/components/FellowshipJourney.tsx"), "utf8");
+    assert.match(journey, /DONATION_CTA_CLICKED/);
+    assert.match(journey, /cta: "support_fellowship"/);
+
+    const app = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
+    assert.match(app, /schedulePageLoadMetric/);
+    assert.match(app, /useEffect\(\(\) => schedulePageLoadMetric/);
   });
 });

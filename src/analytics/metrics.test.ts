@@ -19,10 +19,13 @@ import {
   isExcludedMetricsPath,
   metricsEndpoint,
   sanitizeMetricsPathname,
+  schedulePageLoadMetric,
   statusClassFromCode,
   withApiMetrics,
 } from "./metrics.ts";
-import { APP_SUPER_PROPERTY, DEFAULT_POSTHOG_HOST } from "./posthog.ts";
+import { APP_SUPER_PROPERTY, DEFAULT_POSTHOG_HOST, isAnalyticsCaptureHost } from "./posthog.ts";
+
+const PROD_HOST = "higherceiling.org";
 
 const FIXED_NS = "1700000000000000000";
 
@@ -237,7 +240,7 @@ describe("emitPageLoadMetric", () => {
     const calls: FetchCall[] = [];
     const sent = await emitPageLoadMetric(
       {
-        location: { pathname: "/privacy?role=x#h" },
+        location: { pathname: "/privacy?role=x#h", hostname: PROD_HOST },
         performance: {
           getEntriesByType() {
             return [{ duration: 88 }];
@@ -265,7 +268,7 @@ describe("emitPageLoadMetric", () => {
     const calls: FetchCall[] = [];
     const sent = await emitPageLoadMetric(
       {
-        location: { pathname: "/join" },
+        location: { pathname: "/join", hostname: PROD_HOST },
         performance: {
           getEntriesByType() {
             return [{ duration: 50 }];
@@ -281,11 +284,11 @@ describe("emitPageLoadMetric", () => {
     assert.equal(calls.length, 0);
   });
 
-  it("skips when navigation timing duration is unavailable", async () => {
+  it("skips when navigation timing duration is unavailable or zero", async () => {
     const calls: FetchCall[] = [];
-    const sent = await emitPageLoadMetric(
+    const missing = await emitPageLoadMetric(
       {
-        location: { pathname: "/" },
+        location: { pathname: "/", hostname: PROD_HOST },
         performance: {
           getEntriesByType() {
             return [{}];
@@ -297,8 +300,148 @@ describe("emitPageLoadMetric", () => {
         fetchFn: recordingFetch(calls),
       },
     );
-    assert.equal(sent, false);
+    assert.equal(missing, false);
+
+    const zero = await emitPageLoadMetric(
+      {
+        location: { pathname: "/", hostname: PROD_HOST },
+        performance: {
+          getEntriesByType() {
+            return [{ duration: 0 }];
+          },
+        },
+      },
+      {
+        env: { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" },
+        fetchFn: recordingFetch(calls),
+      },
+    );
+    assert.equal(zero, false);
     assert.equal(calls.length, 0);
+  });
+
+  it("skips preview/dev hosts even when the key is set", async () => {
+    const calls: FetchCall[] = [];
+    for (const hostname of ["localhost", "127.0.0.1", "x.vercel.app", "abc.higher-ceiling.pages.dev"]) {
+      assert.equal(isAnalyticsCaptureHost(hostname), false);
+      const sent = await emitPageLoadMetric(
+        {
+          location: { pathname: "/", hostname },
+          performance: {
+            getEntriesByType() {
+              return [{ duration: 42 }];
+            },
+          },
+        },
+        {
+          env: { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" },
+          fetchFn: recordingFetch(calls),
+        },
+      );
+      assert.equal(sent, false);
+    }
+    assert.equal(calls.length, 0);
+  });
+});
+
+describe("schedulePageLoadMetric", () => {
+  it("defers reading PerformanceNavigationTiming.duration with setTimeout(0) inside the load handler", async () => {
+    const calls: FetchCall[] = [];
+    const loadListeners = new Set<() => void>();
+    let readyState = "loading";
+    let duration = 0;
+    const timers = new Map<number, () => void>();
+    let nextTimer = 1;
+
+    const win = {
+      document: {
+        get readyState() {
+          return readyState;
+        },
+      },
+      performance: {
+        getEntriesByType() {
+          return [{ duration }];
+        },
+      },
+      location: { pathname: "/", hostname: PROD_HOST },
+      addEventListener(eventType: "load", listener: () => void) {
+        assert.equal(eventType, "load");
+        loadListeners.add(listener);
+      },
+      removeEventListener(_eventType: "load", listener: () => void) {
+        loadListeners.delete(listener);
+      },
+      setTimeout(handler: () => void, timeout?: number) {
+        assert.equal(timeout, 0);
+        const id = nextTimer++;
+        timers.set(id, handler);
+        return id;
+      },
+      clearTimeout(id: number) {
+        timers.delete(id);
+      },
+    };
+
+    const cleanup = schedulePageLoadMetric(
+      {
+        env: { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" },
+        fetchFn: recordingFetch(calls),
+        nowNs: () => FIXED_NS,
+      },
+      win as never,
+    );
+
+    assert.equal(loadListeners.size, 1);
+    assert.equal(timers.size, 0);
+    assert.equal(calls.length, 0);
+
+    // loadEventEnd is populated only after the load handler runs.
+    duration = 125;
+    for (const listener of [...loadListeners]) listener();
+    assert.equal(loadListeners.size, 0);
+    assert.equal(timers.size, 1);
+    assert.equal(calls.length, 0);
+
+    for (const handler of [...timers.values()]) handler();
+    timers.clear();
+    await Promise.resolve();
+    assert.equal(calls.length, 1);
+
+    cleanup();
+  });
+
+  it("clears the deferred timer on cleanup (unmount)", () => {
+    const timers = new Map<number, () => void>();
+    let nextTimer = 1;
+    const win = {
+      document: { readyState: "complete" },
+      performance: {
+        getEntriesByType() {
+          return [{ duration: 50 }];
+        },
+      },
+      location: { pathname: "/", hostname: PROD_HOST },
+      addEventListener() {},
+      removeEventListener() {},
+      setTimeout(handler: () => void, timeout?: number) {
+        assert.equal(timeout, 0);
+        const id = nextTimer++;
+        timers.set(id, handler);
+        return id;
+      },
+      clearTimeout(id: number) {
+        timers.delete(id);
+      },
+    };
+
+    const cleanup = schedulePageLoadMetric(
+      { env: { VITE_PUBLIC_POSTHOG_KEY: "phc_test_unit_key" } },
+      win as never,
+    );
+    assert.equal(timers.size, 1);
+    cleanup();
+    assert.equal(timers.size, 0);
   });
 });
 
