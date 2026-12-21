@@ -1,5 +1,6 @@
 import { copy } from "@/copy";
 import { useEffect } from "react";
+import { captureProductEvent, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
 import { setIgniteHover } from "@/brain/ignite";
 import { setSelectedPathway } from "@/brain/selection";
 import { DiscoverySequence } from "./DiscoverySequence";
@@ -16,9 +17,20 @@ const STACKED = "(max-width: 767.98px), (max-aspect-ratio: 21/20)";
 /** A media list ORs at the comma, so "dark and stacked" has to repeat the dark term. */
 const DARK_STACKED = "(prefers-color-scheme: dark) and (max-width: 767.98px), (prefers-color-scheme: dark) and (max-aspect-ratio: 21/20)";
 
+function trackProgramCta(cta: string) {
+  // Non-PII CTA label only — never form text or contact details.
+  captureProductEvent(PROGRAM_CTA_CLICKED, { cta });
+}
+
 function Cta({ id }: { id?: string }) {
   return (
-    <a id={id} className="ld-cta" href="/join" aria-label={copy.cta}>
+    <a
+      id={id}
+      className="ld-cta"
+      href="/join"
+      aria-label={copy.cta}
+      onClick={() => trackProgramCta(id === "header-join" ? "header_join" : "nav_join")}
+    >
       <span className="ld-cta-full">{copy.cta}</span>
 
     </a>
@@ -127,7 +139,7 @@ export function LandingPage() {
             <p className="ld-lede">{copy.hero.lede}</p>
             <p className="ld-lede hero-supporting">{copy.hero.supporting}</p>
             <div className="ld-actions">
-              <a className="hero-invitation" href="/join"><span>{copy.cta}</span></a>
+              <a className="hero-invitation" href="/join" onClick={() => trackProgramCta("hero_invitation")}><span>{copy.cta}</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
               <a className="hero-continuation" href="#exposure">See how it works <span aria-hidden="true">↓</span></a>
             </div>
@@ -143,7 +155,7 @@ export function LandingPage() {
             <div className="threshold-copy">
               <p className="ld-eyebrow">The Invitation</p>
               <h2 className="ld-h2" id="invitation-title"><span className="threshold-line-first">Possibility begins</span>{" "}<span className="threshold-line-second">with a first step.</span></h2>
-              <a className="hero-invitation" href="/join"><span>Join The Higher Ceiling Fellowship</span></a>
+              <a className="hero-invitation" href="/join" onClick={() => trackProgramCta("fellowship_invitation")}><span>Join The Higher Ceiling Fellowship</span></a>
               <p className="hero-invitation-note">Students, parents, mentors, and supporters can register interest.</p>
             </div>
         </section>

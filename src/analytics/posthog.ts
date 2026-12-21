@@ -3,9 +3,19 @@
  * Loads array.js from the configured assets host — no posthog-js npm dependency.
  */
 
+import { isAnalyticsCaptureHost, PRODUCTION_ANALYTICS_HOSTS } from "./hosts.ts";
+
+export { isAnalyticsCaptureHost, PRODUCTION_ANALYTICS_HOSTS };
+
 export const APP_SUPER_PROPERTY = { app: "higher-ceiling" } as const;
 
 export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+
+/** Zero-PII product conversion event names (never include form values). */
+export const INTEREST_FORM_SUBMITTED = "interest_form_submitted" as const;
+export const VOLUNTEER_SIGNUP_SUBMITTED = "volunteer_signup_submitted" as const;
+export const PROGRAM_CTA_CLICKED = "program_cta_clicked" as const;
+export const DONATION_CTA_CLICKED = "donation_cta_clicked" as const;
 
 /** Form field keys that must never leave the browser as PostHog event properties. */
 export const FORM_FIELD_PROPERTY_KEYS = [
@@ -85,19 +95,27 @@ export type PostHogInitConfig = {
   capture_exceptions: true;
   session_recording: {
     maskAllInputs: true;
-    maskTextSelector: "*";
+    maskAllText: true;
   };
   before_send: (event: PostHogCaptureEvent | null) => PostHogCaptureEvent | null;
 };
 
-export function resolvePostHogEnv(env: PostHogEnv = import.meta.env as PostHogEnv): {
+export function resolvePostHogEnv(
+  env: PostHogEnv = import.meta.env as PostHogEnv,
+  hostname?: string,
+): {
   key: string;
   host: string;
   enabled: boolean;
+  reason?: "missing-key" | "non-production-host";
 } {
   const key = String(env.VITE_PUBLIC_POSTHOG_KEY ?? "").trim();
   const host = String(env.VITE_PUBLIC_POSTHOG_HOST ?? "").trim() || DEFAULT_POSTHOG_HOST;
-  return { key, host, enabled: key.length > 0 };
+  if (!key) return { key: "", host, enabled: false, reason: "missing-key" };
+  if (hostname !== undefined && !isAnalyticsCaptureHost(hostname)) {
+    return { key, host, enabled: false, reason: "non-production-host" };
+  }
+  return { key, host, enabled: true };
 }
 
 export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
@@ -114,7 +132,7 @@ export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
     capture_exceptions: true,
     session_recording: {
       maskAllInputs: true,
-      maskTextSelector: "*",
+      maskAllText: true,
     },
     before_send: beforeSend,
   };
@@ -131,6 +149,38 @@ export function stripFormProperties(
     cleaned[key] = value;
   }
   return cleaned;
+}
+
+/** Stamp `app: "higher-ceiling"` onto event properties (before_send fallback). */
+export function ensureAppProperty(
+  properties: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  return { ...(properties ?? {}), ...APP_SUPER_PROPERTY };
+}
+
+/**
+ * Capture a product event with form-field keys stripped.
+ * No-op when PostHog was never initialized (missing key / non-production host).
+ */
+export function captureProductEvent(
+  event: string,
+  properties?: Record<string, unknown>,
+  win: { posthog?: PostHogStub } | undefined =
+    typeof window === "undefined" ? undefined : (window as unknown as { posthog?: PostHogStub }),
+): void {
+  const posthog = win?.posthog;
+  if (!posthog || typeof posthog.capture !== "function") return;
+  posthog.capture(event, stripFormProperties(properties));
+}
+
+/** Map a join involvement id to the matching zero-PII conversion event. */
+export function conversionEventForInvolvement(
+  involvement: string,
+): typeof INTEREST_FORM_SUBMITTED | typeof VOLUNTEER_SIGNUP_SUBMITTED {
+  if (involvement === "mentor" || involvement === "host" || involvement === "supporter") {
+    return VOLUNTEER_SIGNUP_SUBMITTED;
+  }
+  return INTEREST_FORM_SUBMITTED;
 }
 
 /** Remove query string and hash from a URL or path string. */
@@ -263,20 +313,26 @@ function exceptionPathname(properties: Record<string, unknown> | undefined): str
 }
 
 /**
- * PostHog `before_send` hook: `$exception` events on excluded routes are dropped;
- * surviving exceptions have URL query/hash and youth PII keys stripped.
- * Non-exception events pass through unchanged.
+ * PostHog `before_send` hook:
+ * - Every surviving event is stamped with `app: "higher-ceiling"` (register fallback)
+ * - `$exception` events on excluded routes (`/admin`, `/api`, …) are dropped
+ * - Surviving exceptions have URL query/hash and youth PII keys stripped
  */
 export function beforeSend(event: PostHogCaptureEvent | null): PostHogCaptureEvent | null {
   if (!event) return null;
-  if (event.event !== "$exception") return event;
 
-  const pathname = exceptionPathname(event.properties);
-  if (pathname && isExcludedExceptionPath(pathname)) return null;
+  if (event.event === "$exception") {
+    const pathname = exceptionPathname(event.properties);
+    if (pathname && isExcludedExceptionPath(pathname)) return null;
+    return {
+      ...event,
+      properties: ensureAppProperty(sanitizeExceptionProperties(event.properties)),
+    };
+  }
 
   return {
     ...event,
-    properties: sanitizeExceptionProperties(event.properties),
+    properties: ensureAppProperty(event.properties),
   };
 }
 
@@ -350,7 +406,7 @@ export function installPostHogSnippet(win: SnippetWindow, apiHost: string): Post
 }
 
 type HistoryWindow = SnippetWindow & {
-  location: { pathname: string; search: string };
+  location: { pathname: string; search: string; hostname?: string };
   history: History;
   addEventListener(type: "popstate", listener: () => void): void;
   removeEventListener(type: "popstate", listener: () => void): void;
@@ -386,25 +442,34 @@ export function attachSpaPageviews(win: HistoryWindow, posthog: PostHogStub): ()
 }
 
 export type InitPostHogResult =
-  | { enabled: false; reason: "missing-key" }
+  | { enabled: false; reason: "missing-key" | "non-production-host" | "no-window" }
   | { enabled: true; key: string; host: string; config: PostHogInitConfig };
 
 /**
- * Initialize PostHog when VITE_PUBLIC_POSTHOG_KEY is set.
- * No-op (no script, no network) when the key is empty/unset.
+ * Initialize PostHog when VITE_PUBLIC_POSTHOG_KEY is set on a production host.
+ * No-op (no script, no network) when the key is empty/unset or the host is preview/dev.
+ * Registers `app: "higher-ceiling"` immediately after init; `before_send` also stamps it
+ * so the first `$pageview` / `$opt_in` cannot leave without `app`.
  */
 export function initPostHog(
   env: PostHogEnv = import.meta.env as PostHogEnv,
   win: HistoryWindow | undefined = typeof window === "undefined" ? undefined : (window as unknown as HistoryWindow),
 ): InitPostHogResult {
-  const { key, host, enabled } = resolvePostHogEnv(env);
-  if (!enabled || !win) {
-    return { enabled: false, reason: "missing-key" };
+  if (!win) {
+    return { enabled: false, reason: "no-window" };
   }
 
+  const hostname = String(win.location.hostname ?? "");
+  const resolved = resolvePostHogEnv(env, hostname);
+  if (!resolved.enabled) {
+    return { enabled: false, reason: resolved.reason ?? "missing-key" };
+  }
+
+  const { key, host } = resolved;
   const config = buildPostHogInitConfig(host);
   const posthog = installPostHogSnippet(win, host);
   posthog.init(key, config);
+  // Register before any subsequent captures; before_send is the belt-and-suspenders stamp.
   posthog.register({ ...APP_SUPER_PROPERTY });
   attachSpaPageviews(win, posthog);
   return { enabled: true, key, host, config };

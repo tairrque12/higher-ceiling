@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { captureProductEvent, conversionEventForInvolvement } from "@/analytics/posthog";
 import { Confirmation, ContactLink } from "./Confirmation";
 import { ParticleField } from "./ParticleField";
 import { COPY, emailNotice, type EmailNotice } from "./roleCopy";
@@ -51,6 +52,8 @@ export function JoinPage() {
     }
     const result = await submitJoin({ ...buildPayload(role, interests, details), company }, (...args) => fetch(...args), setStatus);
     if (result.kind === "success") {
+      // Zero-PII conversion only: involvement id is a role enum, never names/emails/form text.
+      captureProductEvent(conversionEventForInvolvement(role), { involvement: role });
       setMoved(true);
       setNotice(details.email.trim() ? emailNotice(result) : "none");
       return;

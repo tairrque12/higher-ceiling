@@ -4,7 +4,10 @@
  * Fail-open: missing key, network errors, and timeouts never throw to callers.
  *
  * Intentionally DOM-free so Cloudflare Pages Functions can import it safely.
+ * Browser page-load emission is gated on production hosts via `isAnalyticsCaptureHost`.
  */
+
+import { isAnalyticsCaptureHost } from "./hosts.ts";
 
 export const METRICS_APP = "higher-ceiling" as const;
 export const METRICS_SERVICE_NAME = "higher-ceiling" as const;
@@ -292,12 +295,24 @@ export type PageLoadMetricSource = {
   performance?: {
     getEntriesByType?(type: string): Array<{ duration?: number }>;
   };
-  location?: { pathname?: string };
+  location?: { pathname?: string; hostname?: string };
+};
+
+export type PageLoadWindow = {
+  document: { readyState: string };
+  performance?: {
+    getEntriesByType?(type: string): Array<{ duration?: number }>;
+  };
+  location?: { pathname?: string; hostname?: string };
+  addEventListener(type: "load", listener: () => void): void;
+  removeEventListener(type: "load", listener: () => void): void;
+  setTimeout(handler: () => void, timeout?: number): number;
+  clearTimeout(id: number): void;
 };
 
 /**
  * Emit `app.web.page_load_ms` for a public pathname when navigation timing is available.
- * Skips excluded routes and missing durations. Browser calls use keepalive.
+ * Skips non-production hosts, excluded routes, and missing/zero durations. Browser calls use keepalive.
  */
 export async function emitPageLoadMetric(
   source: PageLoadMetricSource = typeof globalThis !== "undefined"
@@ -305,13 +320,17 @@ export async function emitPageLoadMetric(
     : {},
   options: EmitMetricsOptions = {},
 ): Promise<boolean> {
+  const hostname = source.location?.hostname;
+  if (hostname !== undefined && !isAnalyticsCaptureHost(hostname)) return false;
+
   const rawPath = source.location?.pathname ?? "/";
   const pathname = sanitizeMetricsPathname(rawPath);
   if (!pathname) return false;
 
   const nav = source.performance?.getEntriesByType?.("navigation")?.[0];
   const duration = nav?.duration;
-  if (typeof duration !== "number" || !Number.isFinite(duration) || duration < 0) return false;
+  // duration is 0 until loadEventEnd is set — treat non-positive as unavailable.
+  if (typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0) return false;
 
   const timeUnixNano = (options.nowNs ?? nowUnixNano)();
   return emitOtlpMetrics(
@@ -325,6 +344,66 @@ export async function emitPageLoadMetric(
     ],
     { keepalive: true, ...options },
   );
+}
+
+/**
+ * Schedule `app.web.page_load_ms` after the window `load` event, deferring the
+ * `PerformanceNavigationTiming.duration` read with `setTimeout(..., 0)` so
+ * `loadEventEnd` is populated. Returns a cleanup that clears the timer and
+ * removes the load listener (safe to call on React unmount).
+ */
+function browserPageLoadWindow(): PageLoadWindow | undefined {
+  if (typeof globalThis === "undefined") return undefined;
+  if (!("document" in globalThis) || !("addEventListener" in globalThis)) return undefined;
+  return globalThis as unknown as PageLoadWindow;
+}
+
+export function schedulePageLoadMetric(
+  options: EmitMetricsOptions = {},
+  win: PageLoadWindow | undefined = browserPageLoadWindow(),
+): () => void {
+  if (!win) return () => {};
+
+  let timer: number | undefined;
+  let finished = false;
+
+  const run = () => {
+    if (finished) return;
+    finished = true;
+    timer = win.setTimeout(() => {
+      timer = undefined;
+      void emitPageLoadMetric(
+        {
+          performance: win.performance,
+          location: {
+            pathname: win.location?.pathname,
+            hostname: win.location?.hostname,
+          },
+        },
+        options,
+      );
+    }, 0);
+  };
+
+  const onLoad = () => {
+    win.removeEventListener("load", onLoad);
+    run();
+  };
+
+  if (win.document.readyState === "complete") {
+    run();
+  } else {
+    win.addEventListener("load", onLoad);
+  }
+
+  return () => {
+    win.removeEventListener("load", onLoad);
+    if (timer !== undefined) {
+      win.clearTimeout(timer);
+      timer = undefined;
+    }
+    finished = true;
+  };
 }
 
 export type ApiMetricsOptions = EmitMetricsOptions & {
