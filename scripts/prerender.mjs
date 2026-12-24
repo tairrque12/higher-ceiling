@@ -66,7 +66,9 @@ try {
       const html = fs.readFileSync(page, "utf8");
       const link = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
       if (!link) throw new Error(`${page} has no stylesheet to inline`);
-      const css = fs.readFileSync(path.join("dist", link[1]), "utf8");
+      // The headline font (10 KB) travels with it, so the headline is never drawn in another font and then moved.
+      const css = fs.readFileSync(path.join("dist", link[1]), "utf8").replace(/\/assets\/league-gothic-[\w-]+\.woff2/, (file) => `data:font/woff2;base64,${fs.readFileSync(path.join("dist", file)).toString("base64")}`);
+      if (!css.includes("data:font/woff2")) throw new Error("the headline font was not inlined");
       if (/<\/style/i.test(css) || /url\((?!["']?(?:\/|data:))/.test(css)) throw new Error("stylesheet can't be inlined");
       fs.writeFileSync(page, html.replace(link[0], () => `<style>${css}</style>`));
     }

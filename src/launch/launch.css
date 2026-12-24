@@ -1,11 +1,14 @@
 @font-face { font-family: "Gothic"; font-weight: 400; font-display: swap; src: url("@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Hanken"; font-weight: 100 900; font-display: swap; src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations"); }
 @font-face { font-family: "Hand"; font-weight: 400; font-display: block; src: url("@fontsource/mrs-saint-delafield/files/mrs-saint-delafield-latin-400-normal.woff2") format("woff2"); }
+/* Stand-ins with the same width and height as Hanken, so nothing moves when it arrives */
+@font-face { font-family: "Hanken Arial"; src: local("Arial"), local("Liberation Sans"); size-adjust: 101.61%; ascent-override: 98.4%; descent-override: 29.8%; line-gap-override: 0.0%; }
+@font-face { font-family: "Hanken Roboto"; src: local("Roboto"); size-adjust: 101.62%; ascent-override: 98.4%; descent-override: 29.8%; line-gap-override: 0.0%; }
 :root { --night: #1f1b17; --light: #ffca75; --glow: #fff3d6; --white: #ffffff; --gut: clamp(22px, 5vw, 84px); --bar: 76px; color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { background: #2c2b2d; -webkit-text-size-adjust: 100%; }
 html:not(.is-still) { scroll-behavior: smooth; }
-body { margin: 0; color: var(--white); font: 450 1.1875rem/1.55 Hanken, "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
+body { margin: 0; color: var(--white); font: 450 1.1875rem/1.55 Hanken, "Hanken Arial", "Hanken Roboto", "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
 h1, h2, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2, .turn { font-family: Gothic, Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.004em; line-height: 0.88; text-wrap: balance; }
@@ -142,8 +145,8 @@ html:not(.is-still) .signature .brass[data-mine] { animation-delay: 2s; }
 html:not(.is-still) .signature .brass { animation: mount 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .founder p + .large { margin-top: 0.8em; }
 .founder .large { text-wrap: pretty; font-size: clamp(1.125rem, 1.5vw, 1.625rem); }
-.promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
-.promise a { margin-left: 18px; font: 450 1rem/1 Hanken, sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
+.promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
+.promise a { margin-left: 18px; font: 450 1rem/1 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
 
 .sign { width: min(41vw, 36rem); gap: 18px; }
 .sign .big { font-size: clamp(3.75rem, min(8.2vw, 16vh), 7.7rem); white-space: nowrap; }
@@ -151,10 +154,10 @@ form { width: 100%; display: grid; gap: 18px; }
 form .btn { justify-self: start; margin-top: 8px; }
 .field label { display: block; font-weight: 650; margin-bottom: 8px; }
 .field { position: relative; }
-.pen { position: absolute; right: 0; top: -10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--light); font: 650 1.0625rem/1 Hanken, sans-serif; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
-.field textarea { width: 100%; padding: 14px 18px; border: 0; border-radius: 0; background: var(--white); color: var(--night); color-scheme: light; font: 500 1.1875rem/1.4 Hanken, sans-serif; resize: vertical; }
+.pen { position: absolute; right: 0; top: -10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--light); font: 650 1.0625rem/1 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
+.field textarea { width: 100%; padding: 14px 18px; border: 0; border-radius: 0; background: var(--white); color: var(--night); color-scheme: light; font: 500 1.1875rem/1.4 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; resize: vertical; }
 .field textarea:focus { outline: 3px solid var(--light); }
-.field input { width: 100%; min-height: 58px; padding: 0 18px; border: 0; border-radius: 0; background: var(--white); color: var(--night); color-scheme: light; font: 500 1.1875rem/1.2 Hanken, sans-serif; }
+.field input { width: 100%; min-height: 58px; padding: 0 18px; border: 0; border-radius: 0; background: var(--white); color: var(--night); color-scheme: light; font: 500 1.1875rem/1.2 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; }
 .field input:focus { outline: 3px solid var(--light); outline-offset: 0; box-shadow: 0 0 40px rgb(255 178 77 / 0.45); }
 .field [aria-invalid] { box-shadow: inset 0 -5px 0 #d1340f; }
 /* At the door the question sits inside its own box, so four fit on a phone with room left to sign */

@@ -254,7 +254,8 @@ gated("the landing page preloads one font, and its icons, share card, and every 
   const html = read("index.html");
   const fonts = preloads(html).filter((t) => attr(t, "as") === "font");
   assert.equal(fonts.length, 1);
-  assert.match(attr(fonts[0], "href"), /^\/assets\/league-gothic-latin-400-normal-[\w-]+\.woff2$/);
+  assert.match(attr(fonts[0], "href"), /^\/assets\/hanken-grotesk-latin-wght-normal-[\w-]+\.woff2$/);
+  assert.match(html, /font-family:["']?Gothic["']?[^}]*data:font\/woff2;base64,/, "the headline font is inside the page");
   assert.ok(exists(attr(fonts[0], "href").slice(1)));
   for (const file of ["launch-og.jpg", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
   const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
