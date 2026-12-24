@@ -117,6 +117,8 @@ export type PostHogInitConfig = {
   capture_exceptions: true;
   session_recording: {
     maskAllInputs: true;
+    /** Keep rrweb events uncompressed so `before_send` can scrub page URLs in snapshots. */
+    compress_events: false;
   };
   before_send: (event: PostHogCaptureEvent | null) => PostHogCaptureEvent | null;
 };
@@ -153,6 +155,7 @@ export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
     capture_exceptions: true,
     session_recording: {
       maskAllInputs: true,
+      compress_events: false,
     },
     before_send: beforeSend,
   };
@@ -329,7 +332,7 @@ export function sanitizeUrlProperties(
   if (!properties) return undefined;
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
-    if (key === "$snapshot_data" || key === "$snapshot") {
+    if (key === "$snapshot_data" || key === "$snapshot" || key === "$snapshot_items") {
       cleaned[key] = scrubUrlSecretsDeep(value);
       continue;
     }

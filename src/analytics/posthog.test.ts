@@ -177,7 +177,7 @@ describe("buildPostHogInitConfig", () => {
       "placeholder",
       "aria-label",
     ]);
-    assert.deepEqual(config.session_recording, { maskAllInputs: true });
+    assert.deepEqual(config.session_recording, { maskAllInputs: true, compress_events: false });
     assert.equal("maskAllText" in config.session_recording, false);
     assert.equal("maskTextSelector" in config.session_recording, false);
   });
@@ -596,6 +596,7 @@ describe("join form PostHog protections", () => {
   it("masks form inputs in Session Replay without blanket text masking (no maskAllText)", () => {
     const config = buildPostHogInitConfig("https://us.i.posthog.com");
     assert.equal(config.session_recording.maskAllInputs, true);
+    assert.equal(config.session_recording.compress_events, false);
     assert.equal("maskTextSelector" in config.session_recording, false);
     assert.equal(
       "maskAllText" in config.session_recording,
