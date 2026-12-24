@@ -143,7 +143,7 @@ html:not(.is-still) .signature .brass { animation: mount 0.5s 0.25s cubic-bezier
 .promise a { margin-left: 18px; font: 450 1rem/1 Hanken, sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
 
 .sign { width: min(41vw, 36rem); gap: 18px; }
-.sign .big { font-size: clamp(4rem, min(8.8vw, 17vh), 10rem); white-space: nowrap; }
+.sign .big { font-size: clamp(3.75rem, min(8.2vw, 16vh), 7.7rem); white-space: nowrap; }
 form { width: 100%; display: grid; gap: 18px; }
 form .btn { justify-self: start; margin-top: 8px; }
 .field label { display: block; font-weight: 650; margin-bottom: 8px; }
@@ -225,7 +225,7 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   /* Handwriting needs that room, so its plate waits lower down until the door opens */
   .signature:has(svg) .plate { top: 716px; } .signature[data-writing]:has(svg) .plate { visibility: hidden; }
   /* The door panel shows between the title and the fields, so the name appears just above where it is typed */
-  .sign .big { font-size: min(19.4vw, 10.5svh); margin-bottom: 21svh; }
+  .sign .big { font-size: min(18.6vw, 10.5svh); margin-bottom: 21svh; }
   .signed .big { font-size: min(16.8vw, 9svh); max-width: none; }
   .signed .turn { font-size: min(8.5vw, 5svh); }
   /* The poster peeks up from below instead */
