@@ -5,10 +5,10 @@ export const CONTACT_EMAIL = "info@higherceiling.org";
 export const ROLE_COPY = {
   student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll contact you and your parent or guardian about what comes next." },
   family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll contact you when program details are ready." },
-  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll contact you when program details are ready." },
+  mentor: { label: "Mentor", roleLine: "What you know could help a student see what’s possible.", nextStep: "We’ll contact you when program details are ready." },
   guide: { label: "Guide", roleLine: "Your name’s on the door.", nextStep: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation. Signing isn’t a commitment." },
   host: { label: "Employer", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll contact you to talk about how your workplace could help." },
-  school: { label: "School or coach", roleLine: "You may know a student who hasn’t found a direction yet.", nextStep: "We’ll contact you about how to connect students with Higher Ceiling." },
+  school: { label: "School or coach", roleLine: "You may know a student who hasn’t seen what’s possible yet.", nextStep: "We’ll contact you about how to connect students with Higher Ceiling." },
   supporter: { label: "Donor or supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll contact you about ways to help." },
 } as const;
 

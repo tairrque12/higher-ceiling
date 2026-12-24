@@ -9,30 +9,30 @@ export const launch = {
     door: ["Become a", "founding", "guide"],
   },
   mission: {
-    title: "Students can’t aim for work they’ve never seen.",
-    body: "So we pair students in under-resourced communities with someone who’s walked the path they want to take. Together, they choose a direction, build the skills, and take the first step.",
+    title: "Students can’t walk through a door they’ve never seen.",
+    body: "So we pair students in under-resourced communities with someone already in the room. Together, they see the work up close, build the skills, and walk in.",
     turn: "Guides make that happen.",
   },
   guides: {
-    title: "Guides are mentors who raise the ceiling.",
-    body: "They help students",
-    lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe they can get there."],
+    title: ["Guides open the door.", "Students find a", "higher ceiling."],
+    body: "Guides help students",
+    lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe they belong in the room."],
   },
   who: {
     title: ["We’re looking for founding guides who are", "great at what they do", "and remember what it took."],
-    body: "No degree required. If you’re serious about mentoring, we’ll pair you with a student who’s interested in a path similar to yours. Show them the work, share what you’ve learned, and help them take their first real step.",
+    body: "No degree required. If you’re serious about mentoring, we’ll pair you with a student who’s interested in work like yours. Show them what you do, share what you’ve learned, and help them see themselves doing it.",
     turn: "Help raise the ceiling for the next generation.",
   },
   founder: {
     title: "Potential deserves more than a guess.",
     body: [
       "In the small town where I grew up, you became what you could see. Then I started seeing more. Every new opportunity showed me the same thing: my potential was limitless. I just hadn’t been exposed to enough to know it.",
-      "I’m building Higher Ceiling so the next generation finds that out sooner. Now I’m looking for our founding guides to help them discover their path.",
+      "I’m building Higher Ceiling so the next generation finds that out sooner. Now I’m looking for our founding guides to help them find their door.",
     ],
     name: "Tairrque Baker",
     role: "Founder",
   },
-  sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Signing is an expression of interest.", next: "It isn’t a commitment. We’ll email program details soon, then schedule a conversation." },
+  sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Signing is an expression of interest.", next: "It isn’t a commitment. We’ll email program details soon, then schedule a conversation.", safety: "Questions about student safety?" },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
     body: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation.",

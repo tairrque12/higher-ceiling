@@ -26,7 +26,7 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   },
   mentor: {
     role_label: "Mentor",
-    role_line: "Your journey could help someone understand their own.",
+    role_line: "What you know could help a student see what’s possible.",
     next_step: "We’ll contact you when program details are ready.",
   },
   guide: {
@@ -41,7 +41,7 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   },
   school: {
     role_label: "School or coach",
-    role_line: "You may know a student who hasn’t found a direction yet.",
+    role_line: "You may know a student who hasn’t seen what’s possible yet.",
     next_step: "We’ll contact you about how to connect students with Higher Ceiling.",
   },
   supporter: {

@@ -26,9 +26,6 @@ type Errors = Partial<Record<Key, string>>;
 type Phase = "closed" | "sending" | "opening" | "open";
 const KEYS: Key[] = ["name", "email", "work", "offer"];
 const { hero, mission, guides, who, founder, sign, signed } = launch;
-/** "raise the ceiling." does what it says, so it gets its own line. */
-const cut = guides.title.indexOf("raise");
-const [lead, lift] = [guides.title.slice(0, cut).trim(), guides.title.slice(cut)];
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** How far down inside its step an element starts, ignoring any movement. */
@@ -288,7 +285,7 @@ export function LandingPage() {
               <p className="turn">{mission.turn}</p>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
-              <h2 className="big raise"><span>{lead}</span> <span>{lift}</span></h2>
+              <h2 className="big raise">{guides.title.map((line) => <span key={line}>{`${line} `}</span>)}</h2>
               <p className="helps"><span className="large">{guides.body}</span>{guides.lines.map((line) => <span key={line}> {line}</span>)}</p>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
@@ -315,6 +312,7 @@ export function LandingPage() {
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
                 <p className="promise" data-lit={done === 4 || undefined}>{sign.note}</p>
                 <p className="next-steps">{sign.next}</p>
+                <p className="next-steps safety">{`${sign.safety} `}<a href={`mailto:${EMAIL}`}><span className="roomy">Write {EMAIL}</span><span className="tight">Write us</span></a>.</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
               <div className="foot-line">
