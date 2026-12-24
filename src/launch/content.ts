@@ -4,8 +4,9 @@ export const launch = {
     soon: "Coming soon",
     title: "Who opened the door for you?",
     turn: "Now open one for a student.",
-    body: "Higher Ceiling pairs high school students with people who already do the work they want to do. We’re looking for our founding guides.",
+    body: "Higher Ceiling pairs high school students with people who already do the work they want to do.",
     cta: "Become a guide",
+    door: ["Become a", "founding", "guide"],
   },
   mission: {
     title: "Students can’t aim for work they’ve never seen.",
