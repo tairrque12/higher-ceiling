@@ -17,6 +17,22 @@ export const VOLUNTEER_SIGNUP_SUBMITTED = "volunteer_signup_submitted" as const;
 export const PROGRAM_CTA_CLICKED = "program_cta_clicked" as const;
 export const DONATION_CTA_CLICKED = "donation_cta_clicked" as const;
 
+/** Guide funnel events on the public launch landing (fixed-value properties only). */
+export const GUIDE_CTA_CLICKED = "guide_cta_clicked" as const;
+export const GUIDE_FORM_STARTED = "guide_form_started" as const;
+export const GUIDE_SIGNUP_SUBMITTED = "guide_signup_submitted" as const;
+export const GUIDE_SIGNUP_ERROR = "guide_signup_error" as const;
+export const GUIDE_POSTER_DOWNLOADED = "guide_poster_downloaded" as const;
+export const GUIDE_SHARE_CLICKED = "guide_share_clicked" as const;
+export const GUIDE_MATCH_SUBMITTED = "guide_match_submitted" as const;
+
+export type GuideCtaPlacement = "hero" | "header";
+export type GuideFormEntry = "hero" | "header" | "join_link" | "scroll";
+export type GuideSignatureKind = "typed" | "drawn";
+export type GuideSignupErrorReason = "validation" | "server" | "network";
+export type GuideSignupErrorField = "name" | "email" | "work" | "offer" | "form";
+export type GuideShareSource = "poster" | "pass_link";
+
 /** Form field keys that must never leave the browser as PostHog event properties. */
 export const FORM_FIELD_PROPERTY_KEYS = [
   "first",
@@ -101,7 +117,8 @@ export type PostHogInitConfig = {
   capture_exceptions: true;
   session_recording: {
     maskAllInputs: true;
-    maskTextSelector: "*";
+    /** Keep rrweb events uncompressed so `before_send` can scrub page URLs in snapshots. */
+    compress_events: false;
   };
   before_send: (event: PostHogCaptureEvent | null) => PostHogCaptureEvent | null;
 };
@@ -138,7 +155,7 @@ export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
     capture_exceptions: true,
     session_recording: {
       maskAllInputs: true,
-      maskTextSelector: "*",
+      compress_events: false,
     },
     before_send: beforeSend,
   };
@@ -147,11 +164,13 @@ export function buildPostHogInitConfig(apiHost: string): PostHogInitConfig {
 /** Strip known form-field keys so custom captures never send youth PII. */
 export function stripFormProperties(
   properties: Record<string, unknown> | undefined,
+  options?: { allowKeys?: readonly string[] },
 ): Record<string, unknown> | undefined {
   if (!properties) return undefined;
+  const allow = new Set(options?.allowKeys ?? []);
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
-    if ((FORM_FIELD_PROPERTY_KEYS as readonly string[]).includes(key)) continue;
+    if ((FORM_FIELD_PROPERTY_KEYS as readonly string[]).includes(key) && !allow.has(key)) continue;
     cleaned[key] = value;
   }
   return cleaned;
@@ -176,7 +195,9 @@ export function captureProductEvent(
 ): void {
   const posthog = win?.posthog;
   if (!posthog || typeof posthog.capture !== "function") return;
-  posthog.capture(event, stripFormProperties(properties));
+  const stripOpts =
+    event === GUIDE_SIGNUP_ERROR ? ({ allowKeys: ["field"] } as const) : undefined;
+  posthog.capture(event, stripFormProperties(properties, stripOpts));
 }
 
 /** Map a join involvement id to the matching zero-PII conversion event. */
@@ -224,7 +245,26 @@ export function isExcludedExceptionPath(pathname: string): boolean {
 
 function isUrlPropertyKey(key: string): boolean {
   if ((EXCEPTION_URL_PROPERTY_KEYS as readonly string[]).includes(key)) return true;
-  return /(?:^|_)url$/i.test(key) || key.toLowerCase() === "href";
+  const lower = key.toLowerCase();
+  if (lower === "href") return true;
+  return /(?:^|_)url$/i.test(key) || /(?:^|_)referrer$/i.test(key);
+}
+
+/** Deep-scrub query/hash from URL-bearing keys (e.g. session replay `$snapshot_data`). */
+export function scrubUrlSecretsDeep(value: unknown, parentKey?: string): unknown {
+  if (typeof value === "string") {
+    if (parentKey && isUrlPropertyKey(parentKey)) return stripUrlQueryAndHash(value);
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((item) => scrubUrlSecretsDeep(item));
+  if (value && typeof value === "object") {
+    const next: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      next[key] = scrubUrlSecretsDeep(child, key);
+    }
+    return next;
+  }
+  return value;
 }
 
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
@@ -285,6 +325,26 @@ export function scrubExceptionList(list: unknown): unknown {
   });
 }
 
+/** Strip query/hash from URL-like keys on any event payload. */
+export function sanitizeUrlProperties(
+  properties: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!properties) return undefined;
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(properties)) {
+    if (key === "$snapshot_data" || key === "$snapshot" || key === "$snapshot_items") {
+      cleaned[key] = scrubUrlSecretsDeep(value);
+      continue;
+    }
+    if (typeof value === "string" && isUrlPropertyKey(key)) {
+      cleaned[key] = stripUrlQueryAndHash(value);
+      continue;
+    }
+    cleaned[key] = value;
+  }
+  return cleaned;
+}
+
 /** Drop youth PII keys and scrub query/hash from URL properties on `$exception` payloads. */
 export function sanitizeExceptionProperties(
   properties: Record<string, unknown> | undefined,
@@ -338,7 +398,7 @@ export function beforeSend(event: PostHogCaptureEvent | null): PostHogCaptureEve
 
   return {
     ...event,
-    properties: ensureAppProperty(event.properties),
+    properties: ensureAppProperty(sanitizeUrlProperties(event.properties)),
   };
 }
 

@@ -16,7 +16,9 @@ describe("privacy disclosure", () => {
     assert.match(text, /analytics/);
     assert.match(text, /heatmaps/);
     assert.match(text, /session replays?/);
-    assert.match(text, /masked/);
+    assert.match(text, /masked|blocked/);
+    assert.match(privacyCopy.masking.toLowerCase(), /public page text is recorded/);
+    assert.match(privacyCopy.footerNotice.toLowerCase(), /public page text may appear/);
     assert.match(text, /never sold/);
     assert.equal(privacyCopy.footerLink, "Privacy");
     assert.match(privacyCopy.footerNotice.toLowerCase(), /posthog/);
