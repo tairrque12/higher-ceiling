@@ -53,3 +53,18 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 ## Ship bar
 
 `npm run build` runs types, copy rules, unit tests and the deploy contract. No sideways scroll from 360px. No axe violations. Form fields never reach analytics.
+
+## Landing page (while the site is gated)
+
+`src/launch/` is the start of the Higher Ceiling brand. It does not load the full site's styles.
+
+- **Idea:** the door is how a student gets in, the ceiling is how far they believe they can go. You stand in a dark room with a low ceiling, looking at a closed door with light around it. Scrolling walks you closer. Your name lights up on the door as you sign. Then the door opens and the ceiling rises.
+- **Color:** Night `#1f1b17` is the room. Light `#ffca75` marks the way in: buttons, turning-point lines, the mark. Glow `#fff3d6` is for signatures. Plaster `#efe9e0` is for paper and print. Don't use Light as decoration.
+- **Type:** League Gothic capitals, very large, for headlines and the wordmark: tall letters for a higher ceiling. Hanken Grotesk for reading. Nothing You Could Do is handwriting, only for a signature.
+- **Movement:** headlines and text are painted on the room's wall, so they pass you as you walk. “Raise the ceiling” grows taller. Without room, or with motion paused, the page scrolls normally.
+- **Nameplate:** “What do you do?” engraves a brass plate under the signature as the person types.
+- **Buttons:** the big door made small, on the same right-hand hinge. It stands ajar with light behind it, swings on hover or press, and “Sign the door” opens a little more with each answer.
+- **Mark:** a line of light beside the name.
+- **Pictures:** rendered in Blender by `scripts/door/scene.py`, no cartoons. The camera path is in `src/launch/shots.json`; the browser uses the same numbers to pin the name to the door. After changing it, render again, run `scripts/door/pack.py`, and use a new version folder.
+- **Copy:** `src/launch/content.ts` is approved wording. Never show made-up signup counts or names.
+- **After signing:** a poster made on the guide's device (`src/launch/poster.ts`): their signature, and their work in huge letters. It says “My name’s on the door,” never that they are already a guide. Then optional questions that update the same signup.

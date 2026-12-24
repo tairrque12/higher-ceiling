@@ -10,6 +10,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseHeaders, headersFor, IMMUTABLE } from "./lib/pages-headers.mjs";
 
+// The full site is gated. These tests always cover the files being shipped; the ones about the
+// full site's own pages run when it is built (npm run build:full).
+const FULL_SITE = process.env.FULL_SITE === "true";
+const PAGES = FULL_SITE ? ["index.html", "join/index.html", "privacy/index.html"] : ["index.html", "privacy/index.html"];
+const fullSite = FULL_SITE ? test : () => {};
+const gated = FULL_SITE ? () => {} : test;
 const dist = path.resolve(process.env.DIST_DIR || "dist");
 const read = (p) => fs.readFileSync(path.join(dist, p), "utf8");
 const exists = (p) => fs.existsSync(path.join(dist, p));
@@ -60,7 +66,7 @@ test("(2) every real hashed file gets exactly one immutable value (no joined dir
 });
 
 test("(2) every asset the HTML references is a real file with an immutable rule", () => {
-  for (const page of ["index.html", "join/index.html"]) {
+  for (const page of PAGES) {
     const refs = [...read(page).matchAll(/["'(]\/assets\/([^"'?#)\s]+)/g)].map((m) => m[1]);
     for (const ref of refs) {
       assert.ok(exists(`assets/${ref}`), `${page} references missing /assets/${ref}`);
@@ -76,7 +82,7 @@ test("(3) HTML routes revalidate on every visit", () => {
 });
 
 test("(3) every prerendered HTML file has a no-cache route", () => {
-  assert.ok(exists("index.html") && exists("join/index.html") && exists("privacy/index.html"), "prerendered routes missing");
+  assert.ok(PAGES.every(exists), "prerendered routes missing");
   const found = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(path.join(dist, dir), { withFileTypes: true })) {
@@ -114,7 +120,7 @@ const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']
 const preloads = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "preload");
 const stylesheets = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "stylesheet").map((t) => attr(t, "href"));
 const fontFamilies = (css) => [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
-test("(4) both pages preload the display font that paints the headline", () => {
+fullSite("(4) both pages preload the display font that paints the headline", () => {
   for (const page of ["index.html", "join/index.html"]) {
     const fonts = preloads(read(page)).filter((t) => attr(t, "as") === "font");
     assert.equal(fonts.length, 1, `${page}: exactly one font preload, got ${fonts.length}`);
@@ -127,7 +133,7 @@ test("(4) both pages preload the display font that paints the headline", () => {
   }
 });
 
-test("(5) the headline and calls to action are in the first HTML, with no image in the way", () => {
+fullSite("(5) the headline and calls to action are in the first HTML, with no image in the way", () => {
   const home = read("index.html");
   assert.match(home, /<h1><span class="sr">What you see changes what you think is possible\.<\/span>/);
   assert.match(home, /href="\/join\?role=student"/);
@@ -136,7 +142,7 @@ test("(5) the headline and calls to action are in the first HTML, with no image 
   assert.doesNotMatch(home, /fetchpriority/i);
 });
 
-test("(6) two typefaces only, and the entry script loads the room on demand", () => {
+fullSite("(6) two typefaces only, and the entry script loads the room on demand", () => {
   const faces = stylesheets(read("index.html")).flatMap((href) => fontFamilies(read(href.slice(1))));
   const names = new Set(faces.map((face) => face.match(/font-family:\s*["']?([^;"'}]+)/)[1]));
   assert.deepEqual([...names].sort(), ["Anybody Variable", "Atkinson Hyperlegible Next Variable"]);
@@ -145,13 +151,13 @@ test("(6) two typefaces only, and the entry script loads the room on demand", ()
   assert.ok(hashed().some((f) => /^room-.*\.js$/.test(f)), "the room is its own chunk");
 });
 
-test("join has its own share metadata and the homepage keeps its source metadata", () => {
+fullSite("join has its own share metadata and the homepage keeps its source metadata", () => {
   const head = (html) => {
     const match = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
     assert.ok(match, "missing document head");
     return match[1];
   };
-  const source = head(fs.readFileSync(path.resolve("index.html"), "utf8"));
+  const source = head(fs.readFileSync(path.resolve("index.full.html"), "utf8"));
   const home = head(read("index.html"));
   const join = head(read("join/index.html"));
   const metadata = (html) => {
@@ -191,7 +197,7 @@ test("join has its own share metadata and the homepage keeps its source metadata
   assert.equal(withoutRouteMetadata(join), withoutRouteMetadata(home), "other head content stays unchanged");
 });
 
-test("sitemap and prerendered pages expose the join route, privacy route, and touch icon", () => {
+fullSite("sitemap and prerendered pages expose the join route, privacy route, and touch icon", () => {
   const sitemap = read("sitemap.xml");
   assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
   assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/privacy\s*<\/loc>/);
@@ -207,7 +213,7 @@ test("sitemap and prerendered pages expose the join route, privacy route, and to
   }
 });
 
-test("the home page tells the whole story in order, and every role can sign up", () => {
+fullSite("the home page tells the whole story in order, and every role can sign up", () => {
   const html = read("index.html");
   const ids = ["paths", "program", "stage-explore", "stage-build", "stage-land", "stage-stay", "promise", "story", "involved", "questions"];
   const positions = ids.map((id) => html.indexOf(`id="${id}"`));
@@ -215,4 +221,45 @@ test("the home page tells the whole story in order, and every role can sign up",
   assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), "sections are in order");
   for (const role of ["student", "family", "mentor", "host", "school", "supporter"]) assert.ok(html.includes(`href="/join?role=${role}"`), role);
   for (const answer of ["Exposure", "Skill", "Connections and mentors", "Tools and funding", "Someone who stays"]) assert.ok(html.includes(answer), answer);
+});
+
+gated("the gate: only the landing page and the privacy notice are published", () => {
+  const pages = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(path.join(dist, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, e.name);
+      if (e.isDirectory()) walk(rel);
+      else if (e.name.endsWith(".html") && rel !== "assets/404.html") pages.push(rel);
+    }
+  })(".");
+  assert.deepEqual(pages.sort(), ["index.html", "privacy/index.html"]);
+  const shipped = hashed().filter((f) => /\.(js|css)$/.test(f)).map((f) => read(`assets/${f}`)).join("\n") + read("index.html");
+  for (const text of ["What you see changes what you think is possible", "Certification exam voucher", "uRes"]) assert.ok(!shipped.includes(text), `full site content leaked: ${text}`);
+  assert.doesNotMatch(read("sitemap.xml"), /\/join/);
+});
+
+gated("the landing page works before scripts load: every approved line, in order, and the form", () => {
+  const html = read("index.html").replace(/&#x27;/g, "'").replace(/<\/?span>/g, "");
+  const order = [
+    "Coming soon", "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Our mission", "Guides make that happen.",
+    "Guides are mentors who raise the ceiling.", "Who we’re looking for", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Sign now. Decide after we talk.",
+  ];
+  const body = html.slice(html.indexOf("<main"));
+  let from = 0;
+  for (const text of order) { const at = body.indexOf(text, from); assert.ok(at >= 0, `missing or out of order: ${text}`); from = at; }
+});
+
+gated("the landing page preloads one font, and its icons, share card, and every door frame exist", () => {
+  const html = read("index.html");
+  const fonts = preloads(html).filter((t) => attr(t, "as") === "font");
+  assert.equal(fonts.length, 1);
+  assert.match(attr(fonts[0], "href"), /^\/assets\/league-gothic-latin-400-normal-[\w-]+\.woff2$/);
+  assert.ok(exists(attr(fonts[0], "href").slice(1)));
+  for (const file of ["launch-og.png", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
+  const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
+  for (const view of ["wide", "tall"]) {
+    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/v2/${view}/k${i}.webp`), `${view} k${i}`);
+    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/v2/${view}/o${i}.webp`), `${view} o${i}`);
+  }
+  assert.match(cc("/door/v2/wide/k0.webp"), /immutable/);
 });

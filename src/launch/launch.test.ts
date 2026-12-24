@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { conversionEventForInvolvement, VOLUNTEER_SIGNUP_SUBMITTED } from "../analytics/posthog.ts";
+import { renderConfirmation } from "../interest/confirmation.ts";
+import { validateInterest } from "../interest/schema.ts";
+import { buildPayload, emptyDetails } from "../join/submit.ts";
+import { align, cover, matrix, onWall, opening, panel, project, walk, walked, type Point, type View } from "./camera.ts";
+import { splitName } from "./content.ts";
+import { strokePath } from "./ink.ts";
+import { centered, workLines } from "./poster.ts";
+
+const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
+const VIEWS: View[] = ["wide", "tall"];
+
+describe("signing the door", () => {
+  it("sends a guide the API accepts, whose email leaves out private details", () => {
+    const { first, last } = splitName("  Ana   María  Cole ");
+    assert.deepEqual([first, last], ["Ana", "María Cole"]);
+    const result = validateInterest(buildPayload("guide", [], { ...emptyDetails, first, last, email: "ana@example.com", field: "Welder" }));
+    assert.ok(result.ok && !result.spam);
+    assert.deepEqual([result.value.involvement, result.value.field], ["guide", "Welder"]);
+    const { text } = renderConfirmation({ ...result.value, at: "2026-12-24T00:00:00.000Z" });
+    assert.match(text, /Your name's on the door\./);
+    assert.ok(!text.includes("Welder") && !text.includes("Cole"));
+    assert.equal(conversionEventForInvolvement("guide"), VOLUNTEER_SIGNUP_SUBMITTED);
+  });
+  it("knows when a last name is missing", () => assert.deepEqual(splitName("Cher"), { first: "Cher", last: "" }));
+});
+
+describe("the camera", () => {
+  it("starts opening exactly where the walk ends, so nothing jumps", () => {
+    for (const view of VIEWS) {
+      const { angle, ...shot } = opening(view, 0);
+      assert.equal(angle, 0);
+      const end = walk(view, 1);
+      for (const key of ["x", "d", "shift"] as const) near(shot[key], end[key]);
+    }
+  });
+  it("lines up neighboring stills on the wall", () => {
+    for (const view of VIEWS) {
+      const a = walk(view, 0.3), b = walk(view, 0.37), m = align(view, a, b);
+      const [x, y] = project(view, b, [0.4, 0, 1.7]), [ex, ey] = project(view, a, [0.4, 0, 1.7]);
+      near(x * m.s + m.x, ex); near(y * m.s + m.y, ey);
+    }
+  });
+  it("pins the name's box to the panel's four corners, closed or open", () => {
+    for (const view of VIEWS) for (const k of [0, 0.5, 1]) {
+      const s = opening(view, k), corners = panel(view, s, s.angle).map(([x, y]): Point => [x * 1000, y * 1000]);
+      const m = matrix(644, 860, corners).slice(9, -1).split(",").map(Number);
+      ([[0, 0], [644, 0], [644, 860], [0, 860]] as Point[]).forEach(([x, y], i) => {
+        const w = m[3]! * x + m[7]! * y + m[15]!;
+        near((m[0]! * x + m[4]! * y + m[12]!) / w, corners[i]![0], 0.05); near((m[1]! * x + m[5]! * y + m[13]!) / w, corners[i]![1], 0.05);
+      });
+    }
+  });
+  it("keeps words on the wall while the visitor walks", () => {
+    for (const [view, w, h] of [["wide", 1440, 900], ["tall", 390, 844]] as const) {
+      assert.equal(onWall(view, w, h, 0.5, 0.5), "none");
+      const at = (u: number): Point => { const f = cover(view, w, h, u), [x, y] = project(view, walk(view, u), [-0.9, 0, 1.6]); return [f.x + x * f.scale, f.y + y * f.scale]; };
+      const [k, , , , tx, ty] = onWall(view, w, h, 0.25, 0.4).slice(7, -1).split(",").map(Number), [x, y] = at(0.25), [ex, ey] = at(0.4);
+      near(k! * x + tx!, ex, 0.05); near(k! * y + ty!, ey, 0.05);
+    }
+  });
+  it("always fills the screen", () => {
+    for (const [w, h] of [[390, 844], [360, 640], [768, 1024], [1024, 768], [1440, 900], [2560, 1080]] as const) for (const u of [0, 1]) {
+      const view = w / h < 1.05 ? "tall" : "wide", c = cover(view, w, h, u), tall = c.scale * (view === "wide" ? 0.625 : 2);
+      assert.ok(c.x <= 0.01 && c.y <= 0.01 && c.x + c.scale >= w - 0.01 && c.y + tall >= h - 0.01, `${w}x${h}`);
+    }
+  });
+  it("only walks forward as you scroll down, and rests at each step", () => {
+    const at = (line: number) => walked([400, 1700, 3000], line);
+    assert.deepEqual([0, 400, 1700, 3000, 5000].map(at), [0, 0, 0.5, 1, 1]);
+    assert.equal(at(1800), 0.5);
+    for (let y = 0, last = 0; y < 3200; y += 40) { assert.ok(at(y) >= last); last = at(y); }
+  });
+});
+
+describe("the poster", () => {
+  it("keeps short work on one line and splits long work evenly", () => {
+    assert.deepEqual(workLines(" welder "), ["WELDER"]);
+    assert.deepEqual(workLines("Registered nurse"), ["REGISTERED", "NURSE"]);
+    assert.deepEqual(workLines("Owner of a small bakery"), ["OWNER OF A", "SMALL BAKERY"]);
+    assert.deepEqual(workLines("Anesthesiologist"), ["ANESTHESIOLOGIST"]);
+  });
+  it("centers handwriting wherever it was drawn, even a single dot", () => {
+    const strokes: Point[][] = [[[400, 700], [500, 760]]], [x, y, k] = centered(strokes);
+    near(450 * k + x, 322); near(730 * k + y, 350);
+    assert.ok(centered([[[5, 5]]]).every(Number.isFinite));
+    assert.equal(strokePath([[5, 5]]), "M5.0 5.0h.1");
+  });
+});

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createServer } from "vite";
 
+const FULL_SITE = process.env.FULL_SITE === "true";
 const vite = await createServer({
   server: { middlewareMode: true },
   appType: "custom",
@@ -35,15 +36,21 @@ try {
   const template = fs.readFileSync(file, "utf8");
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
-  if (!html.includes("What you see changes what you think is possible.")) throw new Error("prerender missed the headline");
+  if (!html.includes(FULL_SITE ? "What you see changes what you think is possible." : "Who opened the door for you?")) throw new Error("prerender missed the headline");
 
-  writeRoute(template, loaded.render("/join"), {
+  // While the site is gated there is no join page: Pages answers /join with the landing page, which has the form.
+  if (FULL_SITE) writeRoute(template, loaded.render("/join"), {
     dir: path.resolve("dist/join"),
     title: "Apply or get involved | Higher Ceiling",
     description:
       "Apply to Higher Ceiling as a student, or join as a mentor, employer, school, or donor. The program is free for students in grades 10–12.",
     url: "https://higherceiling.org/join",
   });
+
+  if (FULL_SITE) {
+    const sitemap = path.resolve("dist/sitemap.xml");
+    fs.writeFileSync(sitemap, fs.readFileSync(sitemap, "utf8").replace("</urlset>", "  <url>\n    <loc>https://higherceiling.org/join</loc>\n  </url>\n</urlset>"));
+  }
 
   writeRoute(template, loaded.render("/privacy"), {
     dir: path.resolve("dist/privacy"),
@@ -53,7 +60,7 @@ try {
     url: "https://higherceiling.org/privacy",
   });
 
-  console.log(`prerendered ${html.length} characters, /join, and /privacy`);
+  console.log(`prerendered ${html.length} characters, ${FULL_SITE ? "/join, " : ""}and /privacy`);
 } finally {
   await vite.close();
 }

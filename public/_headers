@@ -26,5 +26,9 @@
 /assets/*
   Cache-Control: no-store
 
+# Frames of the door scene. Render a new set into a new version folder.
+/door/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /brain/*
   Cache-Control: public, max-age=604800

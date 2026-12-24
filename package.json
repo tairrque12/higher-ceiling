@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/interest/handler.test.ts src/interest/confirmation.test.ts src/join/submit.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/brain/discovery.test.ts src/styles/contrast.test.ts src/site/site.test.ts src/analytics/posthog.test.ts src/analytics/privacy.test.ts scripts/pages-headers.test.mjs",
+    "check": "node scripts/check-copy.mjs && node --experimental-strip-types --test src/interest/schema.test.ts src/interest/handler.test.ts src/interest/confirmation.test.ts src/join/submit.test.ts src/brain/scene.test.ts src/brain/ignite.test.ts src/brain/discovery.test.ts src/styles/contrast.test.ts src/site/site.test.ts src/launch/launch.test.ts src/analytics/posthog.test.ts src/analytics/privacy.test.ts scripts/pages-headers.test.mjs",
     "build": "npm run typecheck && npm run check && vite build && node scripts/prerender.mjs && node scripts/check-copy.mjs --rendered dist/index.html && node scripts/write-headers.mjs && node --test scripts/dist-contract.test.mjs",
+    "build:full": "FULL_SITE=true npm run build",
     "smoke": "node scripts/smoke-deploy.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "og": "node scripts/make-og.mjs"
@@ -25,7 +26,10 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource/league-gothic": "^5.3.1",
+    "@fontsource/nothing-you-could-do": "^5.3.1",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

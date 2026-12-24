@@ -69,6 +69,38 @@ describe("handleInterest: stored", () => {
     }
   });
 
+  it("adds a guide's later answers to the same signup, without a second email", async () => {
+    const kv = memoryKv(), sent: InterestRecord[] = [], uuid = "0b9a6c1e-6f0e-4d1b-9d0a-3f5f0f0a1b2c";
+    const guide = { ...valid, involvement: "guide", field: "Welder" };
+    const first = await read(await handleInterest(post(guide), { INTEREST: kv }, { ...deps({ sent }), id: () => uuid }));
+    assert.equal(first.id, uuid);
+    const next = await read(await handleInterest(post({ ...guide, location: "Lanett, Alabama", offer: "A day in the shop", update: uuid }), { INTEREST: kv }, deps({ sent })));
+    assert.equal(next.stored, true);
+    assert.equal(sent.length, 1);
+    assert.deepEqual([...kv.data.keys()], [`interest:${uuid}`]);
+    const record = JSON.parse(kv.data.get(`interest:${uuid}`)!);
+    assert.deepEqual([record.field, record.location, record.offer], ["Welder", "Lanett, Alabama", "A day in the shop"]);
+  });
+
+  it("alerts Higher Ceiling after saving, and a failed alert never affects the signup", async () => {
+    const seen: unknown[] = [];
+    const sendAlert = async (_env: unknown, record: InterestRecord, kind: unknown) => { seen.push([record.firstName, kind]); throw new Error("mail down"); };
+    const body = await read(await handleInterest(post(valid), { INTEREST: memoryKv() }, { ...deps(), sendAlert }));
+    assert.deepEqual([body.stored, body.emailed], [true, true]);
+    assert.deepEqual(seen, [["Ada", { updating: false, test: false }]]);
+    await handleInterest(post({}), { INTEREST: memoryKv() }, { ...deps(), sendAlert });
+    await handleInterest(post({ ...valid, company: "bot" }), { INTEREST: memoryKv() }, { ...deps(), sendAlert });
+    assert.equal(seen.length, 1);
+  });
+
+  it("refuses an update with a made-up id or for another role", async () => {
+    const kv = memoryKv(), uuid = "0b9a6c1e-6f0e-4d1b-9d0a-3f5f0f0a1b2c";
+    for (const body of [{ ...valid, involvement: "guide", update: "../x" }, { ...valid, involvement: "guide", update: 5 }, { ...valid, update: uuid }]) {
+      assert.equal((await handleInterest(post(body), { INTEREST: kv }, deps())).status, 400);
+    }
+    assert.equal(kv.data.size, 0);
+  });
+
   it("does not store the honeypot field", async () => {
     const kv = memoryKv();
     await handleInterest(post(valid), { INTEREST: kv }, deps());
@@ -164,7 +196,7 @@ describe("handleInterest: stored", () => {
   it("wires the real hook: key present -> Resend accepts -> emailed:true; key missing -> emailed:false", async () => {
     const realFetch = globalThis.fetch;
     const calls: string[] = [];
-    globalThis.fetch = (async (url: string | URL | Request) => { calls.push(String(url)); return Response.json({ id: "x" }); }) as typeof fetch;
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => { calls.push(`${String(url)} ${JSON.parse(String(init?.body)).to}`); return Response.json({ id: "x" }); }) as typeof fetch;
     const original = console.error;
     console.error = () => {};
     try {
@@ -173,7 +205,8 @@ describe("handleInterest: stored", () => {
       const noKey = await read(await handleInterest(post(valid), { INTEREST: memoryKv() }, { now: () => NOW, id: () => "b" }));
       assert.equal(noKey.emailed, false);
       assert.equal(noKey.stored, true);
-      assert.deepEqual(calls, ["https://api.resend.com/emails"]);
+      // One to the person, one to Higher Ceiling.
+      assert.deepEqual(calls.sort(), ["https://api.resend.com/emails ada@example.com", "https://api.resend.com/emails info@higherceiling.org"]);
     } finally {
       globalThis.fetch = realFetch;
       console.error = original;

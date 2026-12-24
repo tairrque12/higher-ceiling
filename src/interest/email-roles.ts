@@ -29,6 +29,11 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
     role_line: "Your journey could help someone understand their own.",
     next_step: "We’ll contact you about mentoring in our first cohort, including the background check and training.",
   },
+  guide: {
+    role_label: "Guide",
+    role_line: "Your name’s on the door.",
+    next_step: "We’ll be in touch as our first group of guides comes together, and we’ll talk before you commit to anything.",
+  },
   host: {
     role_label: "Partner",
     role_line: "Your workplace could help students understand what real work looks like.",

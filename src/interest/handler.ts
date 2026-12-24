@@ -1,4 +1,5 @@
 import { sendConfirmation as defaultSendConfirmation, type ConfirmationEnv, type InterestRecord } from "./confirmation.ts";
+import { sendAlert as defaultSendAlert, type AlertKind } from "./alert.ts";
 import { nextStep, validateInterest } from "./schema.ts";
 
 export type { InterestRecord } from "./confirmation.ts";
@@ -18,9 +19,12 @@ export interface HandlerDeps {
   id: () => string;
   /** Resolves true only after the email provider accepted the send. */
   sendConfirmation: (env: unknown, record: InterestRecord) => Promise<boolean>;
+  /** Tells Higher Ceiling about the signup. Never changes what the visitor sees. */
+  sendAlert: (env: unknown, record: InterestRecord, kind: AlertKind) => Promise<boolean>;
 }
 
 const MAX_BODY = 6000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SAVE_FAILED = "We couldn't save your details. Please try again in a moment, or write info@higherceiling.org.";
 
 function json(body: unknown, status = 200): Response {
@@ -44,6 +48,7 @@ export async function handleInterest(
   const now = deps.now ?? (() => new Date());
   const id = deps.id ?? (() => crypto.randomUUID());
   const sendConfirmation = deps.sendConfirmation ?? defaultSendConfirmation;
+  const sendAlert = deps.sendAlert ?? ((e, record, kind) => defaultSendAlert(e as InterestEnv, record, kind));
 
   const type = request.headers.get("content-type") || "";
   if (!type.includes("application/json")) return fail(415, { form: "Send JSON." });
@@ -66,9 +71,16 @@ export async function handleInterest(
     return fail(503, { form: SAVE_FAILED });
   }
 
+  // A guide who just signed can add answers. They send back the random id this endpoint gave them,
+  // and the fuller signup replaces the first one, so there is one record per person.
+  const given = (body as { update?: unknown }).update;
+  const updating = given !== undefined;
+  if (updating && (typeof given !== "string" || !UUID.test(given) || result.value.involvement !== "guide")) return fail(400, { form: "That signup wasn't found." });
+  const key = updating ? (given as string) : id();
+
   const record: InterestRecord = { ...result.value, at: now().toISOString() };
   try {
-    await env.INTEREST.put(`interest:${id()}`, JSON.stringify(record));
+    await env.INTEREST.put(`interest:${key}`, JSON.stringify(record));
   } catch (error) {
     // Log the error class only. KV messages can contain keys or values.
     console.error("interest: KV write failed", error instanceof Error ? error.name : "unknown");
@@ -77,11 +89,18 @@ export async function handleInterest(
 
   // The signup is already saved. A failed or skipped email never undoes that;
   // the screen uses emailed:false to show "saved, email didn't send".
-  let emailed = false;
-  try {
-    if (record.email) emailed = (await sendConfirmation(env, record)) === true;
-  } catch (error) {
-    console.error("interest: confirmation send failed", error instanceof Error ? error.name : "unknown");
-  }
-  return json({ ok: true, stored: true, emailed, message: nextStep(record.involvement) });
+  const attempt = async (what: string, send: () => Promise<boolean>): Promise<boolean> => {
+    try {
+      return (await send()) === true;
+    } catch (error) {
+      console.error(`interest: ${what} send failed`, error instanceof Error ? error.name : "unknown");
+      return false;
+    }
+  };
+  const test = !/^(www\.)?higherceiling\.org$/.test(new URL(request.url).hostname);
+  const [emailed] = await Promise.all([
+    record.email && !updating ? attempt("confirmation", () => sendConfirmation(env, record)) : false,
+    attempt("alert", () => sendAlert(env, record, { updating, test })),
+  ]);
+  return json({ ok: true, stored: true, emailed, id: key, message: nextStep(record.involvement) });
 }

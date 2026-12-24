@@ -26,6 +26,14 @@ export const roles = {
     interests: ["Two-year or four-year college", "Skilled trades", "Military service", "Going straight to work after high school", "Starting a business"],
     next: ROLE_COPY.mentor.nextStep,
   },
+  guide: {
+    title: ROLE_COPY.guide.label,
+    description: "I’d like to share what I know with students, once or now and then.",
+    question: "What could you share?",
+    hint: "",
+    interests: ["Give a talk about my work", "Lead a hands-on afternoon", "Run practice interviews", "I’d like to learn more"],
+    next: ROLE_COPY.guide.nextStep,
+  },
   host: {
     title: ROLE_COPY.host.label,
     description: "I’d like to host a visit, offer work experience, or interview graduates.",

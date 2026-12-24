@@ -183,7 +183,7 @@ export function captureProductEvent(
 export function conversionEventForInvolvement(
   involvement: string,
 ): typeof INTEREST_FORM_SUBMITTED | typeof VOLUNTEER_SIGNUP_SUBMITTED {
-  if (involvement === "mentor" || involvement === "host" || involvement === "school" || involvement === "supporter") {
+  if (involvement === "mentor" || involvement === "guide" || involvement === "host" || involvement === "school" || involvement === "supporter") {
     return VOLUNTEER_SIGNUP_SUBMITTED;
   }
   return INTEREST_FORM_SUBMITTED;
