@@ -98,6 +98,7 @@
           p.classList.add("pinned");
           var s = p.querySelectorAll("[data-step] .step");
           for (var i = 0; i < s.length; i++) if (s[i].offsetHeight > innerHeight + 1) { p.classList.remove("pinned"); return; }
+          p.querySelector(".pin").setAttribute("data-on", ""); // the first view can be tapped right away
           addEventListener("load", function () {
             setTimeout(function () { if (!d.hasAttribute("data-live")) p.classList.remove("pinned"); }, 4000);
           });

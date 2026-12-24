@@ -3,7 +3,7 @@ export const privacyCopy = {
   title: "Privacy",
   eyebrow: "How we use analytics",
   form:
-    "When you apply or get in touch, we keep what you type in the form so we can contact you and, for students, your parent or guardian. Please ask a parent or guardian before you apply.",
+    "When you apply or get in touch, we keep what you type in the form so we can contact you and, for students, the parent, guardian, or school contact you name. Please ask a parent or guardian before you apply.",
   summary:
     "Higher Ceiling uses PostHog for product analytics, heatmaps, and session replays so we can understand how the site is used and improve it.",
   masking:
