@@ -32,6 +32,16 @@ for (const route of ["/join/"]) {
   check(`(3) ${route} is no-cache`, /no-cache|max-age=0/.test(r.headers.get("cache-control") || ""), r.headers.get("cache-control"));
 }
 
+const joinSlashless = await get("/join");
+check("(3) /join redirects to /join/", joinSlashless.status === 308 && joinSlashless.headers.get("location") === "/join/", `${joinSlashless.status} ${joinSlashless.headers.get("location")}`);
+
+for (const route of ["/nonexistent-xyz", "/about/", "/404-check"]) {
+  const r = await get(route);
+  const body = await r.text();
+  check(`(1) ${route} is a real 404`, r.status === 404, `status ${r.status}`);
+  check(`(1) ${route} is not the homepage`, !body.includes('id="root"') && /Page not found/.test(body), body.slice(0, 80));
+}
+
 const refs = [...new Set([...html.matchAll(/["'](\/assets\/[^"'?#]+\.(?:js|css))/g)].map((m) => m[1]))];
 check("(2) home page references /assets/ files", refs.length > 0, "none found");
 for (const ref of refs) {
