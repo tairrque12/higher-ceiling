@@ -39,6 +39,9 @@ const FORBIDDEN = [
   "501(c)(3)",
   "tax-deductible",
   "tax deductible",
+  "background check",
+  "cohort",
+  "work experience",
 ];
 const ROLES = ["student", "family", "mentor", "host", "school", "supporter"] as const;
 const SIGNED = "Tairrque";

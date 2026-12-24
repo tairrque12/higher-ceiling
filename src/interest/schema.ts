@@ -96,9 +96,9 @@ const TOO_LONG = "That is too long.";
 const INVOLVEMENT_IDS = new Set<string>(INVOLVEMENT.map((item) => item.id));
 
 const FAMILY =
-  "We have your details. We'll contact you about our first cohort and what comes next. If you need us sooner, write info@higherceiling.org.";
+  "We have your details. We'll contact you about what comes next. If you need us sooner, write info@higherceiling.org.";
 const SUPPORT =
-  "We have your details. We'll contact you about how you can help launch our first cohort. If you need us sooner, write info@higherceiling.org.";
+  "We have your details. We'll contact you about how you can help. If you need us sooner, write info@higherceiling.org.";
 
 export function involvementGroup(id: InvolvementId): InvolvementGroup {
   return INVOLVEMENT.find((item) => item.id === id)?.group ?? "support";

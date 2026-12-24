@@ -190,7 +190,7 @@ describe("nextStep", () => {
     const support = nextStep("mentor");
     assert.match(family, /what comes next/);
     assert.match(family, /info@higherceiling.org/);
-    assert.match(support, /help launch our first cohort/);
+    assert.match(support, /how you can help/);
     assert.match(support, /info@higherceiling.org/);
     assert.equal(nextStep("family"), family);
     assert.equal(nextStep("host"), support);

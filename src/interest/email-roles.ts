@@ -1,6 +1,6 @@
 /**
- * Per-role email copy. Next steps updated 24 Dec 2026 to match the site, where
- * students now apply instead of waiting for applications to open. Keys are the stored
+ * Per-role email copy. Don't promise a background check, training, visits, dates or a
+ * cohort here until Tairrque confirms them. Keys are the stored
  * involvement ids, so the screen and the email share one source and cannot
  * drift. The stored value for partners stays "host"; only the label is Partner.
  */
@@ -22,12 +22,12 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   family: {
     role_label: "Family",
     role_line: "Helping a student see what’s possible starts here.",
-    next_step: "We’ll contact you about the first cohort and how your student can apply.",
+    next_step: "We’ll contact you when program details are ready.",
   },
   mentor: {
     role_label: "Mentor",
     role_line: "Your journey could help someone understand their own.",
-    next_step: "We’ll contact you about mentoring in our first cohort, including the background check and training.",
+    next_step: "We’ll contact you when program details are ready.",
   },
   guide: {
     role_label: "Guide",
@@ -37,16 +37,16 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   host: {
     role_label: "Partner",
     role_line: "Your workplace could help students understand what real work looks like.",
-    next_step: "We’ll contact you about visits, work experience, and interviews with students in our first cohort.",
+    next_step: "We’ll contact you to talk about how your workplace could help.",
   },
   school: {
     role_label: "School or coach",
     role_line: "You may know a student who hasn’t found a direction yet.",
-    next_step: "We’ll contact you about how to connect students with our first cohort.",
+    next_step: "We’ll contact you about how to connect students with Higher Ceiling.",
   },
   supporter: {
     role_label: "Supporter",
     role_line: "There are many ways to help expand someone’s possibilities.",
-    next_step: "We’ll contact you about ways to help launch our first cohort.",
+    next_step: "We’ll contact you about ways to help.",
   },
 };
