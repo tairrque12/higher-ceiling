@@ -12,7 +12,7 @@ import {
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, setStill, still } from "@/site/motion";
-import { cover, edges, onWall, panel, smooth, PANEL_SIZE, walk, walked } from "./camera";
+import { cover, edges, doorBox, onWall, panel, smooth, PANEL_SIZE, walk, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
 import { Others } from "./Others";
@@ -124,6 +124,7 @@ export function LandingPage() {
       const tall = canvas.current?.clientHeight || innerHeight;
       const [ceiling, floor] = edges(viewFor(innerWidth, tall), innerWidth, tall, 0);
       root.style.setProperty("--ceiling", `${Math.round(ceiling)}px`); root.style.setProperty("--floor", `${Math.round(innerHeight - floor)}px`);
+      for (const [side, n] of Object.entries(doorBox(viewFor(innerWidth, tall), canvas.current?.clientWidth || innerWidth, tall))) root.style.setProperty(`--door-${side}`, `${n.toFixed(1)}px`);
       root.classList.add("pinned");
       const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());
@@ -277,9 +278,9 @@ export function LandingPage() {
                 <p className="turn">{hero.turn}</p>
               </div>
               <div className="floor">
-              <a className="btn" href="#sign" onClick={() => trackCta("hero")}><span className="leaf">{hero.cta}</span></a>
               <p>{hero.body}</p>
               </div>
+              <a className="knock" href="#sign" onClick={() => trackCta("hero")}><span className="plaque">{hero.door.map((line) => <span key={line}>{`${line} `}</span>)}</span></a>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="say">{mission.title}</h2>

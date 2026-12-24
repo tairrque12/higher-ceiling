@@ -73,6 +73,13 @@ export function edges(view: View, width: number, height: number, u: number): [ce
   return [at(shots.ceiling), at(0)];
 }
 
+/** The whole door seen from across the room, in screen pixels. launch.css (--door-*) works out the same box before scripts load. */
+export function doorBox(view: View, width: number, height: number): { left: number; top: number; width: number; height: number } {
+  const c = cover(view, width, height, 0), shot = walk(view, 0);
+  const [l, t] = project(view, shot, [-0.5, 0.03, 2.1]), [r, b] = project(view, shot, [0.5, 0.03, 0]);
+  return { left: c.x + l * c.scale, top: c.y + t * c.scale, width: (r - l) * c.scale, height: (b - t) * c.scale };
+}
+
 /** The door's upper panel, where names go. */
 const PANEL = { left: -0.814, right: -0.17, top: 1.9, bottom: 1.04, face: 0.017 };
 export const PANEL_SIZE = { width: 644, height: 860 };
