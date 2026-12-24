@@ -230,7 +230,7 @@ html:has(.others[open]) { overflow: hidden; }
 .shut { min-height: 56px; padding: 6px 0 0 20px; border: 0; background: none; color: var(--light); font: 400 1.75rem/1 Gothic, Impact, sans-serif; text-transform: uppercase; cursor: pointer; }
 html:not(.is-still) .others[open] { animation: arrive 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
-/* The tall room. The line stands alone, then a plaque with their name comes down from the beam. */
+/* The tall room. The line stays on the wall, and their name is written under it. */
 .page[data-phase="opening"] .top, .page[data-phase="open"] .top { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
 .pass-by { position: absolute; z-index: 5; inset: 0 0 auto; width: 100%; height: 100svh; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .pass-by:focus-visible { outline-offset: -8px; }
