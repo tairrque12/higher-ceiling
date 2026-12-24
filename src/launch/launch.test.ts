@@ -150,7 +150,7 @@ describe("the poster", () => {
   });
   it("fits any name in the space it is given, on one line or two", () => {
     const width = (t: string) => t.length * 0.3;
-    for (const name of ["Jo Li", "Tairrque Baker", "Maximiliana Featherstonehaugh-Cole", "Cher"]) for (const room of [ROOM, { top: 200, height: 160 }]) {
+    for (const name of ["Jo Li", "Tairrque Baker", "Maximiliana Featherstonehaugh-Cole", "Cher", "Design Review Test"]) for (const room of [ROOM, { top: 200, height: 160 }]) {
       const lines = writeName(name, room, width);
       assert.equal(lines.map((l) => l.text).join(" "), name);
       for (const l of lines) {
@@ -159,6 +159,16 @@ describe("the poster", () => {
       }
     }
     assert.deepEqual(writeName(" "), []);
+  });
+  it("keeps every word of a longer name, breaking where the two lines come out most even", () => {
+    const width = (t: string) => t.length * 0.3;
+    assert.deepEqual(writeName("Mary Anne Elizabeth Okonkwo-Reed", ROOM, width).map((l) => l.text), ["Mary Anne Elizabeth", "Okonkwo-Reed"]);
+    assert.equal(writeName("Design Review Test", ROOM, width).map((l) => l.text).join(" "), "Design Review Test");
+  });
+  it("writes no name on the door when there is no room for a readable one", () => {
+    const width = (t: string) => t.length * 0.3;
+    assert.deepEqual(writeName("Design Review Test", { top: 300, height: -40 }, width), []);
+    assert.deepEqual(writeName("Design Review Test", { top: 300, height: 30 }, width), []);
   });
   it("centers handwriting wherever it was drawn, even a single dot", () => {
     const strokes: Point[][] = [[[400, 700], [500, 760]]], [x, y, k] = centered(strokes);

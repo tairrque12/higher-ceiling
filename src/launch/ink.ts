@@ -1,5 +1,4 @@
 /** The signature's shape, shared by the live door and the poster so they always match. Units: door panel pixels (1px = 1mm). */
-import { splitName } from "./content.ts";
 import type { Point } from "./camera.ts";
 
 export type Stroke = Point[];
@@ -23,13 +22,22 @@ export function measure(text: string): number {
 
 /** Signs on one line, or two when that lets the name be clearly larger. Each line comes with its size and where it starts. */
 export function writeName(name: string, room: Room = ROOM, width: (text: string) => number = measure): Line[] {
-  const { first, last } = splitName(name.slice(0, 48));
-  if (!first) return [];
-  const whole = [first, last].filter(Boolean).join(" "), w = Math.max(0.1, width(whole)), a = width(first), b = width(last);
+  const words = name.slice(0, 48).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  // Three words or more break where the two lines come out most even.
+  let first = words[0]!, last = words.slice(1).join(" ");
+  for (let i = 2; i < words.length; i++) {
+    const head = words.slice(0, i).join(" "), tail = words.slice(i).join(" ");
+    if (Math.max(width(head), width(tail) + INDENT) < Math.max(width(first), width(last) + INDENT)) { first = head; last = tail; }
+  }
+  const whole = words.join(" "), w = Math.max(0.1, width(whole)), a = width(first), b = width(last);
   // Other alphabets borrow a plainer, taller letter.
   const RISE = /[^\u0000-\u024f]/.test(whole) ? 1 : 0.78, DROP = 0.4;
-  const one = Math.min(270, WIDE / w, room.height / (RISE + DROP));
-  const two = last ? Math.min(270, WIDE / Math.max(a, b + INDENT), room.height / (RISE + LEAD + DROP)) : 0;
+  const tall = room.height;
+  const one = Math.min(270, WIDE / w, tall / (RISE + DROP));
+  const two = last ? Math.min(270, WIDE / Math.max(a, b + INDENT), tall / (RISE + LEAD + DROP)) : 0;
+  // On a very short screen the fields leave no room on the door, so the name waits for the wall beyond it.
+  if (!(Math.max(one, two) >= 64)) return [];
   const middle = room.top + room.height / 2;
   if (two < one * 1.25) return [{ text: whole, size: one, x: HAND.left + (WIDE - w * one) / 2, y: middle + ((RISE - DROP) / 2) * one, width: w }];
   const start = HAND.left + (WIDE - Math.max(a, b + INDENT) * two) / 2, y = middle + ((RISE - LEAD - DROP) / 2) * two;

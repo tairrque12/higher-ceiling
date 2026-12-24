@@ -3,7 +3,7 @@ import { cover, far, invert, keys, knob, leaf, matrix, openFrames, opening, pane
 
 export const frameUrl = (view: View, name: string) => `/door/${size(view).folder}/${name}.webp`;
 export const viewFor = (width: number, height: number): View => (width / height < 1.05 ? "tall" : "wide");
-const OPEN_MS = 5600;
+const OPEN_MS = 3600;
 
 const VERTEX = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
 const FRAGMENT = `#extension GL_OES_standard_derivatives : enable
