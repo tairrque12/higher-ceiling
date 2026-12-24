@@ -19,22 +19,22 @@ a { color: inherit; text-underline-offset: 0.22em; }
 .skip { position: fixed; z-index: 30; left: 12px; top: -90px; background: var(--light); color: var(--night); padding: 14px 20px; font-weight: 700; }
 .skip:focus { top: 10px; }
 
-/* A button is the big door made small: a leaf on a right-hand hinge, standing ajar, with light behind it. */
-.btn { --ajar: 13deg; --lit: 0.5; position: relative; display: inline-flex; min-height: 72px; padding: 0; border: 0; border-radius: 0; background: linear-gradient(90deg, #fff8e8, #ffdf9f 50%, #f5b55a); color: var(--white); font: 400 2.25rem/1 Gothic, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; text-decoration: none; cursor: pointer; perspective: 520px; perspective-origin: 30% 50%; -webkit-tap-highlight-color: transparent; box-shadow: 0 0 0 1px #ffdc9d, 0 0 9px 1px rgb(255 190 95 / 0.85), 0 0 44px 4px rgb(255 160 60 / calc(0.22 + var(--lit) * 0.4)); transition: box-shadow 0.6s; }
-.leaf { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 40px 0 62px; background: linear-gradient(90deg, #76532a 0%, #4a3a2a 17%, #37322e 48%, #2a2725 100%); transform-origin: 100% 50%; outline: 1px solid transparent; backface-visibility: hidden; transform: rotateY(calc(var(--ajar) * -1)); transition: transform 0.75s cubic-bezier(0.22, 0.9, 0.25, 1); text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+/* A button is the big door made small: shut, with light all the way round it, on a right-hand hinge. It opens as you reach for it. */
+.btn { --ajar: 0deg; --lit: 0.5; position: relative; display: inline-flex; min-height: 72px; padding: 3px; border: 0; border-radius: 0; background: linear-gradient(90deg, #fff3d6, #ffd48a 60%, #ffc46b); color: var(--white); font: 400 2.25rem/1 Gothic, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; text-decoration: none; cursor: pointer; perspective: 520px; perspective-origin: 30% 50%; -webkit-tap-highlight-color: transparent; box-shadow: 0 0 0 1px #ffdc9d, 0 0 9px 1px rgb(255 190 95 / 0.85), 0 0 44px 4px rgb(255 160 60 / calc(0.22 + var(--lit) * 0.4)); transition: box-shadow 0.6s; }
+.leaf { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 5px 38px 0 64px; background: linear-gradient(180deg, #3b3734, #2b2826); transform-origin: 100% 50%; outline: 1px solid transparent; backface-visibility: hidden; transform: rotateY(calc(var(--ajar) * -1)); transition: transform 0.75s cubic-bezier(0.22, 0.9, 0.25, 1); text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
 /* The panel's molding, then the brass knob */
-.leaf::before { content: ""; position: absolute; inset: 8px 10px 8px 42px; box-shadow: inset 1px 1px 0 rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.09), 1px 1px 0 rgb(255 255 255 / 0.07), -1px -1px 0 rgb(0 0 0 / 0.35); pointer-events: none; }
+.leaf::before { content: ""; position: absolute; inset: 8px 10px 8px 44px; box-shadow: inset 1px 1px 0 rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.09), 1px 1px 0 rgb(255 255 255 / 0.07), -1px -1px 0 rgb(0 0 0 / 0.35); pointer-events: none; }
 .leaf::after { content: ""; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff1c9 0 9%, #e0a645 32%, #7a4a12 74%, #3c2207); box-shadow: 0 0 0 3px rgb(20 14 8 / 0.45), 2px 5px 7px rgb(0 0 0 / 0.65); }
 /* Light on the floor in front of it */
 .btn::after { content: ""; position: absolute; z-index: -1; left: -12%; right: 0; top: 100%; height: 28px; background: radial-gradient(43% 100% at 44% 0, rgb(255 200 112 / 0.75), rgb(255 170 70 / 0.22) 55%, transparent); opacity: var(--lit); transition: opacity 0.6s; pointer-events: none; }
-.btn[data-done="1"] { --ajar: 17deg; --lit: 0.65; } .btn[data-done="2"] { --ajar: 21deg; --lit: 0.8; } .btn[data-done="3"] { --ajar: 24deg; --lit: 0.9; } .btn[data-done="4"] { --ajar: 28deg; --lit: 1; }
-.btn.quiet { --ajar: 7deg; --lit: 0.15; box-shadow: 0 0 0 1px rgb(255 220 157 / 0.7), 0 0 14px rgb(255 160 60 / 0.25); }
+.btn[data-done="1"] { --ajar: 8deg; --lit: 0.65; } .btn[data-done="2"] { --ajar: 15deg; --lit: 0.8; } .btn[data-done="3"] { --ajar: 22deg; --lit: 0.9; } .btn[data-done="4"] { --ajar: 28deg; --lit: 1; }
+.btn.quiet { --lit: 0.15; box-shadow: 0 0 0 1px rgb(255 220 157 / 0.7), 0 0 14px rgb(255 160 60 / 0.25); }
 @media (hover: hover) { .btn:hover { --ajar: 38deg; --lit: 1; } }
 .btn:active { --ajar: 46deg; --lit: 1; } .btn:active .leaf { transition-duration: 0.18s; }
 /* Saving: it swings the rest of the way */
 .btn[aria-disabled="true"] { --ajar: 56deg; --lit: 1; cursor: progress; } .btn[aria-disabled="true"] .leaf { transition-duration: 2.2s; }
 .btn:focus-visible { outline: 3px solid var(--white); outline-offset: 6px; }
-.btn.small { min-height: 46px; font-size: 1.5rem; perspective: 380px; opacity: 0; pointer-events: none; transition: opacity 0.35s, box-shadow 0.6s; }
+.btn.small { padding: 2px; min-height: 46px; font-size: 1.5rem; perspective: 380px; opacity: 0; pointer-events: none; transition: opacity 0.35s, box-shadow 0.6s; }
 .btn.small .leaf { padding: 4px 18px 0 34px; } .btn.small .leaf::before { inset: 5px 6px 5px 26px; } .btn.small .leaf::after { left: 9px; width: 9px; height: 9px; margin-top: -4px; }
 .btn.small::after { display: none; }
 .btn.small[data-show] { opacity: 1; pointer-events: auto; }
@@ -129,7 +129,15 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 .raise span + span { font-size: 1.72em; line-height: 0.9; margin-top: 0.05em; white-space: nowrap; transform: scaleY(var(--rise, 1)); transform-origin: 0 100%; color: var(--light); }
 .raise span:first-child { transform: translateY(calc((1 - var(--rise, 1)) * 1.55em)); }
 .large { font-size: clamp(1.1875rem, 1.7vw, 1.75rem); line-height: 1.4; }
-.floor .btn { flex: none; min-height: min(72px, max(56px, var(--floor, 90px) - 16px)); }
+.floor .btn { flex: none; }
+/* On a computer the words stand as tall as the door: the headline starts level with its top, the button sits level with its foot. */
+@media (min-aspect-ratio: 105/100) {
+  .step.hero { padding: max(var(--bar) + 10px, var(--ceiling) + 0.0629 * var(--s)) 0 max(var(--floor), 24px); }
+  .hero .wall { flex: none; padding: 0; } .hero h1 { margin-top: -0.1em; }
+  .hero .floor { flex: 1; min-height: 0; padding: 0; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-start; gap: clamp(16px, 3.4vh, 34px); }
+  .hero .floor p { max-width: 31em; font-size: clamp(1.0625rem, min(1.5vw, 2.7vh), 1.75rem); line-height: 1.4; }
+  .hero .btn { min-height: clamp(56px, 9.4vh, 104px); font-size: clamp(1.875rem, min(2.9vw, 5.2vh), 3.5rem); } .hero .leaf { padding-inline: 1.75em 1.1em; }
+}
 /* One line per breath */
 .step h2.say { font-size: clamp(3.25rem, min(6.9vw, 13.5vh), 9rem); }
 .step h2.fit { font-size: clamp(2.25rem, min(3.75vw, 7vh), 5rem); }
