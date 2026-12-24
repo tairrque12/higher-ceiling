@@ -1,6 +1,6 @@
 @font-face { font-family: "Gothic"; font-weight: 400; font-display: swap; src: url("@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Hanken"; font-weight: 100 900; font-display: swap; src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations"); }
-@font-face { font-family: "Hand"; font-weight: 400; font-display: block; src: url("@fontsource/nothing-you-could-do/files/nothing-you-could-do-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Hand"; font-weight: 400; font-display: block; src: url("@fontsource/mrs-saint-delafield/files/mrs-saint-delafield-latin-400-normal.woff2") format("woff2"); }
 :root { --night: #1f1b17; --light: #ffca75; --glow: #fff3d6; --white: #ffffff; --gut: clamp(22px, 5vw, 84px); --bar: 76px; color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { background: #2c2b2d; -webkit-text-size-adjust: 100%; }
@@ -39,21 +39,22 @@ a { color: inherit; text-underline-offset: 0.22em; }
 .stage { position: fixed; inset: 0; height: 100lvh; overflow: hidden; }
 .stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The plain photograph, framed as cover() in camera.ts frames the first view, so nothing shifts when the live scene takes over */
-.stage img { --s: max(100vw, 160lvh); --spare: calc(100lvh - 0.44109 * var(--s)); --up: calc(min(0.48 * var(--spare), max(0px, (var(--spare) - 140px) * 9999)) - 0.08745 * var(--s)); object-fit: cover; object-position: calc((100vw - var(--s)) * 0.85) clamp(100lvh - 0.625 * var(--s), var(--up), 0px); }
+.stage img { --s: max(100vw, 160lvh); --spare: calc(100lvh - 0.44109 * var(--s)); --up: calc(max(0px, min(0.48 * var(--spare), (var(--spare) - 140px) * 9999)) - 0.08745 * var(--s)); object-fit: cover; object-position: calc((100vw - var(--s)) * 0.85) clamp(100lvh - 0.625 * var(--s), var(--up), 0px); }
 /* Names wait until they are pinned to the door */
 .signature:not([style*="matrix3d"]) { visibility: hidden; }
 .stage canvas { opacity: 0; } .stage canvas.ready { opacity: 1; }
 
 /* The signature lives in door space: 1px is 1mm on the panel */
 .signature { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
-.hand { position: absolute; left: 34px; right: 10px; top: 300px; font: 400 150px/1.02 Hand, cursive; transform: rotate(-5deg); transform-origin: 0 50%; }
-.hand p { white-space: pre; min-height: 0.4em; } .hand p + p { padding-left: 0.42em; }
-.hand > div { position: absolute; inset: 0 auto auto 0; }
-.hand .light { color: var(--glow); opacity: calc(1 - var(--day, 0)); text-shadow: 0 0 5px #ffd48a, 0 0 20px #ffb64d, 0 0 60px #ff9a2a, 0 0 130px #ff8c1a; }
-.hand .ink { color: #47290a; opacity: var(--day, 0); }
-.hand span { display: inline-block; white-space: pre; }
-html:not(.is-still) .hand .light span { animation: ignite 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-@keyframes ignite { from { opacity: 0; filter: brightness(2.6) blur(5px); } 35% { opacity: 1; filter: brightness(2.2) blur(0); } }
+@property --to { syntax: "<number>"; inherits: true; initial-value: 99; }
+@property --tip { syntax: "<number>"; inherits: true; initial-value: 0; }
+.hand { position: absolute; inset: 0; }
+.line { position: absolute; font-family: Hand, cursive; font-weight: 400; line-height: 0; white-space: pre; transition: left 0.45s, top 0.45s, font-size 0.45s; }
+.line p { padding: 1.1em; margin: 0; -webkit-text-stroke: 0.011em currentcolor; mask-image: linear-gradient(97deg, #000 calc((var(--to) + 1.02) * 1em), transparent calc((var(--to) + 1.14) * 1em)); -webkit-mask-image: linear-gradient(97deg, #000 calc((var(--to) + 1.02) * 1em), transparent calc((var(--to) + 1.14) * 1em)); }
+.line .light { color: var(--glow); opacity: calc(1 - var(--day, 0)); text-shadow: 0 0 5px #ffd48a, 0 0 18px #ffb64d, 0 0 52px #ff9a2a, 0 0 110px #ff8c1a; }
+.line .ink { position: absolute; inset: 0; color: #47290a; opacity: var(--day, 0); }
+/* The point of light that does the writing */
+.line i { position: absolute; left: calc((var(--to) + 1.08) * 1em); top: 1em; width: 0.05em; height: 0.05em; border-radius: 50%; background: #fff; opacity: var(--tip); box-shadow: 0 0 0.06em 0.03em #fff3d6, 0 0 0.3em 0.12em #ffb64d, 0 0 0.8em 0.25em rgb(255 140 26 / 0.7); }
 /* Brass nameplate, screwed to the door */
 .plate { position: absolute; left: 50%; top: 716px; height: 92px; width: max-content; min-width: 250px; max-width: 590px; padding: 5px 56px 0; display: grid; place-items: center; translate: -50% 0; }
 .plate, .brass { background: linear-gradient(105deg, #8a5a1c, #e8b862 22%, #b98434 45%, #f0c777 63%, #9a6722); box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -3px 2px rgb(70 38 4 / 0.7), 0 5px 10px rgb(0 0 0 / 0.7), 0 0 30px rgb(255 170 70 / 0.3); }
@@ -71,8 +72,8 @@ html:not(.is-still) .plate { animation: mount 0.6s cubic-bezier(0.2, 0.8, 0.2, 1
 .signature[data-hand]::before { content: ""; position: absolute; inset: 26px; border: 3px dashed rgb(255 202 117 / 0.55); }
 .signature:has(path)::before { display: none; }
 /* Where to sign: a line of light, waiting */
-.hand i { display: inline-block; width: 5px; height: 0.72em; margin-left: 10px; vertical-align: -0.06em; background: var(--glow); box-shadow: 0 0 22px 3px #ffb64d; }
-html:not(.is-still) .hand i { animation: wait 1.3s steps(2, jump-none) 3; }
+.wait { position: absolute; width: 5px; background: var(--glow); box-shadow: 0 0 22px 3px #ffb64d; }
+html:not(.is-still) .wait { position: absolute; width: 5px; background: var(--glow); box-shadow: 0 0 22px 3px #ffb64d; }
 @keyframes wait { from { opacity: 1; } to { opacity: 0.12; } }
 
 .top { --band: max(var(--bar), var(--head, 0px)); position: fixed; z-index: 10; inset: 0 0 auto; height: var(--band); padding: 0 var(--gut); display: flex; align-items: center; justify-content: space-between; }
@@ -130,12 +131,12 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 .helps span { display: block; } .helps span + span { font: 400 clamp(1.875rem, min(3.1vw, 6vh), 3.75rem)/1.12 Gothic, Impact, sans-serif; text-transform: uppercase; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
 .helps span:nth-child(3) { --n: 1; } .helps span:nth-child(4) { --n: 2; }
 
-/* The founder's plate is on the door's middle rail from the start */
+/* The founder signs, then their plate is set on the door's middle rail, and stays */
 .signature .brass { position: absolute; left: 50%; top: 970px; translate: -50% -50%; padding: 11px 26px 8px; font-size: 42px; box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -2px 2px rgb(70 38 4 / 0.7), 0 4px 8px rgb(0 0 0 / 0.7); }
 .brass span { margin-left: 0.35em; font-size: 0.72em; opacity: 0.85; }
-/* The plate says who this is, so the line is only for screen readers unless the plate is hidden */
-.by { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-weight: 650; }
-.founder .turn { margin-top: 0.7em; }
+html:not(.is-still) .signature .brass { animation: mount 0.5s 2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.founder p + .large { margin-top: 0.8em; }
+.founder .large { text-wrap: pretty; font-size: clamp(1.125rem, 1.5vw, 1.625rem); }
 .promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
 .promise a { margin-left: 18px; font: 450 1rem/1 Hanken, sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
 
@@ -173,6 +174,7 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
 .print { aspect-ratio: 4 / 5; background: #2c2b2d; box-shadow: 0 0 120px rgb(255 178 77 / 0.2); }
 .print img { display: block; width: 100%; height: auto; }
 .poster > div:last-child, .match { display: grid; gap: 20px; justify-items: start; align-content: center; }
+.pass { display: grid; gap: 22px; justify-items: start; } .pass h2 { color: var(--light); }
 .match { max-width: 38rem; } .match form { margin-top: 6px; }
 .row { display: flex; flex-wrap: wrap; gap: 20px; }
 .foot { position: relative; padding: 18px var(--gut) 22px; font-size: 1rem; background: rgb(24 21 19 / 0.82); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 40px; }
@@ -200,17 +202,14 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .helps span + span { font-size: min(7.6vw, 4.6svh); }
   h2 { font-size: min(19vw, 10.5svh); }
   .step h2.raise { font-size: min(10vw, 8svh); }
-  /* Title above the signature, letter below it */
-  .founder { justify-content: space-between; padding-bottom: 4svh; } .founder .large { font-size: 1.0625rem; }
+  /* The founder signs below their letter */
+  .founder .large { font-size: 1.0625rem; line-height: 1.38; }
+  .signature .brass[data-mine] { top: 1490px; }
   .founder h2.say { font-size: min(14.4vw, 8.4svh); }
   .brass[data-hush] { visibility: hidden; }
   .step .turn { font-size: min(8.4vw, 5svh); } .hero .turn { font-size: min(9.7vw, 6svh); }
   .btn { min-height: 66px; font-size: 2.125rem; }
   .btn.small { font-size: 1.4375rem; }
-  .hand { top: 175px; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  /* The name makes room for the plate in the clear part of the door */
-  .signature:has(.plate) .hand { transform: translate(86px, -52px) rotate(-5deg) scale(0.66); }
-  .plate { top: 400px; }
   /* Handwriting needs that room, so its plate waits lower down until the door opens */
   .signature:has(svg) .plate { top: 716px; } .signature[data-writing]:has(svg) .plate { visibility: hidden; }
   /* The door panel shows between the title and the fields, so the name appears just above where it is typed */
@@ -219,14 +218,13 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .signed .big { font-size: min(16.8vw, 9svh); max-width: none; }
   .signed .turn { font-size: min(8.5vw, 5svh); }
   /* The poster peeks up from below instead */
-  .step.signed { min-height: 88svh; } .signed .next { display: none; }
+  .step.signed { min-height: 100svh; } .signed .next { display: none; }
   .field label { margin-bottom: 4px; }
   .field input { min-height: 50px; }
 }
 @media (max-width: 379px) { .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .brass[data-mine] { visibility: hidden; } .by { position: static; width: auto; height: auto; clip-path: none; margin-top: 0.4em; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
+@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
 @media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
 .is-still *, .is-still *::before { transition: none !important; }
-@media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: 27svh; } .signature:has(.plate) .hand { transform: translate(48px, -22px) rotate(-5deg) scale(0.88); } .plate { top: 508px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { .signature:has(.plate) .hand { transform: translate(140px, 10px) rotate(-5deg) scale(0.52); } }
+@media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: 27svh; } }

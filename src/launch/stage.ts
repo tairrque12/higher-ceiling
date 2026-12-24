@@ -56,6 +56,7 @@ export class Stage {
   private open = -1;
   private loop = 0;
   private moved = 0;
+  private lit = false;
   private last = 0;
   private dead = false;
 
@@ -96,7 +97,7 @@ export class Stage {
     this.o.canvas.width = Math.round(this.w * ratio); this.o.canvas.height = Math.round(this.h * ratio);
     this.gl?.viewport(0, 0, this.o.canvas.width, this.o.canvas.height);
     this.near = -1;
-    void this.hold("k0").then(() => { this.moved = performance.now(); this.wake(); for (let i = 1; i < keys; i++) this.fetch(`k${i}`); });
+    void this.hold("k0").then(() => { if (!this.lit) { this.lit = true; this.moved = performance.now(); } this.wake(); for (let i = 1; i < keys; i++) this.fetch(`k${i}`); });
     if (this.open >= 1) void this.hold(`o${openFrames - 1}`);
     this.wake();
   };

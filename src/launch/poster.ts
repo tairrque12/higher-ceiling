@@ -1,12 +1,14 @@
 /** Draws the guide's poster on their own device: their signature on the opening door, their work across the bottom. Nothing is uploaded. */
 import { panel, PANEL_SIZE } from "./camera.ts";
 import { posterWords } from "./content.ts";
-import { fitName, HAND, strokePath, type Stroke } from "./ink.ts";
+import { HAND, strokePath, writeName, type Room, type Stroke } from "./ink.ts";
 import shots from "./shots.json" with { type: "json" };
 
 export const POSTER = { width: 2160, height: 2700 };
 const { width: W, height: H } = POSTER;
 const EDGE = 118;
+/** Higher on the panel than on the live door, clear of the large words below. */
+const SIGNED: Room = { top: 120, height: 430 };
 
 function sheet(w: number, h: number) {
   const canvas = document.createElement("canvas");
@@ -34,10 +36,12 @@ function signature(name: string, strokes: Stroke[]) {
       c.translate(x, y); c.scale(k, k);
       for (const s of strokes) c.stroke(new Path2D(strokePath(s)));
     } else {
-      const { first, last, sizes } = fitName(name);
-      c.translate(HAND.left, 400); c.rotate((HAND.tilt * Math.PI) / 180);
-      c.font = `${sizes[0]}px Hand`; c.fillText(first, 0, 0);
-      c.font = `${sizes[1]}px Hand`; c.fillText(last, sizes[1] * HAND.indent, sizes[1] * HAND.lead);
+      const middle = SIGNED.top + SIGNED.height / 2;
+      c.translate(PANEL_SIZE.width / 2, middle); c.rotate((HAND.tilt * Math.PI) / 180); c.translate(-PANEL_SIZE.width / 2, -middle);
+      for (const line of writeName(name, SIGNED)) {
+        c.font = `${line.size}px Hand`; c.lineWidth = line.size * HAND.stroke * 1.4; c.lineJoin = "round";
+        c.fillText(line.text, line.x, line.y); c.strokeText(line.text, line.x, line.y);
+      }
     }
     c.restore();
   };
@@ -47,7 +51,6 @@ function signature(name: string, strokes: Stroke[]) {
   return canvas;
 }
 
-/** Break long work into two even lines. */
 /** Work for the brass plate: one line if it fits, otherwise two even ones, with the letter size that keeps it inside. */
 export function plateText(work: string): { lines: string[]; size: number } {
   let text = work.trim().replace(/\s+/g, " ");
@@ -55,6 +58,7 @@ export function plateText(work: string): { lines: string[]; size: number } {
   const lines = text.length <= 20 ? [text.toUpperCase()] : workLines(text);
   return { lines, size: Math.min(lines.length > 1 ? 38 : 60, 455 / (Math.max(...lines.map((l) => l.length)) * 0.46)) };
 }
+/** Break long work into two even lines. */
 export function workLines(work: string): string[] {
   const words = work.trim().replace(/\s+/g, " ").toUpperCase().split(" ");
   const all = words.join(" ");
@@ -67,7 +71,7 @@ export function workLines(work: string): string[] {
   return best;
 }
 
-export async function makePoster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }): Promise<Blob> {
+export async function makePoster({ name, work, strokes, opener = "" }: { name: string; work: string; strokes: Stroke[]; opener?: string }): Promise<Blob> {
   const photo = new Image();
   photo.src = "/door/v2/poster/p0.webp";
   await Promise.all([photo.decode(), ...["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f))]);
@@ -100,7 +104,11 @@ export async function makePoster({ name, work, strokes }: { name: string; work: 
 
   c.fillRect(EDGE, 2540, 14, 74);
   c.fillStyle = "#ffffff"; c.font = "98px Gothic"; c.fillText("HIGHER CEILING", EDGE + 40, 2612);
-  c.textAlign = "right"; c.font = "600 42px Hanken";
-  c.fillText(posterWords.ask, W - EDGE, 2566); c.fillStyle = "#ffca75"; c.fillText("higherceiling.org", W - EDGE, 2614);
+  c.textAlign = "right";
+  // The person they thank takes the place of the question.
+  const thanks = opener.trim() ? posterWords.thanks(opener.trim()) : posterWords.ask;
+  c.font = "600 100px Hanken";
+  c.font = `600 ${opener.trim() ? Math.min(60, (1180 / c.measureText(thanks).width) * 100) : 42}px Hanken`;
+  c.fillText(thanks, W - EDGE, 2560); c.font = "600 42px Hanken"; c.fillStyle = "#ffca75"; c.fillText("higherceiling.org", W - EDGE, 2614);
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("poster"))), "image/jpeg", 0.92));
 }

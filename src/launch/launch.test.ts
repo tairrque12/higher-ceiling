@@ -6,8 +6,8 @@ import { validateInterest } from "../interest/schema.ts";
 import { buildPayload, emptyDetails } from "../join/submit.ts";
 import { align, cover, invert, leaf, matrix, onWall, opening, panel, project, walk, walked, type Point, type View } from "./camera.ts";
 import { splitName } from "./content.ts";
-import { strokePath } from "./ink.ts";
-import { centered, workLines } from "./poster.ts";
+import { ROOM, strokePath, writeName } from "./ink.ts";
+import { centered, plateText, workLines } from "./poster.ts";
 
 const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 const VIEWS: View[] = ["wide", "tall"];
@@ -90,6 +90,26 @@ describe("the poster", () => {
     assert.deepEqual(workLines("Registered nurse"), ["REGISTERED", "NURSE"]);
     assert.deepEqual(workLines("Owner of a small bakery"), ["OWNER OF A", "SMALL BAKERY"]);
     assert.deepEqual(workLines("Anesthesiologist"), ["ANESTHESIOLOGIST"]);
+  });
+  it("keeps every title inside the brass plate", () => {
+    assert.deepEqual(plateText("Software Engineer").lines, ["SOFTWARE ENGINEER"]);
+    assert.deepEqual(plateText("Certified Welding Inspector").lines, ["CERTIFIED", "WELDING INSPECTOR"]);
+    for (const work of ["Nurse", "Director of Community Partnerships and Outreach", "W".repeat(120), "a ".repeat(60)]) {
+      const { lines, size } = plateText(work);
+      assert.ok(lines.length <= 2 && Math.max(...lines.map((l) => l.length)) * size * 0.46 <= 456, work);
+    }
+  });
+  it("fits any name in the space it is given, on one line or two", () => {
+    const width = (t: string) => t.length * 0.3;
+    for (const name of ["Jo Li", "Tairrque Baker", "Maximiliana Featherstonehaugh-Cole", "Cher"]) for (const room of [ROOM, { top: 200, height: 160 }]) {
+      const lines = writeName(name, room, width);
+      assert.equal(lines.map((l) => l.text).join(" "), name);
+      for (const l of lines) {
+        assert.ok(l.x >= 41 && l.x + l.width * l.size <= 604, name);
+        assert.ok(l.y - 0.72 * l.size >= room.top - 1 && l.y + 0.3 * l.size <= room.top + room.height + 1, name);
+      }
+    }
+    assert.deepEqual(writeName(" "), []);
   });
   it("centers handwriting wherever it was drawn, even a single dot", () => {
     const strokes: Point[][] = [[[400, 700], [500, 760]]], [x, y, k] = centered(strokes);
