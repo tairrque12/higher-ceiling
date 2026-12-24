@@ -30,8 +30,8 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
         <h2 id="poster-title">{posterWords.title}</h2>
         <p>{failed ? posterWords.failed : posterWords.body}</p>
         {made && <div className="row">
-          <a className="btn" href={made.url} download={made.file.name}>{posterWords.save}</a>
-          {canShare && <button type="button" className="btn quiet" onClick={() => { navigator.share({ files: [made.file] }).catch(() => {}); }}>{posterWords.share}</button>}
+          <a className="btn" href={made.url} download={made.file.name}><span className="leaf">{posterWords.save}</span></a>
+          {canShare && <button type="button" className="btn quiet" onClick={() => { navigator.share({ files: [made.file] }).catch(() => {}); }}><span className="leaf">{posterWords.share}</span></button>}
         </div>}
         <p className="note">{posterWords.privacy}</p>
       </div>
@@ -86,7 +86,7 @@ function Match({ details, id }: { details: Details; id: string }) {
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
           {field("offer", more.offer, 600)}
-          <button className="btn" type="submit" aria-disabled={state === "sending"}>{state === "sending" ? working.saving : more.send}</button>
+          <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
           <p className="error" role="alert">{failed}</p>
         </form>
       </>}

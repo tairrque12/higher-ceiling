@@ -108,10 +108,9 @@ export function LandingPage() {
   // Links to the old signup page still arrive at the form.
   useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
 
-  useEffect(() => {
-    const done = [first && last, values.email.includes("@"), values.work.trim()].filter(Boolean).length;
-    stage.current?.glow(phase === "sending" ? 1.5 : done / 3);
-  }, [first, last, values.email, values.work, phase]);
+  // Each answer lets a little more light through the door, and opens the button a little further.
+  const done = [first && last, values.email.includes("@"), values.work.trim()].filter(Boolean).length;
+  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 3); }, [done, phase]);
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
@@ -184,7 +183,7 @@ export function LandingPage() {
       </div>
       <header className="top">
         <Mark />
-        <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_header" })}>{hero.cta}</a>
+        <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_header" })}><span className="leaf">{hero.cta}</span></a>
       </header>
       <main>
         {closed ? (
@@ -194,7 +193,7 @@ export function LandingPage() {
               <h1>{hero.title}</h1>
               <p className="turn">{hero.turn}</p>
               <p>{hero.body}</p>
-              <a className="btn" href="#sign" onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_hero" })}>{hero.cta}</a>
+              <a className="btn" href="#sign" onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_hero" })}><span className="leaf">{hero.cta}</span></a>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2>{mission.title}</h2>
@@ -217,7 +216,7 @@ export function LandingPage() {
                 {input("work", sign.work, "text", "organization-title", 120)}
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
-                <button className="btn" type="submit" aria-disabled={phase === "sending"}>{phase === "sending" ? working.sending : sign.submit}</button>
+                <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
                 <p className="note">{sign.note}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
@@ -229,9 +228,9 @@ export function LandingPage() {
             <p className="large">{signed.body}</p>
             {emailed === true && <p>{working.emailed(values.email.trim())}</p>}
             {emailed === false && <p>{working.notEmailed}</p>}
-            <p className="next"><a className="btn" href="#poster">{working.getPoster}</a></p>
+            <p className="next"><a className="btn" href="#poster"><span className="leaf">{working.getPoster}</span></a></p>
             <p className="turn">{signed.ask}</p>
-            <button type="button" className="btn quiet" onClick={share}>{copied ? working.copied : signed.share}</button>
+            <button type="button" className="btn quiet" onClick={share}><span className="leaf">{copied ? working.copied : signed.share}</span></button>
             <p className="sr" role="status">{copied ? working.copied : ""}</p>
           </section>
         )}
