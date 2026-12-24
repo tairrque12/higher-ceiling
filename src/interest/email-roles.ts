@@ -32,7 +32,7 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   guide: {
     role_label: "Guide",
     role_line: "Your name’s on the door.",
-    next_step: "Program details are coming soon. We’ll email them to you, then schedule a conversation. Signing isn’t a commitment.",
+    next_step: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation. Signing isn’t a commitment.",
   },
   host: {
     role_label: "Partner",

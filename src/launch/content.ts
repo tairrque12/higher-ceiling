@@ -4,7 +4,7 @@ export const launch = {
     soon: "Coming soon",
     title: "Who opened the door for you?",
     turn: "Now open one for a student.",
-    body: "Higher Ceiling pairs high school students with people who already do the work they want to do.",
+    body: "Higher Ceiling pairs high school students with people who already do the work they want to do. We’re looking for our founding guides.",
     cta: "Become a guide",
   },
   mission: {
@@ -18,15 +18,15 @@ export const launch = {
     lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe they can get there."],
   },
   who: {
-    title: ["We’re looking for people who are", "great at what they do", "and remember what it took."],
-    body: "You’ll be paired with one student who wants a path like yours. Show them the work, share what you’ve learned, and help them take their first real step.",
-    turn: "When they make it, they’re the proof for the next one.",
+    title: ["We’re looking for founding guides who are", "great at what they do", "and remember what it took."],
+    body: "No degree required. If you’re serious about mentoring, we’ll pair you with a student who’s interested in a path similar to yours. Show them the work, share what you’ve learned, and help them take their first real step.",
+    turn: "Help raise the ceiling for the next generation.",
   },
   founder: {
     title: "Potential deserves more than a guess.",
     body: [
       "In the small town where I grew up, you became what you could see. Then I started seeing more. Every new opportunity showed me the same thing: my potential was limitless. I just hadn’t been exposed to enough to know it.",
-      "I’m building Higher Ceiling so the next generation finds that out sooner. Now I’m looking for guides to help them discover their path.",
+      "I’m building Higher Ceiling so the next generation finds that out sooner. Now I’m looking for our founding guides to help them discover their path.",
     ],
     name: "Tairrque Baker",
     role: "Founder",
@@ -34,7 +34,7 @@ export const launch = {
   sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Signing is an expression of interest.", next: "It isn’t a commitment. We’ll email program details soon, then schedule a conversation." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
-    body: "Program details are coming soon. We’ll email them to you, then schedule a conversation.",
+    body: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation.",
     ask: "Who else belongs on this door?",
     share: "Send them this.",
   },
