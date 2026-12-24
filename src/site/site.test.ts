@@ -17,7 +17,7 @@ const contrast = (a: string, b: string) => {
 
 describe("site palette", () => {
   it("keeps ink readable on every field of color", () => {
-    for (const field of ["clay", "pink", "sun", "sky", "glow", "white"]) {
+    for (const field of ["clay", "dawn", "day", "sun", "sky", "glow", "white"]) {
       assert.ok(contrast(token("ink"), token(field)) >= 4.5, `ink on ${field}: ${contrast(token("ink"), token(field)).toFixed(2)}`);
     }
     assert.ok(contrast(token("clay-deep"), token("white")) >= 4.5, "error text");

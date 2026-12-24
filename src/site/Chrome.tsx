@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { captureProductEvent, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
 import { privacyCopy } from "@/analytics/privacy";
 import { EMAIL } from "./content";
@@ -24,7 +24,24 @@ function MotionButton() {
 }
 
 export function SiteHeader({ home = false }: { home?: boolean }) {
-  const at = home ? "" : "/";
+  const links = [["program", "How it works"], ["story", "Our story"], ["involved", "Get involved"], ["questions", "Questions"]] as const;
+  const [here, setHere] = useState("");
+  const menu = useRef<HTMLDetailsElement>(null);
+  // Mark where the visitor is, so a long page always says which part they're reading.
+  useEffect(() => {
+    if (!home) return;
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) setHere(entry.target.id);
+        else setHere((id) => (id === entry.target.id ? "" : id));
+      }
+    }, { rootMargin: "-45% 0px -54% 0px" });
+    for (const [id] of links) { const el = document.getElementById(id); if (el) seen.observe(el); }
+    return () => seen.disconnect();
+  }, [home]);
+  const items = links.map(([id, label]) => (
+    <a key={id} href={`${home ? "" : "/"}#${id}`} aria-current={here === id ? "true" : undefined} onClick={() => { if (menu.current) menu.current.open = false; }}>{label}</a>
+  ));
   return (
     <header className="top">
       <a className="mark" href="/" aria-label="Higher Ceiling, home">
@@ -32,11 +49,13 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         <span>Higher Ceiling</span>
       </a>
       <nav aria-label="Main">
-        <a href={`${at}#program`}>Program</a>
-        <a href={`${at}#involved`}>Get involved</a>
-        <a href={`${at}#questions`}>Questions</a>
+        {items}
       </nav>
       <a className="btn btn-sun" href="/join?role=student" onClick={() => trackCta("header_apply")}>Apply</a>
+      <details className="menu" ref={menu} onKeyDown={(e) => { if (e.key === "Escape" && menu.current) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); } }}>
+        <summary>Menu</summary>
+        <nav aria-label="Menu">{items}</nav>
+      </details>
     </header>
   );
 }

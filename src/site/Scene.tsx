@@ -51,9 +51,11 @@ export function Scene() {
           </h1>
           <div className="hero-foot">
             <p>{hero.lede}</p>
+            <p className="hero-facts">{hero.facts}</p>
             <div className="actions">
               <a className="btn btn-ink" href="/join?role=student" onClick={() => trackCta("hero_apply")}>{hero.apply}</a>
               <a className="btn btn-line" href="#involved" onClick={() => trackCta("hero_partner")}>{hero.partner}</a>
+              <a className="text-link" href="#program">{hero.how}</a>
             </div>
           </div>
         </div>
@@ -67,6 +69,7 @@ export function Scene() {
             <li key={panel.answer}>
               <span className="quote">{panel.quote}</span>
               <span className="answer">{panel.answer}</span>
+              <span className="how">{panel.how}</span>
             </li>
           ))}
         </ol>
@@ -78,6 +81,7 @@ export function Scene() {
           </p>
           <p>{ceiling.job}</p>
         </div>
+        <a className="scene-skip text-link" href="#paths">Skip ahead</a>
       </div>
     </section>
   );
