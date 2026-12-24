@@ -232,21 +232,21 @@ html:not(.is-still) .others[open] { animation: arrive 0.4s cubic-bezier(0.2, 0.7
 .page[data-phase="opening"] .top, .page[data-phase="open"] .top { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
 .pass-by { position: absolute; z-index: 5; inset: 0 0 auto; width: 100%; height: 100svh; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .pass-by:focus-visible { outline-offset: -8px; }
-.step.signed { --bw: var(--beam-width, 80vw); position: relative; overflow-anchor: none; width: auto; margin: 0; min-height: 100svh; padding: var(--beam-y, 18vh) 0 28px; align-items: center; justify-content: flex-start; gap: 14px; text-align: center; color: #2b1d10; }
+.step.signed { --bw: var(--beam-width, 80vw); --pw: min(var(--bw), 31rem); position: relative; overflow-anchor: none; width: auto; margin: 0; min-height: 100svh; padding: var(--beam-y, 18vh) 0 28px; align-items: center; justify-content: flex-start; gap: 14px; text-align: center; color: #2b1d10; }
 .signed > p { width: min(calc(100vw - 2 * var(--gut)), max(20rem, var(--bw) * 0.95)); max-width: none; font-weight: 500; font-size: clamp(1.0625rem, 1.35vw, 1.375rem); line-height: 1.4; }
 .signed .line-up { position: absolute; left: 0; right: 0; top: calc(var(--beam-y, 18vh) + var(--bw) * 0.42); font-size: calc(var(--bw) * 0.17); line-height: 0.92; background: none; color: #2b1d10; }
 .line-up:focus { outline: none; } .line-up span { display: block; } .line-up span:last-child { font-size: 1.33em; margin-top: 0.1em; color: #7a4206; }
 /* Nothing shows above the beam's lower edge, so the plaque comes out from behind it. */
-.hang { overflow: hidden; width: calc(var(--bw) * 1.1); padding: 0 calc(var(--bw) * 0.1) 34px; margin-bottom: -20px; }
-.drop { position: relative; padding-top: calc(var(--bw) * 0.27); }
-.drop::before, .drop::after { content: ""; position: absolute; top: 0; height: calc(var(--bw) * 0.275); width: max(4px, var(--bw) * 0.013); background: repeating-linear-gradient(#5b3a10 0 2px, #e9bd68 2px 6px, #8a5a1c 6px 8px, transparent 8px 9px); filter: drop-shadow(3px 4px 3px rgb(60 35 10 / 0.3)); }
+.hang { overflow: hidden; width: min(100vw, var(--pw) * 1.1); padding: 0 calc(var(--pw) * 0.1) 34px; margin-bottom: -20px; }
+.drop { position: relative; padding-top: calc(var(--pw) * 0.27); }
+.drop::before, .drop::after { content: ""; position: absolute; top: 0; height: calc(var(--pw) * 0.275); width: max(4px, var(--pw) * 0.013); background: repeating-linear-gradient(#5b3a10 0 2px, #e9bd68 2px 6px, #8a5a1c 6px 8px, transparent 8px 9px); filter: drop-shadow(3px 4px 3px rgb(60 35 10 / 0.3)); }
 .drop::before { left: 9%; } .drop::after { right: 9%; }
-.tablet { position: relative; overflow: hidden; min-height: calc(var(--bw) * 0.33); padding: calc(var(--bw) * 0.05) calc(var(--bw) * 0.06) calc(var(--bw) * 0.035); display: grid; place-items: center; background: linear-gradient(105deg, #a8742c, #f0c677 28%, #d9a24a 52%, #f5d592 74%, #a06d28); box-shadow: inset 0 2px 1px #fff0c8, inset 0 -3px 2px rgb(70 38 4 / 0.6), 0 12px 22px rgb(70 40 10 / 0.36); }
-.tablet::before { content: ""; position: absolute; inset: calc(var(--bw) * 0.024); background: radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 0 0 / calc(var(--bw) * 0.03) calc(var(--bw) * 0.03) no-repeat, radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 100% 0 / calc(var(--bw) * 0.03) calc(var(--bw) * 0.03) no-repeat; }
+.tablet { position: relative; overflow: hidden; min-height: calc(var(--pw) * 0.33); padding: calc(var(--pw) * 0.05) calc(var(--pw) * 0.06) calc(var(--pw) * 0.035); display: grid; place-items: center; background: linear-gradient(105deg, #a8742c, #f0c677 28%, #d9a24a 52%, #f5d592 74%, #a06d28); box-shadow: inset 0 2px 1px #fff0c8, inset 0 -3px 2px rgb(70 38 4 / 0.6), 0 12px 22px rgb(70 40 10 / 0.36); }
+.tablet::before { content: ""; position: absolute; inset: calc(var(--pw) * 0.024); background: radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 0 0 / calc(var(--pw) * 0.03) calc(var(--pw) * 0.03) no-repeat, radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 100% 0 / calc(var(--pw) * 0.03) calc(var(--pw) * 0.03) no-repeat; }
 .tablet::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 253 240 / 0.85) 50%, transparent 58%); transform: translateX(-60%); }
 @property --shown { syntax: "<number>"; inherits: true; initial-value: 1; }
 .tablet p { position: relative; max-width: 100%; font-family: Gothic, Impact, sans-serif; text-transform: uppercase; color: #2c1804; text-shadow: 0 1px 0 rgb(255 236 190 / 0.8); overflow-wrap: anywhere; text-wrap: balance; mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); }
-.tablet span { display: block; font-size: calc(var(--bw) * 0.155 * var(--name)); line-height: 0.94; } .tablet span + span { margin-top: calc(var(--bw) * 0.02); font-size: calc(var(--bw) * 0.075 * var(--work)); line-height: 1.05; letter-spacing: 0.06em; opacity: 0.86; }
+.tablet span { display: block; font-size: calc(var(--pw) * 0.155 * var(--name)); line-height: 0.94; } .tablet span + span { margin-top: calc(var(--pw) * 0.02); font-size: calc(var(--pw) * 0.075 * var(--work)); line-height: 1.05; letter-spacing: 0.06em; opacity: 0.86; }
 html:not(.is-still) .page:not([data-settled]) .line-up { animation: line-up 4.3s both; } html:not(.is-still) .line-up { opacity: 0; }
 html:not(.is-still) .page:not([data-settled]) .drop { animation: lower 3.1s 4.2s cubic-bezier(0.45, 0.02, 0.2, 1) backwards, settled 1ms 9.4s; }
 html:not(.is-still) .page:not([data-settled]) .tablet p { animation: show 1.9s 7s ease-in-out backwards; }
@@ -315,8 +315,6 @@ html:not(.is-still) .page:not([data-settled]) .signed > p { animation: arrive 0.
   .stage::after { content: ""; position: fixed; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, #2c2b2d); pointer-events: none; }
   .others-in { align-content: start; } .others form { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .others h2 { font-size: min(14vw, 9svh); } .others fieldset label { min-height: 50px; }
-  /* The poster peeks up from below instead */
-  .step.signed { min-height: 100svh; } .signed .next { display: none; }
   .field label { margin-bottom: 4px; }
   .field input { min-height: 50px; }
   .sign form { gap: 7px; } .inset label { top: 7px; margin: 0; } .inset input { min-height: 53px; padding-top: 19px; } .inset textarea { min-height: 72px; padding-top: 25px; }
