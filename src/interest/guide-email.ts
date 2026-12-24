@@ -9,7 +9,7 @@ export const guideEmail = {
   next: "What happens next",
   steps: [
     ["We read your answers.", "They help us see which student you could open a door for."],
-    ["We share the details.", "Program details are coming soon. We’ll email them to you."],
+    ["We share the details.", "Program details for our founding guides are coming soon. We’ll email them to you."],
     ["We schedule a conversation.", "It’s your chance to ask questions. Signing is an expression of interest, not a commitment."],
   ],
   reply: "Something to add? Just reply to this email. It comes to us.",

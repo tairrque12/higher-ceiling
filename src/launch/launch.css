@@ -121,7 +121,7 @@ h1, h2.big, .big { font-size: clamp(4rem, min(12.4vw, 18.6vh), 14rem); }
 .hero h1 { font-size: clamp(3.75rem, min(9.6vw, 20vh), 13rem); } .hero h1 span { display: block; }
 .hero .turn { font-size: clamp(2.25rem, min(5.3vw, 11vh), 7.2rem); }
 .floor { min-height: max(var(--floor, 15vh), 74px); padding-block: 4px; display: flex; align-items: center; gap: clamp(24px, 2.6vw, 44px); }
-.floor p { text-wrap: balance; max-width: 23em; font-size: clamp(1.0625rem, 1.45vw, 1.5rem); line-height: 1.35; }
+.floor p { text-wrap: balance; max-width: 25em; font-size: clamp(1rem, 1.3vw, 1.4rem); line-height: 1.3; }
 h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 /* "Raise the ceiling": the letters grow and push the line above them up */
 .step h2.raise { background: none; color: #fff; font-size: clamp(2.75rem, min(5.2vw, 10vh), 7rem); }
@@ -133,7 +133,7 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 /* One line per breath */
 .step h2.say { font-size: clamp(3.25rem, min(6.9vw, 13.5vh), 9rem); }
 .step h2.fit { font-size: clamp(2.25rem, min(3.75vw, 7vh), 5rem); }
-.fit span { display: block; } .fit span:nth-child(2) { font-size: 1.72em; line-height: 0.9; margin-block: 0.02em 0.06em; white-space: nowrap; }
+.fit span { display: block; } .fit span:first-child { font-size: 0.87em; white-space: nowrap; } .fit span:nth-child(2) { font-size: 1.72em; line-height: 0.9; margin-block: 0.02em 0.06em; white-space: nowrap; }
 .step .helps { max-width: none; margin-top: 10px; }
 .helps span { display: block; } .helps span + span { font: 400 clamp(1.875rem, min(3.1vw, 6vh), 3.75rem)/1.12 Gothic, Impact, sans-serif; text-transform: uppercase; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
 .helps span:nth-child(3) { --n: 1; } .helps span:nth-child(4) { --n: 2; }
