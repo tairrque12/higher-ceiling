@@ -271,10 +271,14 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy/">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
+                <p className="promise" data-lit={done === 4 || undefined}>{sign.note}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
-              <Others />
+              <div className="foot-line">
+                <Others />
+                {paused && <button type="button" className="aside" onClick={() => setStill(false)}>Play motion</button>}
+                <a className="aside" href="/privacy/">{privacyCopy.footerLink}</a>
+              </div>
             </div></div></section>
           </>
         ) : (

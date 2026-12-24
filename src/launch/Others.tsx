@@ -75,7 +75,7 @@ export function Others() {
 
   return (
     <>
-      <button type="button" className="others-link" onClick={() => { setSent(undefined); setFailed(""); setOpen(true); captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "not_a_guide" }); }}>{others.link}</button>
+      <button type="button" className="others-link" onClick={() => { setSent(undefined); setFailed(""); setOpen(true); captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "not_a_guide" }); }}>{`${others.link[0]} `}<span>{others.link[1]}</span></button>
       <dialog ref={dialog} className="others" aria-labelledby="others-title" onClose={() => setOpen(false)}>
         {open && <div className="others-bar"><button type="button" className="shut" onClick={() => dialog.current?.close()}>{others.close}</button></div>}
         {open && <div className="others-in">

@@ -75,7 +75,7 @@ export const posterWords = {
 } as const;
 /** For everyone who isn't a guide. New wording, not yet part of the approved copy. */
 export const others = {
-  link: "Not a guide? Tell us who you are.",
+  link: ["Not a guide?", "Tell us who you are."],
   title: "Tell us who you are.",
   roles: [
     { id: "student", label: "I’m a student", organization: "" },

@@ -145,8 +145,6 @@ html:not(.is-still) .signature .brass[data-mine] { animation-delay: 2s; }
 html:not(.is-still) .signature .brass { animation: mount 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .founder p + .large { margin-top: 0.8em; }
 .founder .large { text-wrap: pretty; font-size: clamp(1.125rem, 1.5vw, 1.625rem); }
-.promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
-.promise a { margin-left: 18px; font: 450 1rem/1 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
 
 .sign { width: min(41vw, 36rem); gap: 18px; }
 .sign .big { font-size: clamp(3.75rem, min(8.2vw, 16vh), 7.7rem); white-space: nowrap; }
@@ -180,7 +178,11 @@ form .btn { justify-self: start; margin-top: 8px; }
 .trap { position: absolute; left: -9999px; }
 
 /* Everyone else: a quiet line under the form, and a short form of its own */
-.others-link { align-self: flex-start; min-height: 32px; margin-top: -8px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1.2 Hanken, "Hanken Arial", "Hanken Roboto", sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
+.foot-line { width: 100%; margin-top: 2px; border-top: 1px solid rgb(255 220 157 / 0.28); display: flex; align-items: center; gap: 20px; white-space: nowrap; }
+.others-link, .aside { min-height: 48px; padding: 0; border: 0; background: none; font: 400 1.5rem/1 Gothic, Impact, sans-serif; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.others-link { margin-right: auto; color: var(--white); text-align: left; } .others-link span { margin-left: 0.15em; color: var(--light); }
+.aside { display: inline-flex; align-items: center; color: #d9d2c9; }
+@media (hover: hover) { .others-link:hover span, .aside:hover { color: var(--glow); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } }
 html:has(.others[open]) { overflow: hidden; }
 .others { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--white); background: #1f1b17 linear-gradient(90deg, #fff3d6 0 4px, rgb(255 178 77 / 0.3) 4px, transparent 22vw); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
 .others-in { position: relative; min-height: calc(100% - 56px); padding: 20px var(--gut) 48px; display: grid; align-content: center; }
@@ -256,7 +258,9 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .signed .big { font-size: min(16.8vw, 9svh); max-width: none; }
   .signed .turn { font-size: min(8.5vw, 5svh); }
   /* The clear space to sign in gives way first, so title, fields and links always fit the screen */
-  .step.sign { --rest-of-step: 596px; padding-bottom: 2px; } .sign .promise { margin-top: 2px; } .others-link { margin-top: -14px; }
+  .step.sign { --rest-of-step: calc(549px + 17.5vw); padding-bottom: 2px; } .sign .promise { margin-top: 2px; } .foot-line { margin-top: -4px; gap: 14px; } .others-link, .aside { font-size: min(1.4375rem, 6vw); }
+  /* The picture settles into the page color, so it never stops at a hard edge above the browser's own bar */
+  .stage::after { content: ""; position: fixed; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, #2c2b2d); pointer-events: none; }
   .others-in { align-content: start; } .others form { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .others h2 { font-size: min(14vw, 9svh); } .others fieldset label { min-height: 50px; }
   /* The poster peeks up from below instead */
@@ -266,8 +270,8 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .sign form { gap: 7px; } .inset label { top: 7px; margin: 0; } .inset input { min-height: 56px; padding-top: 20px; } .inset textarea { min-height: 78px; padding-top: 27px; }
 }
 @media (max-width: 379px) { .inset label { left: 14px; right: 8px; font-size: 0.78rem !important; letter-spacing: -0.012em; } .inset input, .inset textarea { padding-left: 14px; } .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
-@media (max-width: 380px) and (max-aspect-ratio: 105/100) { .step.sign { --rest-of-step: 618px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .step.sign { --rest-of-step: 513px; } .sign .big { margin-bottom: min(17svh, 100svh - var(--rest-of-step)); } .sign form { gap: 5px; } .inset input { min-height: 50px !important; padding-top: 18px; } .inset label { top: 5px; font-size: 0.8125rem; } .inset textarea { min-height: 66px; padding-top: 23px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
+@media (max-width: 380px) and (max-aspect-ratio: 105/100) { .step.sign { --rest-of-step: 616px; } }
+@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .step.sign { --rest-of-step: 541px; } .sign .big { margin-bottom: min(17svh, 100svh - var(--rest-of-step)); } .sign form { gap: 5px; } .inset input { min-height: 50px !important; padding-top: 18px; } .inset label { top: 5px; font-size: 0.8125rem; } .inset textarea { min-height: 66px; padding-top: 23px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
 @media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
 .is-still *, .is-still *::before { transition: none !important; }
