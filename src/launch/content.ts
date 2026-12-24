@@ -1,4 +1,4 @@
-/** The landing page's words, sharpened on 24 Dec 2026 at Tairrque's request from the copy they approved that day. Don't edit without asking. */
+/** The landing page's words, approved by Tairrque on 24 Dec 2026. Don't edit without asking. */
 export const launch = {
   hero: {
     soon: "Coming soon",
