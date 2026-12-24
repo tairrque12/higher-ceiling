@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderAlert, sendAlert } from "./alert.ts";
+import type { InterestRecord } from "./confirmation.ts";
+
+const guide: InterestRecord = {
+  involvement: "guide", firstName: "Jasmine", lastName: "Cole", email: "jasmine@example.com", phone: "", organization: "", graduationYear: "", field: "Welder", website: "",
+  grade: "", school: "", guardianName: "", guardianContact: "", curious: "", referredBy: "", interests: [], at: "2026-12-24T00:00:00.000Z",
+};
+const live = { updating: false, test: false };
+
+describe("signup alert", () => {
+  it("says who signed and leaves out empty answers", () => {
+    const { subject, text } = renderAlert(guide, live);
+    assert.equal(subject, "New guide: Jasmine Cole, Welder");
+    assert.match(text, /Email: jasmine@example\.com/);
+    assert.doesNotMatch(text, /Phone|City/);
+  });
+  it("names later answers and test signups", () => {
+    const { subject, text } = renderAlert({ ...guide, location: "Lanett, Alabama", offer: "A day in the shop" }, { updating: true, test: true });
+    assert.equal(subject, "[Test] More from Jasmine Cole, Welder");
+    assert.match(text, /City and state: Lanett, Alabama\n.*A day in the shop/);
+  });
+  it("keeps a student's private answers out of email", () => {
+    const { text } = renderAlert({ ...guide, involvement: "student", school: "Secret High", guardianName: "Secret Parent", guardianContact: "secret", curious: "Secret answer", grade: "Secret 9" }, live);
+    assert.doesNotMatch(text, /secret/i);
+  });
+  it("sends to Higher Ceiling with replies going to the person, and skips without a key", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const ok = (async (_url: unknown, init?: RequestInit) => { bodies.push(JSON.parse(String(init?.body))); return Response.json({ id: "1" }); }) as typeof fetch;
+    assert.equal(await sendAlert({ RESEND_API_KEY: "test" }, guide, live, ok), true);
+    assert.deepEqual([bodies[0]!.to, bodies[0]!.reply_to, bodies[0]!.from], [["info@higherceiling.org"], "jasmine@example.com", "Higher Ceiling signups <info@higherceiling.org>"]);
+    assert.equal(await sendAlert({}, guide, live, ok), false);
+    assert.equal(bodies.length, 1);
+    await assert.rejects(sendAlert({ RESEND_API_KEY: "test" }, guide, live, (async () => new Response("", { status: 500 })) as typeof fetch), (e: Error) => !e.message.includes("jasmine"));
+  });
+});

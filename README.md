@@ -26,7 +26,7 @@ The site lives in `src/site` (home, privacy, header and footer) and `src/join` (
 - Pages output directory: `dist`. The founding-list endpoint is `functions/api/interest.ts`.
 - Signups are written to Workers KV through the `INTEREST` binding, declared in `wrangler.toml` (the source of truth for Pages bindings): production uses `higher-ceiling-interest`, every preview deployment uses `higher-ceiling-interest-preview`. If the binding is missing or the write fails, `POST /api/interest` returns a 5xx with `{"stored":false}` and the form shows an error. It never reports a signup that was not saved.
 - A guide can add their city, phone, a link, and what they could show a student after signing. The form sends back the random `id` from the first response as `update`, and the fuller record replaces the first. No second email is sent.
-- `src/interest/handler.ts` holds the endpoint logic. After a successful write it calls `sendConfirmation` (`src/interest/confirmation.ts`), currently a no-op placeholder for the confirmation email.
+- `src/interest/handler.ts` holds the endpoint logic. After a successful write it calls `sendConfirmation` (`src/interest/confirmation.ts`), which emails the person through Resend, and `sendAlert` (`src/interest/alert.ts`), which emails info@higherceiling.org about the signup. Both need the `RESEND_API_KEY` secret. Signups from preview addresses arrive marked [Test].
 - The records are a youth email and phone list. KV has no point-in-time backup, so treat export and backup as required follow-up work.
 
 ## Playbook & Engineering Docs
