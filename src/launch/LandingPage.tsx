@@ -179,7 +179,7 @@ export function LandingPage() {
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet="/door/v1/tall/k0.webp" /><img src="/door/v1/wide/k0.webp" alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
-        <Signature name={values.name} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
+        <Signature name={values.name} work={values.work} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>
       <header className="top">
         <Mark />
@@ -217,7 +217,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="note">{sign.note}</p>
+                <p className="promise" data-lit={done === 3 || undefined}>{sign.note}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>

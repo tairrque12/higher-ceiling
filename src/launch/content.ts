@@ -23,7 +23,7 @@ export const launch = {
       "It matters because one person who’s done it can change what a student believes is possible. And when that student makes it, they become the proof for the next one.",
     ],
   },
-  sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", submit: "Sign the door", note: "Signing means you’re interested. We’ll talk before you commit." },
+  sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
     body: "We’ll be in touch as our first group of guides comes together.",

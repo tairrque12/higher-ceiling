@@ -5,6 +5,8 @@ import { fitName, HAND, strokePath, type Stroke } from "./ink";
 
 type Props = {
   name: string;
+  /** What they do, engraved on the brass plate under their name. */
+  work: string;
   strokes: Stroke[];
   onStrokes: (next: (all: Stroke[]) => Stroke[]) => void;
   /** The visitor is at the door and can sign. */
@@ -15,7 +17,7 @@ type Props = {
 };
 
 /** The visitor's name, in light, on the door: typed letters, or their own handwriting. The form field holds the real name. */
-export function Signature({ name, strokes, onStrokes, writing, byHand, box }: Props) {
+export function Signature({ name, work, strokes, onStrokes, writing, byHand, box }: Props) {
   const [ready, setReady] = useState(false);
   const drawing = useRef(false);
   useLayoutEffect(() => { document.fonts?.load("100px Hand").then(() => setReady(true), () => setReady(true)); }, []);
@@ -51,6 +53,7 @@ export function Signature({ name, strokes, onStrokes, writing, byHand, box }: Pr
   const line = (text: string, start: number, layer: string) => [...text].map((char, i) => (
     <span key={`${layer}${start + i}${char}`} style={{ animationDelay: `${Math.max(0, start + i - seen.current) * 45}ms` }}>{char}</span>
   ));
+  const plate = work.trim().replace(/\s+/g, " ").slice(0, 44);
   const drawn = strokes.length > 0;
   const typed = !drawn && !byHand;
   return (
@@ -69,6 +72,7 @@ export function Signature({ name, strokes, onStrokes, writing, byHand, box }: Pr
           {(["light", "ink"] as const).map((layer) => <g key={layer} className={layer}>{strokes.map((s, i) => <path key={i} d={strokePath(s)} />)}</g>)}
         </svg>
       )}
+      {plate && <div className="plate"><p style={{ fontSize: Math.min(60, 1150 / plate.length) }}>{plate}</p></div>}
     </div>
   );
 }
