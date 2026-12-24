@@ -1,5 +1,5 @@
 """Turns rendered PNG frames into the webp files the page uses.
-usage: python scripts/door/pack.py <png dir> <folder under public/door, for example v3/tall>
+usage: python scripts/door/pack.py <png dir> <folder under public/door, for example v4/tall>
 Browsers keep these files for a year, so new pictures always need a new folder: update "folder" in src/launch/shots.json."""
 import glob, os, sys
 from PIL import Image
