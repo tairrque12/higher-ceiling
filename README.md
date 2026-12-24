@@ -4,7 +4,7 @@ Official repository for **Higher Ceiling** ([higherceiling.org](https://higherce
 
 ## The site is gated
 
-Right now higherceiling.org is one landing page (`src/launch/`) that invites guides to sign up. The full site (`src/site/`, `src/join/`) is kept in the code but is not built or published. Every address shows the landing page except `/privacy`. Old links such as `/join?role=mentor` open the landing page at its form.
+Right now higherceiling.org is one landing page (`src/launch/`) that invites guides to sign up. The full site (`src/site/`, `src/join/`) is kept in the code but is not built or published. `/`, `/join/`, and `/privacy/` are the published pages. Old links such as `/join?role=mentor` open the landing page at its form. Unknown addresses return HTTP 404.
 
 - `npm run build` builds the landing page.
 - `npm run build:full` builds and tests the full site.

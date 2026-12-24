@@ -13,7 +13,7 @@ import { parseHeaders, headersFor, IMMUTABLE } from "./lib/pages-headers.mjs";
 // The full site is gated. These tests always cover the files being shipped; the ones about the
 // full site's own pages run when it is built (npm run build:full).
 const FULL_SITE = process.env.FULL_SITE === "true";
-const PAGES = FULL_SITE ? ["index.html", "join/index.html", "privacy/index.html"] : ["index.html", "privacy/index.html"];
+const PAGES = ["index.html", "join/index.html", "privacy/index.html"];
 const fullSite = FULL_SITE ? test : () => {};
 const gated = FULL_SITE ? () => {} : test;
 const dist = path.resolve(process.env.DIST_DIR || "dist");
@@ -35,10 +35,34 @@ test("(1) a custom 404 lives in assets/ so unmatched /assets/* is a real 404", (
   assert.doesNotMatch(html, /id=["']root["']/, "assets/404.html must not be the SPA shell");
 });
 
-test("(1) no top-level 404.html, _redirects or _routes.json that changes fallback behaviour", () => {
-  assert.ok(!exists("404.html"), "a top-level 404.html turns every unknown URL into a 404 (changes the SPA fallback)");
+test("(1) a top-level 404.html makes unknown URLs a real 404 instead of the homepage", () => {
+  assert.ok(exists("404.html"), "dist/404.html is missing: Pages would serve index.html with 200");
+  const html = read("404.html");
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /Page not found/);
+  assert.doesNotMatch(html, /<script/i, "404.html must be inert (no app shell, no scripts)");
+  assert.doesNotMatch(html, /id=["']root["']/, "404.html must not be the SPA shell");
+  assert.doesNotMatch(html, /rel=["']canonical["']/, "a 404 page must not claim a canonical URL");
+});
+
+test("(1) no _redirects or _routes.json that changes routing behaviour", () => {
   assert.ok(!exists("_redirects"), "_redirects is not part of this contract; review before adding");
   assert.ok(!exists("_routes.json"), "_routes.json is not part of this contract; review before adding");
+});
+
+test("(1) /join is a real published page so /join/ is not the homepage fallback", () => {
+  assert.ok(exists("join/index.html"), "dist/join/index.html is missing: /join would serve the homepage");
+  const html = read("join/index.html");
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
+  assert.ok(canonical, "join page needs a canonical");
+  if (FULL_SITE) {
+    assert.equal(canonical[1], "https://higherceiling.org/join/");
+    assert.match(html, /Apply or get involved/);
+  } else {
+    assert.equal(canonical[1], "https://higherceiling.org/");
+    assert.equal(html, read("index.html"), "gated /join/ is the landing page, including its home canonical");
+  }
+  assert.notEqual(canonical[1], "https://higherceiling.org/join", "canonical must not point at slashless /join");
 });
 
 test("(1) unknown /assets/* files are never immutable or cacheable long-term", () => {
@@ -182,10 +206,10 @@ fullSite("join has its own share metadata and the homepage keeps its source meta
   assert.deepEqual(metadata(join), {
     title,
     description,
-    canonical: "https://higherceiling.org/join",
+    canonical: "https://higherceiling.org/join/",
     "og:title": title,
     "og:description": description,
-    "og:url": "https://higherceiling.org/join",
+    "og:url": "https://higherceiling.org/join/",
     "og:image": "https://higherceiling.org/og-image.png",
     "twitter:title": title,
     "twitter:description": description,
@@ -199,7 +223,7 @@ fullSite("join has its own share metadata and the homepage keeps its source meta
 
 fullSite("sitemap and prerendered pages expose the join route, privacy route, and touch icon", () => {
   const sitemap = read("sitemap.xml");
-  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
+  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\/\s*<\/loc>/);
   assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/privacy\/\s*<\/loc>/);
   assert.ok(exists("apple-touch-icon.png"), "touch icon must be in dist");
   const icon = fs.readFileSync(path.join(dist, "apple-touch-icon.png"));
@@ -223,16 +247,16 @@ fullSite("the home page tells the whole story in order, and every role can sign 
   for (const answer of ["Exposure", "Skill", "Connections and mentors", "Tools and funding", "Someone who stays"]) assert.ok(html.includes(answer), answer);
 });
 
-gated("the gate: only the landing page and the privacy notice are published", () => {
+gated("the gate: the landing page, the /join alias, and the privacy notice are published", () => {
   const pages = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(path.join(dist, dir), { withFileTypes: true })) {
       const rel = path.posix.join(dir, e.name);
       if (e.isDirectory()) walk(rel);
-      else if (e.name.endsWith(".html") && rel !== "assets/404.html") pages.push(rel);
+      else if (e.name.endsWith(".html") && rel !== "assets/404.html" && rel !== "404.html") pages.push(rel);
     }
   })(".");
-  assert.deepEqual(pages.sort(), ["index.html", "privacy/index.html"]);
+  assert.deepEqual(pages.sort(), ["index.html", "join/index.html", "privacy/index.html"]);
   const shipped = hashed().filter((f) => /\.(js|css)$/.test(f)).map((f) => read(`assets/${f}`)).join("\n") + read("index.html");
   for (const text of ["What you see changes what you think is possible", "Certification exam voucher", "uRes"]) assert.ok(!shipped.includes(text), `full site content leaked: ${text}`);
   assert.doesNotMatch(read("sitemap.xml"), /\/join/);
