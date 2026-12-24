@@ -23,7 +23,7 @@ a { color: inherit; text-underline-offset: 0.22em; }
 .leaf::before { content: ""; position: absolute; inset: 8px 10px 8px 42px; box-shadow: inset 1px 1px 0 rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.09), 1px 1px 0 rgb(255 255 255 / 0.07), -1px -1px 0 rgb(0 0 0 / 0.35); pointer-events: none; }
 .leaf::after { content: ""; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff1c9 0 9%, #e0a645 32%, #7a4a12 74%, #3c2207); box-shadow: 0 0 0 3px rgb(20 14 8 / 0.45), 2px 5px 7px rgb(0 0 0 / 0.65); }
 /* Light on the floor in front of it */
-.btn::after { content: ""; position: absolute; z-index: -1; left: -12%; right: 0; top: calc(100% - 4px); height: 30px; background: radial-gradient(43% 100% at 44% 0, rgb(255 200 112 / 0.75), rgb(255 170 70 / 0.22) 55%, transparent); opacity: var(--lit); transition: opacity 0.6s; pointer-events: none; }
+.btn::after { content: ""; position: absolute; z-index: -1; left: -12%; right: 0; top: 100%; height: 28px; background: radial-gradient(43% 100% at 44% 0, rgb(255 200 112 / 0.75), rgb(255 170 70 / 0.22) 55%, transparent); opacity: var(--lit); transition: opacity 0.6s; pointer-events: none; }
 .btn[data-done="1"] { --ajar: 17deg; --lit: 0.65; } .btn[data-done="2"] { --ajar: 21deg; --lit: 0.8; } .btn[data-done="3"] { --ajar: 27deg; --lit: 1; }
 .btn.quiet { --ajar: 7deg; --lit: 0.15; box-shadow: 0 0 0 1px rgb(255 220 157 / 0.7), 0 0 14px rgb(255 160 60 / 0.25); }
 @media (hover: hover) { .btn:hover { --ajar: 38deg; --lit: 1; } }
@@ -91,7 +91,7 @@ main section > *, .after, .signed > * { pointer-events: auto; }
 /* Lit from the door's side */
 .step h1, .step h2 { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
 h1, h2.big, .big { font-size: clamp(4rem, min(12.4vw, 18.6vh), 14rem); }
-.hero h1 { max-width: 3.72em; }
+.hero h1 { max-width: 3.72em; font-size: clamp(4rem, min(12.4vw, (100vh - 474px) / 2.66), 14rem); }
 h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 /* "Raise the ceiling": the letters grow and push the line above them up */
 .step h2.raise { background: none; color: #fff; font-size: clamp(2.75rem, min(5.2vw, 10vh), 7rem); }
