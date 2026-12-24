@@ -20,8 +20,9 @@ describe("signing the door", () => {
     assert.ok(result.ok && !result.spam);
     assert.deepEqual([result.value.involvement, result.value.field], ["guide", "Welder"]);
     const { text } = renderConfirmation({ ...result.value, at: "2026-12-24T00:00:00.000Z" });
-    assert.match(text, /Your name's on the door\./);
-    assert.ok(!text.includes("Welder") && !text.includes("Cole"));
+    assert.match(text, /^Your name's on the door, Ana\./);
+    const { html } = renderConfirmation({ ...result.value, offer: "Buy at evil.example", at: "2026-12-24T00:00:00.000Z" });
+    for (const part of [text, html]) assert.ok(!/Welder|Cole|evil\.example|ana@example|tax/i.test(part));
     assert.equal(conversionEventForInvolvement("guide"), VOLUNTEER_SIGNUP_SUBMITTED);
   });
   it("knows when a last name is missing", () => assert.deepEqual(splitName("Cher"), { first: "Cher", last: "" }));

@@ -19,11 +19,17 @@ describe("signup alert", () => {
   it("names later answers and test signups", () => {
     const { subject, text } = renderAlert({ ...guide, location: "Lanett, Alabama", offer: "A day in the shop" }, { updating: true, test: true });
     assert.equal(subject, "[Test] More from Jasmine Cole, Welder");
-    assert.match(text, /City and state: Lanett, Alabama\n.*A day in the shop/);
+    assert.match(text, /see, learn, or do:\nA day in the shop\n[^]*City and state: Lanett, Alabama/);
   });
   it("keeps a student's private answers out of email", () => {
-    const { text } = renderAlert({ ...guide, involvement: "student", school: "Secret High", guardianName: "Secret Parent", guardianContact: "secret", curious: "Secret answer", grade: "Secret 9" }, live);
-    assert.doesNotMatch(text, /secret/i);
+    const { text, html } = renderAlert({ ...guide, involvement: "student", school: "Secret High", guardianName: "Secret Parent", guardianContact: "secret", curious: "Secret answer", grade: "Secret 9" }, live);
+    assert.doesNotMatch(text + html, /secret/i);
+  });
+  it("shows the answer in the designed version, and treats everything typed as text", () => {
+    const { html } = renderAlert({ ...guide, field: "<b>Welder</b>", offer: `<img src=x onerror="alert(1)">`, website: "javascript:alert(1)" }, live, "https://preview.example");
+    assert.ok(html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;") && html.includes("&lt;b&gt;Welder"));
+    assert.doesNotMatch(html, /<img|<b>|href="javascript/);
+    assert.ok(html.includes("https://preview.example/email/"));
   });
   it("sends to Higher Ceiling with replies going to the person, and skips without a key", async () => {
     const bodies: Record<string, unknown>[] = [];

@@ -1,4 +1,6 @@
 import { CONTACT_EMAIL, ROLE_COPY, STORY_URL, SUBJECT_TEMPLATE } from "./email-roles.ts";
+import { SITE } from "./email-html.ts";
+import { renderGuideEmail } from "./guide-email.ts";
 import type { Interest } from "./schema.ts";
 
 export type InterestRecord = Interest & { at: string };
@@ -89,7 +91,8 @@ ${preheaderBlock}${greeting}<p>${typographicHtml(parts[0]!)}</p>
  * student application answers (school, guardian, and so on),
  * interests, recipient address and timestamp never reach the email.
  */
-export function renderConfirmation(record: InterestRecord, preheader: string = PREHEADER): RenderedConfirmation {
+export function renderConfirmation(record: InterestRecord, preheader: string = PREHEADER, site: string = SITE): RenderedConfirmation {
+  if (record.involvement === "guide") return renderGuideEmail(givenName(record), site);
   const name = givenName(record);
   const parts = paragraphs(record);
   const subject = name ? SUBJECT_TEMPLATE.replace("{{first_name}}", name) : SUBJECT_WITHOUT_NAME;
@@ -107,6 +110,7 @@ export async function sendConfirmation(
   env: ConfirmationEnv | null | undefined,
   record: InterestRecord,
   fetchFn: typeof fetch = fetch,
+  site: string = SITE,
 ): Promise<boolean> {
   if (!record.email.trim()) return false;
   const apiKey = env?.RESEND_API_KEY?.trim();
@@ -114,7 +118,7 @@ export async function sendConfirmation(
     console.error("interest: RESEND_API_KEY is missing, confirmation not sent");
     return false;
   }
-  const { subject, html, text } = renderConfirmation(record);
+  const { subject, html, text } = renderConfirmation(record, PREHEADER, site);
   const response = await fetchFn(RESEND_URL, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },

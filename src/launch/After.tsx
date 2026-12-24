@@ -6,33 +6,36 @@ import type { Stroke } from "./ink";
 import { makePoster, POSTER } from "./poster";
 
 /** After signing: a poster to keep, and optional answers that help match the guide with a student. */
-export function After({ name, work, strokes, details, id, children }: { name: string; work: string; strokes: Stroke[]; details: Details; id: string | undefined; children: ReactNode }) {
-  return <div className="after"><Poster name={name} work={work} strokes={strokes} />{children}{id && <Match details={details} id={id} />}</div>;
+export function After({ name, work, strokes, details, offer, id, children }: { name: string; work: string; strokes: Stroke[]; details: Details; offer: string; id: string | undefined; children: ReactNode }) {
+  return <div className="after"><Poster name={name} work={work} strokes={strokes} />{children}{id && <Match details={details} offer={offer} id={id} />}</div>;
 }
 
 function Poster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }) {
   const [made, setMade] = useState<{ url: string; file: File }>();
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [typed, setTyped] = useState("");
   const [opener, setOpener] = useState("");
   useEffect(() => { const wait = setTimeout(() => setOpener(typed.trim().replace(/\s+/g, " ")), 450); return () => clearTimeout(wait); }, [typed]);
   const canShare = useMemo(() => !!made && matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [made.file] }), [made]);
   useEffect(() => {
     let url = "", gone = false;
+    setFailed(false);
     makePoster({ name, work, strokes, opener }).then((blob) => {
       if (gone) return;
       const slug = Object.values(splitName(name)).join(" ").normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       url = URL.createObjectURL(blob);
       setMade({ url, file: new File([blob], `higher-ceiling-${slug || "guide"}.jpg`, { type: "image/jpeg" }) });
-    }).catch(() => setFailed(true));
+    }).catch(() => { if (!gone) { setMade(undefined); setFailed(true); } });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [name, work, strokes, opener]);
+  }, [name, work, strokes, opener, tries]);
   return (
     <section className="poster" id="poster" aria-labelledby="poster-title">
       <div className="print ph-no-capture">{made && <img src={made.url} width={POSTER.width} height={POSTER.height} alt={`${posterWords.line} Your signature on the opening door, with ${work} in large letters.${opener ? ` ${posterWords.thanks(opener)}` : ""}`} />}</div>
       <div>
         <h2 id="poster-title">{posterWords.title}</h2>
         <p>{failed ? posterWords.failed : posterWords.body}</p>
+        {failed && <button type="button" className="btn" onClick={() => setTries((n) => n + 1)}><span className="leaf">{posterWords.again}</span></button>}
         {!failed && <div className="field ph-no-capture">
           <label htmlFor="opener">{posterWords.ask}</label>
           <input id="opener" type="text" autoComplete="off" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} aria-describedby="opener-hint" />
@@ -48,10 +51,11 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
   );
 }
 
-type Key = "location" | "phone" | "website" | "offer";
+type Key = "location" | "phone" | "website";
 
-function Match({ details, id }: { details: Details; id: string }) {
-  const [v, setV] = useState<Record<Key, string>>({ location: "", phone: "", website: "", offer: "" });
+/** The update replaces the first signup, so it carries the answer given at the door. */
+function Match({ details, offer, id }: { details: Details; offer: string; id: string }) {
+  const [v, setV] = useState<Record<Key, string>>({ location: "", phone: "", website: "" });
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [failed, setFailed] = useState("");
@@ -69,7 +73,7 @@ function Match({ details, id }: { details: Details; id: string }) {
     const bad = next.phone ? "phone" : next.website ? "website" : "";
     if (bad) { form.querySelector<HTMLElement>(`[name=${bad}]`)?.focus(); return; }
     setState("sending");
-    const result = await submitJoin({ ...buildPayload("guide", [], full), location: v.location.trim(), offer: v.offer.trim(), update: id }, fetch, () => {});
+    const result = await submitJoin({ ...buildPayload("guide", [], full), location: v.location.trim(), offer, update: id }, fetch, () => {});
     if (result.kind === "error") { setState("idle"); setErrors({ phone: result.fieldErrors.phone, website: result.fieldErrors.website }); setFailed(more.failed); return; }
     setState("done");
   }
@@ -79,7 +83,7 @@ function Match({ details, id }: { details: Details; id: string }) {
     return (
       <div className="field">
         <label htmlFor={`m-${key}`}>{label}</label>
-        {key === "offer" ? <textarea rows={3} {...shared} /> : <input {...props} {...shared} />}
+        <input {...props} {...shared} />
         {errors[key] && <p className="error" id={`m-${key}-error`}>{errors[key]}</p>}
       </div>
     );
@@ -94,7 +98,6 @@ function Match({ details, id }: { details: Details; id: string }) {
           {field("location", more.location, 120, { autoComplete: "address-level2" })}
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
-          {field("offer", more.offer, 600)}
           <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
           <p className="note"><a href="/privacy">{privacyCopy.footerLink}</a></p>
           <p className="error" role="alert">{failed}</p>

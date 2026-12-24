@@ -11,15 +11,22 @@ import { ROOM, type Room, type Stroke } from "./ink";
 import { Signature } from "./Signature";
 import { frameUrl, Stage, viewFor } from "./stage";
 
-type Key = "name" | "email" | "work";
+type Key = "name" | "email" | "work" | "offer";
 type Errors = Partial<Record<Key, string>>;
 type Phase = "closed" | "sending" | "opening" | "open";
-const KEYS: Key[] = ["name", "email", "work"];
+const KEYS: Key[] = ["name", "email", "work", "offer"];
 const { hero, mission, guides, who, founder, sign, signed } = launch;
 /** "raise the ceiling." does what it says, so it gets its own line. */
 const cut = guides.title.indexOf("raise");
 const [lead, lift] = [guides.title.slice(0, cut).trim(), guides.title.slice(cut)];
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** How far down inside its step an element starts, ignoring any movement. */
+function topIn(step: HTMLElement, el: HTMLElement): number {
+  let y = 0;
+  for (let at: HTMLElement | null = el; at && at !== step && step.contains(at); at = at.offsetParent as HTMLElement | null) y += at.offsetTop;
+  return y;
+}
 
 export function LandingPage() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,7 +35,7 @@ export function LandingPage() {
   const stage = useRef<Stage | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
-  const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "" });
+  const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "", offer: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState("");
   const [phase, setPhase] = useState<Phase>("closed");
@@ -59,10 +66,15 @@ export function LandingPage() {
       if (!page.current?.classList.contains("pinned")) return;
       const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
       const last = pins.length - 1;
+      const heads = [...pins].map((el) => el.querySelector<HTMLElement>("h1, h2")!), tops = heads.map((el, i) => topIn(pins[i]!, el));
       pins.forEach((el, i) => {
         const away = u * last - i;
         const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
-        el.style.transform = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        const wall = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        el.style.transform = wall;
+        // Walking closer lifts the words. On a phone a headline is gone before it reaches the name and button above it.
+        const m = view === "tall" && away > 0 && wall !== "none" ? wall.slice(7, -1).split(",").map(Number) : null, top = tops[i]!;
+        heads[i]!.style.opacity = m ? Math.max(0, Math.min(1, (m[3]! * top + m[5]! - 58) / Math.max(8, top - 62))).toFixed(3) : "";
         el.style.setProperty("--seen", seen.toFixed(3));
         el.style.setProperty("--rise", smooth((away + 0.36) / 0.36).toFixed(4));
         el.toggleAttribute("data-on", seen > 0.5);
@@ -93,7 +105,7 @@ export function LandingPage() {
         const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
         setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
       }
-      if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin").forEach((el) => el.removeAttribute("style"));
+      if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin, .pin h1, .pin h2").forEach((el) => el.removeAttribute("style"));
     };
     const read = () => {
       frame = 0;
@@ -132,8 +144,8 @@ export function LandingPage() {
   useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
 
   // Each answer lets a little more light through the door, and opens the button a little further.
-  const done = [first && last, values.email.includes("@"), values.work.trim()].filter(Boolean).length;
-  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 3); }, [done, phase]);
+  const done = [first && last, values.email.includes("@"), values.work.trim(), values.offer.trim()].filter(Boolean).length;
+  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 4); }, [done, phase]);
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
@@ -158,11 +170,12 @@ export function LandingPage() {
       name: found.first || found.last ? working.nameError : undefined,
       email: values.email.trim() ? found.email : working.emailError,
       work: values.work.trim() ? undefined : working.workError,
+      offer: values.offer.trim() ? undefined : working.offerError,
     };
     if (KEYS.some((k) => next[k])) return show(next);
     setErrors({});
     setPhase("sending");
-    const result = await submitJoin({ ...buildPayload("guide", [], details), company }, fetch, () => {});
+    const result = await submitJoin({ ...buildPayload("guide", [], details), offer: values.offer.trim(), company }, fetch, () => {});
     if (result.kind === "error") {
       const { first: f, last: l, email, field } = result.fieldErrors;
       setPhase("closed"); setFailed(result.message);
@@ -187,14 +200,17 @@ export function LandingPage() {
     } catch { /* closed the share sheet */ }
   }
 
-  const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => (
-    <div className="field">
+  const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => {
+    const shared = { id: `s-${key}`, name: key, autoComplete, maxLength: max, value: values[key], readOnly: phase !== "closed", onChange: (e: { target: { value: string } }) => set(key, e.target.value), "aria-required": true, "aria-invalid": errors[key] ? true : undefined, "aria-describedby": errors[key] ? `s-${key}-error` : undefined } as const;
+    return (
+    <div className="field inset">
       <label htmlFor={`s-${key}`}>{label}</label>
       {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
-      <input id={`s-${key}`} name={key} type={type} autoComplete={autoComplete} maxLength={max} value={values[key]} readOnly={phase !== "closed"} onChange={(e) => set(key, e.target.value)} aria-required aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `s-${key}-error` : undefined} />
+      {key === "offer" ? <textarea rows={2} placeholder={working.offerHint} {...shared} /> : <input type={type} {...shared} />}
       {errors[key] && <p className="error" id={`s-${key}-error`}>{errors[key]}</p>}
     </div>
-  );
+    );
+  };
 
   return (
     <div ref={page} className="page" data-phase={phase}>
@@ -249,10 +265,11 @@ export function LandingPage() {
                 {input("name", sign.name, "text", "name", 90)}
                 {input("email", sign.email, "email", "email", 120)}
                 {input("work", sign.work, "text", "organization-title", 120)}
+                {input("offer", sign.offer, "", "off", 600)}
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 3 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
+                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>
@@ -266,7 +283,7 @@ export function LandingPage() {
             <p className="next"><a className="btn" href="#poster"><span className="leaf">{working.getPoster}</span></a></p>
           </section>
         )}
-        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved}>
+        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} offer={values.offer.trim()} id={saved}>
           <section className="pass" aria-labelledby="pass-title">
             <h2 id="pass-title">{signed.ask}</h2>
             <button type="button" className="btn quiet" onClick={share}><span className="leaf">{copied ? working.copied : signed.share}</span></button>

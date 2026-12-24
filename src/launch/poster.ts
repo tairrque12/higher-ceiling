@@ -13,7 +13,21 @@ const SIGNED: Room = { top: 120, height: 430 };
 function sheet(w: number, h: number) {
   const canvas = document.createElement("canvas");
   canvas.width = w; canvas.height = h;
-  return { canvas, c: canvas.getContext("2d")! };
+  const c = canvas.getContext("2d");
+  if (!c) throw new Error("canvas");
+  return { canvas, c };
+}
+
+/** Phones allow little canvas memory and are slow to take it back, so hand it back at once. */
+const release = (canvas: HTMLCanvasElement) => { canvas.width = canvas.height = 0; };
+
+function loadPhoto(): Promise<HTMLImageElement> {
+  return new Promise((done, fail) => {
+    const photo = new Image();
+    photo.onload = () => done(photo);
+    photo.onerror = () => fail(new Error("photo"));
+    photo.src = "/door/v2/poster/p0.webp";
+  });
 }
 
 /** Handwriting fills the clear part of the panel, wherever on the door it was drawn. */
@@ -71,11 +85,25 @@ export function workLines(work: string): string[] {
   return best;
 }
 
-export async function makePoster({ name, work, strokes, opener = "" }: { name: string; work: string; strokes: Stroke[]; opener?: string }): Promise<Blob> {
-  const photo = new Image();
-  photo.src = "/door/v2/poster/p0.webp";
-  await Promise.all([photo.decode(), ...["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f))]);
-  const { canvas, c } = sheet(W, H);
+const pause = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
+
+/** A phone can refuse once and then agree, so this asks three times, the last at half size. That is still full size for a post. */
+export async function makePoster(words: Words): Promise<Blob> {
+  for (const [wait, scale] of [[0, 1], [500, 1]] as const) {
+    if (wait) await pause(wait);
+    try { return await draw(words, scale); } catch { /* ask again */ }
+  }
+  await pause(1200);
+  return draw(words, 0.5);
+}
+
+type Words = { name: string; work: string; strokes: Stroke[]; opener?: string };
+async function draw({ name, work, strokes, opener = "" }: Words, scale: number): Promise<Blob> {
+  // The lettering is already on the page. If one is slow or missing, the poster still gets made.
+  const letters = Promise.allSettled(["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f)));
+  const [photo] = await Promise.all([loadPhoto(), Promise.race([letters, pause(4000)])]);
+  const { canvas, c } = sheet(W * scale, H * scale);
+  c.scale(scale, scale);
   c.drawImage(photo, 0, 0, W, H);
 
   const shade = c.createLinearGradient(0, 1640, 0, H);
@@ -86,13 +114,14 @@ export async function makePoster({ name, work, strokes, opener = "" }: { name: s
   const flat = signature(name, strokes), shot = shots.poster;
   const [tl, tr, br, bl] = panel("poster", shot.from, shot.angle).map(([x, y]) => [x * W, y * W]) as [number[], number[], number[], number[]];
   const near = bl[1]! - tl[1]!, far = br[1]! - tr[1]!, wide = tr[0]! - tl[0]!;
-  const turned = sheet(W, H);
+  c.globalCompositeOperation = "screen";
   for (let x = Math.ceil(tl[0]!); x < tr[0]!; x++) {
     const t = (x - tl[0]!) / wide, s = (t * near) / (far - t * (far - near));
     const top = tl[1]! + (tr[1]! - tl[1]!) * t, tall = near + (far - near) * t;
-    turned.c.drawImage(flat, Math.min(flat.width - 2, s * flat.width), 0, 2, flat.height, x, top, 1, tall);
+    c.drawImage(flat, Math.min(flat.width - 2, s * flat.width), 0, 2, flat.height, x, top, 1, tall);
   }
-  c.globalCompositeOperation = "screen"; c.drawImage(turned.canvas, 0, 0); c.globalCompositeOperation = "source-over";
+  c.globalCompositeOperation = "source-over";
+  release(flat);
 
   const fit = (text: string, max: number, room = W - EDGE * 2) => { c.font = "100px Gothic"; return Math.min(max, (room / c.measureText(text).width) * 100); };
   c.fillStyle = "#ffffff"; c.textBaseline = "alphabetic";
@@ -110,5 +139,5 @@ export async function makePoster({ name, work, strokes, opener = "" }: { name: s
   c.font = "600 100px Hanken";
   c.font = `600 ${opener.trim() ? Math.min(60, (1180 / c.measureText(thanks).width) * 100) : 42}px Hanken`;
   c.fillText(thanks, W - EDGE, 2560); c.font = "600 42px Hanken"; c.fillStyle = "#ffca75"; c.fillText("higherceiling.org", W - EDGE, 2614);
-  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("poster"))), "image/jpeg", 0.92));
+  return new Promise((done, fail) => canvas.toBlob((b) => { release(canvas); if (b) done(b); else fail(new Error("file")); }, "image/jpeg", 0.92));
 }

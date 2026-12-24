@@ -28,7 +28,7 @@ type Props = {
 
 const PLATE = 92;
 /** Space around the letters for their glow, in letter sizes. */
-const PAD = 1.1;
+const PAD = 1.7;
 
 /** One line of handwriting. New letters are written on from left to right by a point of light. */
 function Written({ line, drop }: { line: Line; drop: number }) {

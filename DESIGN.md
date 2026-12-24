@@ -64,6 +64,9 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 - **Movement:** headlines and text are painted on the room's wall, so they pass you as you walk. “Raise the ceiling” grows taller. Without room, or with motion paused, the page scrolls normally.
 - **Founder:** no headshot. Nothing of theirs is on the door until their letter. Then their signature writes itself in light, their brass plate is set under it and stays, and the door clears for the visitor.
 - **Nameplate:** “What do you do?” engraves a brass plate under the signature as the person types.
+- **Phones:** a headline is gone before it reaches the name and button above it.
+- **Form:** each question sits inside its own box. The last one, what they could help a student see, learn, or do, matters most and leads the signup email.
+- **Emails:** the same dark room, brass and light, built from tables so they hold up in any mail app. They read well with pictures and fonts off. The guide’s email uses only their first name.
 - **Buttons:** the big door made small, on the same right-hand hinge. It stands ajar with light behind it, swings on hover or press, and “Sign the door” opens a little more with each answer.
 - **Mark:** a line of light beside the name.
 - **Pictures:** rendered in Blender by `scripts/door/scene.py`, no cartoons. The camera path is in `src/launch/shots.json`; the browser uses the same numbers to pin the name to the door. After changing it, render again, run `scripts/door/pack.py`, and use a new version folder.
