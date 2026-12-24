@@ -1,7 +1,7 @@
 {
   "about": "Camera moves for the door scene. Read by scripts/door/scene.py (Blender) and src/launch/camera.ts, so the signature lines up with the rendered door. Metres; the door is 1 wide, centred on x=0, hinged at x=0.494.",
   "eye": 1.2, "focal": 0.9722, "keys": 11, "openFrames": 48, "openAngle": 64, "ceiling": 2.45,
-  "wide": { "folder": "v2/wide", "width": 1600, "height": 1000, "from": { "x": -1.15, "d": 5.4, "shift": 0 }, "to": { "x": -0.62, "d": 2.05, "shift": 0 }, "end": { "x": -1.0, "d": 5.6, "shift": 0.11 }, "lifted": 3.36 },
+  "wide": { "folder": "v3/wide", "width": 1600, "height": 1000, "from": { "x": -1.15, "d": 5.4, "shift": 0 }, "to": { "x": -0.62, "d": 2.05, "shift": 0 }, "end": { "x": -1.0, "d": 5.6, "shift": 0.11 }, "lifted": 3.36 },
   "tall": { "folder": "v3/tall", "width": 800, "height": 1600, "from": { "x": 0, "d": 3.136, "shift": 0.488 }, "to": { "x": 0, "d": 0.9, "shift": -0.02 }, "end": { "x": 0.02, "d": 1.75, "shift": 0.7 }, "lifted": 3.95 },
   "poster": { "width": 2160, "height": 2700, "from": { "x": -0.1, "d": 1.2, "shift": 0.28 }, "angle": 19 }
 }

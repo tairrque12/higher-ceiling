@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
-import { onMotionChange, still } from "@/site/motion";
-import { cover, edges, onWall, smooth, walked } from "./camera";
+import { onMotionChange, setStill, still } from "@/site/motion";
+import { edges, onWall, smooth, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
 import { EMAIL, launch, splitName, working } from "./content";
@@ -42,6 +42,9 @@ export function LandingPage() {
   const [arrived, setArrived] = useState(false);
   /** The founder signs first: their name is on the door until the visitor steps up to it. */
   const [mine, setMine] = useState(false);
+  /** Someone who paused motion here before can turn it back on. A device set to reduce motion is left alone. */
+  const [paused, setPaused] = useState(false);
+  useEffect(() => { const sync = () => setPaused(still() && !matchMedia("(prefers-reduced-motion: reduce)").matches); sync(); return onMotionChange(sync); }, []);
   const closed = phase === "closed" || phase === "sending";
   const { first, last } = splitName(values.name);
 
@@ -73,11 +76,9 @@ export function LandingPage() {
     // Words stay on the wall only when every step fits the screen. Otherwise the page scrolls like any other.
     const fitPins = () => {
       const root = page.current; if (!root) return;
-      const [ceiling, floor] = edges(viewFor(innerWidth, innerHeight), innerWidth, innerHeight, 0);
+      const tall = canvas.current?.clientHeight || innerHeight;
+      const [ceiling, floor] = edges(viewFor(innerWidth, tall), innerWidth, tall, 0);
       root.style.setProperty("--ceiling", `${Math.round(ceiling)}px`); root.style.setProperty("--floor", `${Math.round(innerHeight - floor)}px`);
-      // The plain photograph sits exactly where the live scene will draw it.
-      const still0 = cover("wide", innerWidth, innerHeight, 0);
-      root.style.setProperty("--still", `${still0.x.toFixed(1)}px ${still0.y.toFixed(1)}px`);
       root.classList.add("pinned");
       const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());
@@ -240,7 +241,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 3 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a></p>
+                <p className="promise" data-lit={done === 3 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>

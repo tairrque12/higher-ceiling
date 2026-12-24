@@ -56,7 +56,7 @@ export function Signature({ name, work, mine, hush, strokes, onStrokes, writing,
   const up = () => { drawing.current = false; };
 
   const line = (text: string, start: number, layer: string) => [...text].map((char, i) => (
-    <span key={`${layer}${start + i}${char}`} style={{ animationDelay: `${Math.max(0, start + i - seen.current) * 45}ms` }}>{char}</span>
+    <span key={`${layer}${start + i}${char}`} style={{ animationDelay: `${Math.max(0, start + i - (mine ? 0 : seen.current)) * 45}ms` }}>{char}</span>
   ));
   const plate = work.trim() ? plateText(work) : null;
   const drawn = strokes.length > 0;
@@ -77,7 +77,7 @@ export function Signature({ name, work, mine, hush, strokes, onStrokes, writing,
           {(["light", "ink"] as const).map((layer) => <g key={layer} className={layer}>{strokes.map((s, i) => <path key={i} d={strokePath(s)} />)}</g>)}
         </svg>
       )}
-      {plate && <div className="plate"><p style={{ fontSize: plate.size }}>{plate.lines.map((l) => <span key={l}>{l}</span>)}</p></div>}
+      {plate && <div className="plate"><p style={{ fontSize: plate.size }}>{plate.lines.map((l, i) => <span key={i}>{l}</span>)}</p></div>}
       <p className="brass" data-hush={hush || undefined} data-mine={mine || undefined}>{launch.founder.name} <span>{launch.founder.role}</span></p>
     </div>
   );
