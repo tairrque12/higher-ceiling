@@ -91,6 +91,13 @@ export function leaf(view: View, shot: Shot, angle: number): number[] {
   const m = quad(1, 1, [at(-0.984, 2.092), at(0, 2.092), at(0, 0.012), at(-0.984, 0.012)]);
   return [m[0]!, m[1]!, m[3]!, m[4]!, m[5]!, m[7]!, m[12]!, m[13]!, 1];
 }
+/** How far the knob reaches past the door's edge, and its height, both as seen against the door's face. */
+export function knob(view: View, shot: Shot, angle: number): Point {
+  const a = (-angle * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a), lx = -0.919, ly = -0.07;
+  const y = 0.03 + lx * sin + ly * cos, [px, py] = project(view, shot, [0.494 + lx * cos - ly * sin, y, 0.96]);
+  const m = invert(leaf(view, shot, angle)), at = [px - (focal * 0.038) / (y + shot.d), py, 1], row = (i: number) => m[i]! * at[0]! + m[i + 3]! * at[1]! + m[i + 6]!;
+  return [Math.max(0, -row(0) / row(2)), row(1) / row(2)];
+}
 export function invert([a, b, c, d, e, f, g, h, i]: number[]): number[] {
   const A = e! * i! - f! * h!, B = f! * g! - d! * i!, C = d! * h! - e! * g!, det = a! * A + b! * B + c! * C;
   return [A, c! * h! - b! * i!, b! * f! - c! * e!, B, a! * i! - c! * g!, c! * d! - a! * f!, C, b! * g! - a! * h!, a! * e! - b! * d!].map((n) => n / det);

@@ -22,6 +22,13 @@ export const launch = {
     body: "You’ll be paired with one student who wants a path like yours. Show them the work, share what you’ve learned, and help them take their first real step.",
     turn: "When they make it, they’re the proof for the next one.",
   },
+  founder: {
+    title: "The first name on this door is mine.",
+    body: "I know firsthand what it’s like to decide what comes after high school without having seen what’s possible. I’m building this for the students who are in that spot now.",
+    name: "Tairrque Baker",
+    role: "Founder",
+    turn: "The next one could be yours.",
+  },
   sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
