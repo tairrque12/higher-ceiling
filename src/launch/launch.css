@@ -248,7 +248,7 @@ html:not(.is-still) .others[open] { animation: arrive 0.4s cubic-bezier(0.2, 0.7
 .tablet p { position: relative; max-width: 100%; font-family: Gothic, Impact, sans-serif; text-transform: uppercase; color: #2c1804; text-shadow: 0 1px 0 rgb(255 236 190 / 0.8); overflow-wrap: anywhere; text-wrap: balance; mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); }
 .tablet span { display: block; font-size: calc(var(--bw) * 0.155 * var(--name)); line-height: 0.94; } .tablet span + span { margin-top: calc(var(--bw) * 0.02); font-size: calc(var(--bw) * 0.075 * var(--work)); line-height: 1.05; letter-spacing: 0.06em; opacity: 0.86; }
 html:not(.is-still) .page:not([data-settled]) .line-up { animation: line-up 4.3s both; } html:not(.is-still) .line-up { opacity: 0; }
-html:not(.is-still) .page:not([data-settled]) .drop { animation: lower 3.1s 4.2s cubic-bezier(0.45, 0.02, 0.2, 1) backwards, settled 1ms 8.9s; }
+html:not(.is-still) .page:not([data-settled]) .drop { animation: lower 3.1s 4.2s cubic-bezier(0.45, 0.02, 0.2, 1) backwards, settled 1ms 9.4s; }
 html:not(.is-still) .page:not([data-settled]) .tablet p { animation: show 1.9s 7s ease-in-out backwards; }
 html:not(.is-still) .page:not([data-settled]) .tablet::after { animation: cross 2.1s 6.9s ease-in-out; }
 html:not(.is-still) .page:not([data-settled]) .signed > p { animation: arrive 0.9s 8.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }

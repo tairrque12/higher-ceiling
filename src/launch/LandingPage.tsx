@@ -345,7 +345,7 @@ export function LandingPage() {
         ) : (
           <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"}>
             <h1 id="signed-title" className="line-up" tabIndex={-1} ref={thanks}>{signed.line.map((line) => <span key={line}>{`${line} `}</span>)}</h1>
-            <div className="hang"><div className="drop" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setSettled(true); }}>
+            <div className="hang"><div className="drop" onAnimationEnd={(e) => { if (e.animationName === "settled") setSettled(true); }}>
               <div className="tablet" style={{ "--name": letters(values.name, 20, 13), "--work": letters(values.work, 26, 20) } as CSSProperties}><p><span>{values.name.trim()}</span> <span>{values.work.trim()}</span></p></div>
             </div></div>
             <p className="large">{signed.body}</p>
