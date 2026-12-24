@@ -1,3 +1,4 @@
+import { privacyCopy } from "@/analytics/privacy";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { buildPayload, submitJoin, validateDetails, type Details } from "@/join/submit";
 import { more, posterWords, splitName, working } from "./content";
@@ -87,6 +88,7 @@ function Match({ details, id }: { details: Details; id: string }) {
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
           {field("offer", more.offer, 600)}
           <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
+          <p className="note"><a href="/privacy">{privacyCopy.footerLink}</a></p>
           <p className="error" role="alert">{failed}</p>
         </form>
       </>}

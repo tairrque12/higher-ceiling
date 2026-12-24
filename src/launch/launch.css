@@ -38,7 +38,10 @@ a { color: inherit; text-underline-offset: 0.22em; }
 
 .stage { position: fixed; inset: 0; height: 100lvh; overflow: hidden; }
 .stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage img { object-fit: cover; object-position: var(--still, 85% 62%); }
+/* The plain photograph, framed as cover() in camera.ts frames the first view, so nothing shifts when the live scene takes over */
+.stage img { --s: max(100vw, 160lvh); --spare: calc(100lvh - 0.44109 * var(--s)); --up: calc(min(0.48 * var(--spare), max(0px, (var(--spare) - 140px) * 9999)) - 0.08745 * var(--s)); object-fit: cover; object-position: calc((100vw - var(--s)) * 0.85) clamp(100lvh - 0.625 * var(--s), var(--up), 0px); }
+/* Names wait until they are pinned to the door */
+.signature:not([style*="matrix3d"]) { visibility: hidden; }
 .stage canvas { opacity: 0; } .stage canvas.ready { opacity: 1; }
 
 /* The signature lives in door space: 1px is 1mm on the panel */
@@ -133,6 +136,7 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 /* The plate says who this is, so the line is only for screen readers unless the plate is hidden */
 .by { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-weight: 650; }
 .founder .turn { margin-top: 0.7em; }
+.promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
 .promise a { margin-left: 18px; font: 450 1rem/1 Hanken, sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
 
 .sign { width: min(41vw, 36rem); gap: 18px; }
