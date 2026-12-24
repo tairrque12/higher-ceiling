@@ -3,7 +3,7 @@ import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, still } from "@/site/motion";
-import { edges, onWall, smooth, walked } from "./camera";
+import { cover, edges, onWall, smooth, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
 import { EMAIL, launch, splitName, working } from "./content";
@@ -75,6 +75,9 @@ export function LandingPage() {
       const root = page.current; if (!root) return;
       const [ceiling, floor] = edges(viewFor(innerWidth, innerHeight), innerWidth, innerHeight, 0);
       root.style.setProperty("--ceiling", `${Math.round(ceiling)}px`); root.style.setProperty("--floor", `${Math.round(innerHeight - floor)}px`);
+      // The plain photograph sits exactly where the live scene will draw it.
+      const still0 = cover("wide", innerWidth, innerHeight, 0);
+      root.style.setProperty("--still", `${still0.x.toFixed(1)}px ${still0.y.toFixed(1)}px`);
       root.classList.add("pinned");
       const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());

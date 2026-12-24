@@ -1,5 +1,5 @@
 /** Draws the room. One rectangle, two photographs of the scene blended in WebGL, light and film grain on top. */
-import { align, cover, invert, keys, leaf, matrix, openFrames, opening, panel, PANEL_SIZE, size, smooth, walk, type Point, type Shot, type View } from "./camera";
+import { align, cover, invert, keys, knob, leaf, matrix, openFrames, opening, panel, PANEL_SIZE, size, smooth, walk, type Point, type Shot, type View } from "./camera";
 
 export const frameUrl = (view: View, name: string) => `/door/${size(view).folder}/${name}.webp`;
 export const viewFor = (width: number, height: number): View => (width / height < 1.05 ? "tall" : "wide");
@@ -11,9 +11,9 @@ precision highp float;
 varying vec2 v;
 uniform sampler2D a,b;
 uniform vec2 screen;uniform vec3 fit;uniform vec3 ma,mb;uniform float tall,blend,light,dim,seed;uniform vec2 rest;
-uniform mat3 face,fa,fb,wa;uniform float swing;
+uniform mat3 face,fa,fb,wa;uniform float swing;uniform vec2 knob;
 vec2 on(mat3 m,vec2 q){vec3 r=m*vec3(q,1.);return r.xy/r.z;}
-float inside(vec2 q,float r){float knob=.12*step(abs(q.y-.544),.034);vec2 d=min(q+vec2(r+knob,r*.5),1.+vec2(r*.5)-q)/fwidth(q.x+q.y);return clamp(min(d.x,d.y),0.,1.);}
+float inside(vec2 q,float r){float reach=knob.x*step(abs(q.y-knob.y),.024);vec2 d=min(q+vec2(r+reach,r*.5),1.+vec2(r*.5)-q)/fwidth(q.x+q.y);return clamp(min(d.x,d.y),0.,1.);}
 float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
 void main(){
   vec2 p=(v*screen-fit.yz)/fit.x;
@@ -80,7 +80,7 @@ export class Stage {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(program, "p");
     gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    for (const name of ["a", "b", "screen", "fit", "ma", "mb", "tall", "blend", "light", "dim", "seed", "rest", "face", "fa", "fb", "wa", "swing"]) this.at[name] = gl.getUniformLocation(program, name);
+    for (const name of ["a", "b", "screen", "fit", "ma", "mb", "tall", "blend", "light", "dim", "seed", "rest", "face", "fa", "fb", "wa", "swing", "knob"]) this.at[name] = gl.getUniformLocation(program, name);
     gl.uniform1i(this.at.a!, 0); gl.uniform1i(this.at.b!, 1);
   }
 
@@ -226,6 +226,7 @@ export class Stage {
     if (opened && j !== i) {
       const a = opening(view, i / steps), b = opening(view, j / steps), mat = (name: string, m: number[]) => gl.uniformMatrix3fv(this.at[name]!, false, m);
       const fa = leaf(view, a, a.angle);
+      gl.uniform2f(this.at.knob!, ...knob(view, live, live.angle));
       mat("face", invert(leaf(view, live, live.angle))); mat("fa", fa); mat("fb", leaf(view, b, b.angle)); mat("wa", invert(fa));
     }
     const pic = size(view), breath = this.o.still() || opened ? 0 : (Math.sin(time / 1700) * 0.07 + Math.sin(time / 730) * 0.025) * Math.min(1, Math.max(0, (4900 - time + this.moved) / 1800));
