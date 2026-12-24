@@ -3,11 +3,11 @@ import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, setStill, still } from "@/site/motion";
-import { edges, onWall, smooth, walked } from "./camera";
+import { cover, edges, onWall, panel, smooth, PANEL_SIZE, walk, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
 import { EMAIL, launch, splitName, working } from "./content";
-import type { Stroke } from "./ink";
+import { ROOM, type Room, type Stroke } from "./ink";
 import { Signature } from "./Signature";
 import { frameUrl, Stage, viewFor } from "./stage";
 
@@ -42,6 +42,9 @@ export function LandingPage() {
   const [arrived, setArrived] = useState(false);
   /** The founder signs first: their name is on the door until the visitor steps up to it. */
   const [mine, setMine] = useState(false);
+  const [met, setMet] = useState(false);
+  /** The clear part of the door to sign on. On a phone that is between the title and the fields. */
+  const [room, setRoom] = useState<Room>(ROOM);
   /** Someone who paused motion here before can turn it back on. A device set to reduce motion is left alone. */
   const [paused, setPaused] = useState(false);
   useEffect(() => { const sync = () => setPaused(still() && !matchMedia("(prefers-reduced-motion: reduce)").matches); sync(); return onMotionChange(sync); }, []);
@@ -82,6 +85,14 @@ export function LandingPage() {
       root.classList.add("pinned");
       const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());
+      const title = document.getElementById("sign-title"), fields = form.current, view = viewFor(innerWidth, tall);
+      if (view === "wide" || !title || !fields) setRoom(ROOM);
+      else {
+        const c = cover(view, innerWidth, tall, 1), top = panel(view, walk(view, 1), 0)[0]!, unit = (panel(view, walk(view, 1), 0)[2]![1] - top[1]) * c.scale / PANEL_SIZE.height;
+        const at = (y: number) => (y - c.y - top[1] * c.scale) / unit, step = title.parentElement!, lead = title.offsetParent === step ? 0 : step.offsetTop;
+        const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
+        setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
+      }
       if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin").forEach((el) => el.removeAttribute("style"));
     };
     const read = () => {
@@ -99,7 +110,8 @@ export function LandingPage() {
       if (u > 0.45) stage.current?.prepare();
       setNear(u > 0.1 && u < 0.9);
       setArrived(u > 0.9);
-      setMine(u > 0.68 && u < 0.88);
+      const here = u > 0.7 && u < 0.88;
+      setMine(here); if (here) setMet(true);
       if (!pinned) steps.forEach((el) => {
         const r = el.getBoundingClientRect();
         // Fades by how far its own edges are from the reading area, so a tall step never dims while it is read.
@@ -190,7 +202,7 @@ export function LandingPage() {
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
-        <Signature name={closed && mine ? founder.name : values.name} work={closed && mine ? "" : values.work} mine={closed && mine} hush={closed && arrived} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
+        <Signature name={closed && mine ? founder.name : values.name} work={closed && mine ? "" : values.work} mine={closed && mine} met={met} room={closed ? room : ROOM} hush={closed && arrived} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>
       <header className="top">
         <Mark />
@@ -227,9 +239,8 @@ export function LandingPage() {
             <section className="stop" data-step="" aria-labelledby="founder-title"><div className="pin"><div className="step founder">
               <h2 className="say" id="founder-title">{founder.title}</h2>
               <div>
-                <p className="large">{founder.body}</p>
-                <p className="by">{founder.name}, {founder.role.toLowerCase()}</p>
-                <p className="turn">{founder.turn}</p>
+                {founder.body.map((p) => <p className="large" key={p}>{p}</p>)}
+                <p className="sr">{founder.name}, {founder.role}</p>
               </div>
             </div></div></section>
             <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
@@ -253,12 +264,15 @@ export function LandingPage() {
             {emailed === true && <p>{working.emailed(values.email.trim())}</p>}
             {emailed === false && <p>{working.notEmailed}</p>}
             <p className="next"><a className="btn" href="#poster"><span className="leaf">{working.getPoster}</span></a></p>
-            <p className="turn">{signed.ask}</p>
+          </section>
+        )}
+        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved}>
+          <section className="pass" aria-labelledby="pass-title">
+            <h2 id="pass-title">{signed.ask}</h2>
             <button type="button" className="btn quiet" onClick={share}><span className="leaf">{copied ? working.copied : signed.share}</span></button>
             <p className="sr" role="status">{copied ? working.copied : ""}</p>
           </section>
-        )}
-        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved} />}
+        </After>}
       </main>
     </div>
   );

@@ -3,23 +3,37 @@ import { splitName } from "./content.ts";
 import type { Point } from "./camera.ts";
 
 export type Stroke = Point[];
-export const HAND = { left: 34, tilt: -5, lead: 1.02, indent: 0.42, pen: 9 };
-const LINE = 560;
+export type Room = { top: number; height: number };
+export type Line = { text: string; size: number; x: number; y: number; width: number };
+export const HAND = { left: 42, tilt: -5, pen: 9, stroke: 0.011 };
+/** The clear part of the upper panel, above where the brass plate goes. */
+export const ROOM: Room = { top: 250, height: 440 };
+/** The handwriting's shape, in letter sizes: how far it rises, drops, and how far apart two lines sit. */
+const LEAD = 0.86, INDENT = 0.5, WIDE = 560;
 
 let pen: CanvasRenderingContext2D | null | undefined;
-function measure(text: string): number {
+/** Width in letter sizes. Needs the Hand font loaded. */
+export function measure(text: string): number {
+  if (typeof document === "undefined") return text.length * 0.3;
   pen ??= document.createElement("canvas").getContext("2d");
-  if (!pen) return text.length * 60;
+  if (!pen) return text.length * 0.3;
   pen.font = "100px Hand";
-  return pen.measureText(text).width;
+  return pen.measureText(text).width / 100;
 }
 
-/** One hand wrote both lines, so they share a size unless one is far too long. Needs the Hand font loaded. */
-export function fitName(name: string): { first: string; last: string; sizes: [number, number] } {
+/** Signs on one line, or two when that lets the name be clearly larger. Each line comes with its size and where it starts. */
+export function writeName(name: string, room: Room = ROOM, width: (text: string) => number = measure): Line[] {
   const { first, last } = splitName(name.slice(0, 48));
-  const fit = (text: string) => Math.min(190, (LINE / Math.max(1, measure(text))) * 100);
-  const both = Math.min(fit(first || "a"), fit(last || "a"));
-  return { first, last, sizes: [Math.max(both, Math.min(fit(first), 110)), Math.max(both, Math.min(fit(last), 110))] };
+  if (!first) return [];
+  const whole = [first, last].filter(Boolean).join(" "), w = Math.max(0.1, width(whole)), a = width(first), b = width(last);
+  // Other alphabets borrow a plainer, taller letter.
+  const RISE = /[^\u0000-\u024f]/.test(whole) ? 1 : 0.78, DROP = 0.4;
+  const one = Math.min(270, WIDE / w, room.height / (RISE + DROP));
+  const two = last ? Math.min(270, WIDE / Math.max(a, b + INDENT), room.height / (RISE + LEAD + DROP)) : 0;
+  const middle = room.top + room.height / 2;
+  if (two < one * 1.25) return [{ text: whole, size: one, x: HAND.left + (WIDE - w * one) / 2, y: middle + ((RISE - DROP) / 2) * one, width: w }];
+  const start = HAND.left + (WIDE - Math.max(a, b + INDENT) * two) / 2, y = middle + ((RISE - LEAD - DROP) / 2) * two;
+  return [{ text: first, size: two, x: start, y, width: a }, { text: last, size: two, x: start + INDENT * two, y: y + LEAD * two, width: b }];
 }
 
 /** A smooth line through where the finger went. */

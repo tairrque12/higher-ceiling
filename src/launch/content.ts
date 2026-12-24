@@ -23,11 +23,13 @@ export const launch = {
     turn: "When they make it, they’re the proof for the next one.",
   },
   founder: {
-    title: "The first name on this door is mine.",
-    body: "I know firsthand what it’s like to decide what comes after high school without having seen what’s possible. I’m building this for the students who are in that spot now.",
+    title: "Potential deserves more than a guess.",
+    body: [
+      "In the small town where I grew up, you became what you could see. Then I started seeing more. Every new opportunity showed me the same thing: my potential was limitless. I just hadn’t been exposed to enough to know it.",
+      "I’m building Higher Ceiling so the next generation finds that out sooner. Now I’m looking for guides to help them discover their path.",
+    ],
     name: "Tairrque Baker",
     role: "Founder",
-    turn: "The next one could be yours.",
   },
   sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {
@@ -59,11 +61,13 @@ export const working = {
 export const posterWords = {
   line: "MY NAME’S ON THE DOOR.",
   ask: "Who opened the door for you?",
+  thanks: (who: string) => `${who} opened the door for me.`,
+  openerHint: "Add their name to your poster.",
   title: "Your poster",
   body: "Save it now. When you join as a guide, post it and ask who opened the door for them.",
   save: "Download my poster",
   share: "Share it",
-  privacy: "Your poster is made on your device. We never see your handwriting.",
+  privacy: "Your poster is made on your device. We never see your handwriting or this name.",
   failed: "Your browser couldn’t make the poster. Your name is still saved.",
 } as const;
 export const more = {
