@@ -27,7 +27,7 @@ export function renderAlert(record: InterestRecord, { updating, test }: AlertKin
   ];
   const given = rows.filter(([, value]) => value);
   const student = "This is a student application. The rest of their answers are saved with the signup, not in this email.";
-  const lines = [`Name: ${name}`, `Role: ${role}`, ...(record.field ? [`What they do: ${record.field}`] : []), ...(record.offer ? ["", `${QUESTION}:`, record.offer, ""] : []), ...given.map(([label, value]) => `${label}: ${value}`)];
+  const lines = [`Name: ${name}`, `Role: ${role}`, ...(record.field ? [`Job title: ${record.field}`] : []), ...(record.offer ? ["", `${QUESTION}:`, record.offer, ""] : []), ...given.map(([label, value]) => `${label}: ${value}`)];
   if (record.involvement === "student") lines.push("", student);
   if (record.email) lines.push("", `Reply to this email to write to ${record.firstName}.`);
 

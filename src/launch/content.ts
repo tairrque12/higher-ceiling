@@ -31,7 +31,7 @@ export const launch = {
     name: "Tairrque Baker",
     role: "Founder",
   },
-  sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
+  sign: { title: "Open the door.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
     body: "We’ll be in touch as our first group of guides comes together.",
@@ -51,7 +51,7 @@ export const working = {
   getPoster: "Get your poster",
   nameError: "Enter your first and last name.",
   emailError: "Enter your email address.",
-  workError: "Tell us what you do.",
+  workError: "Enter your job title.",
   offerHint: "One sentence is plenty.",
   offerError: "Share one thing. A sentence is plenty.",
   copied: "Link copied",
