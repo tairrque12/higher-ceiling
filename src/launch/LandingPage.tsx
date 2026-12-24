@@ -21,6 +21,13 @@ const cut = guides.title.indexOf("raise");
 const [lead, lift] = [guides.title.slice(0, cut).trim(), guides.title.slice(cut)];
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** How far down inside its step an element starts, ignoring any movement. */
+function topIn(step: HTMLElement, el: HTMLElement): number {
+  let y = 0;
+  for (let at: HTMLElement | null = el; at && at !== step && step.contains(at); at = at.offsetParent as HTMLElement | null) y += at.offsetTop;
+  return y;
+}
+
 export function LandingPage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -59,10 +66,15 @@ export function LandingPage() {
       if (!page.current?.classList.contains("pinned")) return;
       const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
       const last = pins.length - 1;
+      const heads = [...pins].map((el) => el.querySelector<HTMLElement>("h1, h2")!), tops = heads.map((el, i) => topIn(pins[i]!, el));
       pins.forEach((el, i) => {
         const away = u * last - i;
         const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
-        el.style.transform = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        const wall = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        el.style.transform = wall;
+        // Walking closer lifts the words. On a phone a headline is gone before it reaches the name and button above it.
+        const m = view === "tall" && away > 0 && wall !== "none" ? wall.slice(7, -1).split(",").map(Number) : null, top = tops[i]!;
+        heads[i]!.style.opacity = m ? Math.max(0, Math.min(1, (m[3]! * top + m[5]! - 58) / Math.max(8, top - 62))).toFixed(3) : "";
         el.style.setProperty("--seen", seen.toFixed(3));
         el.style.setProperty("--rise", smooth((away + 0.36) / 0.36).toFixed(4));
         el.toggleAttribute("data-on", seen > 0.5);
@@ -93,7 +105,7 @@ export function LandingPage() {
         const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
         setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
       }
-      if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin").forEach((el) => el.removeAttribute("style"));
+      if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin, .pin h1, .pin h2").forEach((el) => el.removeAttribute("style"));
     };
     const read = () => {
       frame = 0;
@@ -222,16 +234,16 @@ export function LandingPage() {
               <p>{hero.body}</p>
               </div>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step">
+            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
               <h2 className="say">{mission.title}</h2>
-              <p className="large">{mission.body}</p>
+              <p className="large">{mission.body.split(/(under-resourced)/).map((t) => (t === "under-resourced" ? <span key={t} style={{ whiteSpace: "nowrap" }}>{t}</span> : t))}</p>
               <p className="turn">{mission.turn}</p>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step">
+            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
               <h2 className="big raise"><span>{lead}</span> <span>{lift}</span></h2>
               <p className="helps"><span className="large">{guides.body}</span>{guides.lines.map((line) => <span key={line}> {line}</span>)}</p>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step">
+            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
               <h2 className="fit">{who.title.map((line) => <span key={line}>{line} </span>)}</h2>
               <p className="large">{who.body}</p>
               <p className="turn">{who.turn}</p>

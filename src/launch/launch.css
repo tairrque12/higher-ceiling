@@ -49,12 +49,13 @@ a { color: inherit; text-underline-offset: 0.22em; }
 @property --to { syntax: "<number>"; inherits: true; initial-value: 99; }
 @property --tip { syntax: "<number>"; inherits: true; initial-value: 0; }
 .hand { position: absolute; inset: 0; }
-.line { position: absolute; font-family: Hand, cursive; font-weight: 400; line-height: 0; white-space: pre; transition: left 0.45s, top 0.45s, font-size 0.45s; }
-.line p { padding: 1.1em; margin: 0; -webkit-text-stroke: 0.011em currentcolor; mask-image: linear-gradient(97deg, #000 calc((var(--to) + 1.02) * 1em), transparent calc((var(--to) + 1.14) * 1em)); -webkit-mask-image: linear-gradient(97deg, #000 calc((var(--to) + 1.02) * 1em), transparent calc((var(--to) + 1.14) * 1em)); }
-.line .light { color: var(--glow); opacity: calc(1 - var(--day, 0)); text-shadow: 0 0 5px #ffd48a, 0 0 18px #ffb64d, 0 0 52px #ff9a2a, 0 0 110px #ff8c1a; }
+/* The padding holds the whole glow, or the mask would cut it off in a box. Keep it equal to PAD in Signature.tsx. */
+.line { --pad: 1.7em; position: absolute; font-family: Hand, cursive; font-weight: 400; line-height: 0; white-space: pre; transition: left 0.45s, top 0.45s, font-size 0.45s; }
+.line p { padding: var(--pad); margin: 0; -webkit-text-stroke: 0.011em currentcolor; mask-image: linear-gradient(97deg, #000 calc(var(--to) * 1em + var(--pad) - 0.08em), transparent calc(var(--to) * 1em + var(--pad) + 0.04em)); -webkit-mask-image: linear-gradient(97deg, #000 calc(var(--to) * 1em + var(--pad) - 0.08em), transparent calc(var(--to) * 1em + var(--pad) + 0.04em)); }
+.line .light { color: var(--glow); opacity: calc(1 - var(--day, 0)); text-shadow: 0 0 0.035em #ffd48a, 0 0 0.12em #ffb64d, 0 0 0.32em #ff9a2a, 0 0 0.62em rgb(255 140 26 / 0.8); }
 .line .ink { position: absolute; inset: 0; color: #47290a; opacity: var(--day, 0); }
 /* The point of light that does the writing */
-.line i { position: absolute; left: calc((var(--to) + 1.08) * 1em); top: 1em; width: 0.05em; height: 0.05em; border-radius: 50%; background: #fff; opacity: var(--tip); box-shadow: 0 0 0.06em 0.03em #fff3d6, 0 0 0.3em 0.12em #ffb64d, 0 0 0.8em 0.25em rgb(255 140 26 / 0.7); }
+.line i { position: absolute; left: calc(var(--to) * 1em + var(--pad) - 0.02em); top: calc(var(--pad) - 0.1em); width: 0.05em; height: 0.05em; border-radius: 50%; background: #fff; opacity: var(--tip); box-shadow: 0 0 0.06em 0.03em #fff3d6, 0 0 0.3em 0.12em #ffb64d, 0 0 0.8em 0.25em rgb(255 140 26 / 0.7); }
 /* Brass nameplate, screwed to the door */
 .plate { position: absolute; left: 50%; top: 716px; height: 92px; width: max-content; min-width: 250px; max-width: 590px; padding: 5px 56px 0; display: grid; place-items: center; translate: -50% 0; }
 .plate, .brass { background: linear-gradient(105deg, #8a5a1c, #e8b862 22%, #b98434 45%, #f0c777 63%, #9a6722); box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -3px 2px rgb(70 38 4 / 0.7), 0 5px 10px rgb(0 0 0 / 0.7), 0 0 30px rgb(255 170 70 / 0.3); }
@@ -202,6 +203,12 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .helps span + span { font-size: min(7.6vw, 4.6svh); }
   h2 { font-size: min(19vw, 10.5svh); }
   .step h2.raise { font-size: min(10vw, 8svh); }
+  /* Set like a film poster: the headline on the wall, the door in clear view, the rest anchored below it, above the browser's bar */
+  .step.poster-set { padding-bottom: 8.5svh; } .poster-set > :nth-child(2) { margin-top: auto; }
+  .step.poster-set .large { font-size: 1.25rem; line-height: 1.38; text-wrap: pretty; }
+  .step.poster-set h2.say { font-size: min(17.4vw, 9.6svh); }
+  .step.poster-set .turn { font-size: min(9.6vw, 5.4svh); }
+  .poster-set .helps span + span { font-size: min(7.5vw, 4.6svh); text-wrap: balance; }
   /* The founder signs below their letter */
   .founder .large { font-size: 1.0625rem; line-height: 1.38; }
   .signature .brass[data-mine] { top: 1490px; }
@@ -223,8 +230,8 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .field input { min-height: 50px; }
 }
 @media (max-width: 379px) { .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
+@media (max-aspect-ratio: 105/100) and (max-height: 720px) { .step.poster-set h2.say { font-size: min(16vw, 8svh); } .step.poster-set .large { font-size: 1.125rem; } body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
-@media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
+@media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } .step.poster-set .large { font-size: 1.5rem; } .step.poster-set h2.say { font-size: 7.8svh; } }
 .is-still *, .is-still *::before { transition: none !important; }
 @media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: 27svh; } }

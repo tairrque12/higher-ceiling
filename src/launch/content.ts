@@ -69,6 +69,7 @@ export const posterWords = {
   share: "Share it",
   privacy: "Your poster is made on your device. We never see your handwriting or this name.",
   failed: "Your browser couldn’t make the poster. Your name is still saved.",
+  again: "Try again",
 } as const;
 export const more = {
   title: "Help us match you",

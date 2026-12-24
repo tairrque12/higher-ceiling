@@ -13,26 +13,29 @@ export function After({ name, work, strokes, details, id, children }: { name: st
 function Poster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }) {
   const [made, setMade] = useState<{ url: string; file: File }>();
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [typed, setTyped] = useState("");
   const [opener, setOpener] = useState("");
   useEffect(() => { const wait = setTimeout(() => setOpener(typed.trim().replace(/\s+/g, " ")), 450); return () => clearTimeout(wait); }, [typed]);
   const canShare = useMemo(() => !!made && matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [made.file] }), [made]);
   useEffect(() => {
     let url = "", gone = false;
+    setFailed(false);
     makePoster({ name, work, strokes, opener }).then((blob) => {
       if (gone) return;
       const slug = Object.values(splitName(name)).join(" ").normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       url = URL.createObjectURL(blob);
       setMade({ url, file: new File([blob], `higher-ceiling-${slug || "guide"}.jpg`, { type: "image/jpeg" }) });
-    }).catch(() => setFailed(true));
+    }).catch(() => { if (!gone) { setMade(undefined); setFailed(true); } });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [name, work, strokes, opener]);
+  }, [name, work, strokes, opener, tries]);
   return (
     <section className="poster" id="poster" aria-labelledby="poster-title">
       <div className="print ph-no-capture">{made && <img src={made.url} width={POSTER.width} height={POSTER.height} alt={`${posterWords.line} Your signature on the opening door, with ${work} in large letters.${opener ? ` ${posterWords.thanks(opener)}` : ""}`} />}</div>
       <div>
         <h2 id="poster-title">{posterWords.title}</h2>
         <p>{failed ? posterWords.failed : posterWords.body}</p>
+        {failed && <button type="button" className="btn" onClick={() => setTries((n) => n + 1)}><span className="leaf">{posterWords.again}</span></button>}
         {!failed && <div className="field ph-no-capture">
           <label htmlFor="opener">{posterWords.ask}</label>
           <input id="opener" type="text" autoComplete="off" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} aria-describedby="opener-hint" />
