@@ -177,7 +177,7 @@ export function LandingPage() {
     <div ref={page} className="page" data-phase={phase}>
       {closed && <a className="skip" href="#sign">{hero.cta}</a>}
       <div className="stage">
-        <picture><source media="(max-aspect-ratio: 105/100)" srcSet="/door/v1/tall/k0.webp" /><img src="/door/v1/wide/k0.webp" alt="" width={1600} height={1000} fetchPriority="low" /></picture>
+        <picture><source media="(max-aspect-ratio: 105/100)" srcSet="/door/v2/tall/k0.webp" /><img src="/door/v2/wide/k0.webp" alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
         <Signature name={values.name} work={values.work} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>

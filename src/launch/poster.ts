@@ -62,7 +62,7 @@ export function workLines(work: string): string[] {
 
 export async function makePoster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }): Promise<Blob> {
   const photo = new Image();
-  photo.src = "/door/v1/poster/p0.webp";
+  photo.src = "/door/v2/poster/p0.webp";
   await Promise.all([photo.decode(), ...["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f))]);
   const { canvas, c } = sheet(W, H);
   c.drawImage(photo, 0, 0, W, H);

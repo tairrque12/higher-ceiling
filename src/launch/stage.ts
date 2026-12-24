@@ -1,7 +1,7 @@
 /** Draws the room. One rectangle, two photographs of the scene blended in WebGL, light and film grain on top. */
 import { align, cover, keys, matrix, openFrames, opening, panel, PANEL_SIZE, size, smooth, walk, type Point, type Shot, type View } from "./camera";
 
-export const frameUrl = (view: View, name: string) => `/door/v1/${view}/${name}.webp`;
+export const frameUrl = (view: View, name: string) => `/door/v2/${view}/${name}.webp`;
 export const viewFor = (width: number, height: number): View => (width / height < 1.05 ? "tall" : "wide");
 const OPEN_MS = 4600;
 

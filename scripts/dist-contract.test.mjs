@@ -258,8 +258,8 @@ gated("the landing page preloads one font, and its icons, share card, and every 
   for (const file of ["launch-og.png", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
   const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
   for (const view of ["wide", "tall"]) {
-    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/v1/${view}/k${i}.webp`), `${view} k${i}`);
-    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/v1/${view}/o${i}.webp`), `${view} o${i}`);
+    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/v2/${view}/k${i}.webp`), `${view} k${i}`);
+    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/v2/${view}/o${i}.webp`), `${view} o${i}`);
   }
-  assert.match(cc("/door/v1/wide/k0.webp"), /immutable/);
+  assert.match(cc("/door/v2/wide/k0.webp"), /immutable/);
 });
