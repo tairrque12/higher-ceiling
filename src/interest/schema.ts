@@ -51,6 +51,9 @@ export type Interest = {
   guardianContact: string;
   curious: string;
   referredBy: string;
+  /** Optional answers from a guide after signing. */
+  location?: string;
+  offer?: string;
   /** Labels the person chose on the form. Role-specific, so they are length-limited rather than enumerated. */
   interests: string[];
 };
@@ -72,6 +75,8 @@ export type Field =
   | "guardianContact"
   | "curious"
   | "referredBy"
+  | "location"
+  | "offer"
   | "form";
 export type InterestErrors = Partial<Record<Field, string>>;
 
@@ -177,6 +182,8 @@ export function validateInterest(input: unknown): InterestResult {
   const guardianContact = answer("guardianContact");
   const curious = answer("curious");
   const referredBy = answer("referredBy");
+  const location = involvement === "guide" ? plain(body.location) : "";
+  const offer = involvement === "guide" ? plain(body.offer) : "";
   const parsed = readInterests(body.interests);
 
   if (!involvement) errors.involvement = "Choose how you want to be involved.";
@@ -206,12 +213,14 @@ export function validateInterest(input: unknown): InterestResult {
   if (guardianContact.length > EMAIL_MAX) errors.guardianContact = TOO_LONG;
   if (curious.length > CURIOUS_MAX) errors.curious = TOO_LONG;
   if (referredBy.length > ORGANIZATION_MAX) errors.referredBy = TOO_LONG;
+  if (location.length > ORGANIZATION_MAX) errors.location = TOO_LONG;
+  if (offer.length > CURIOUS_MAX) errors.offer = TOO_LONG;
   if (parsed.error) errors.interests = parsed.error;
 
   if (Object.keys(errors).length > 0 || !involvement) return { ok: false, errors };
   return {
     ok: true,
     spam: false,
-    value: { involvement, firstName, lastName, email, phone, organization, graduationYear, field, website, grade, school, guardianName, guardianContact, curious, referredBy, interests: parsed.list },
+    value: { involvement, firstName, lastName, email, phone, organization, graduationYear, field, website, grade, school, guardianName, guardianContact, curious, referredBy, interests: parsed.list, ...(location && { location }), ...(offer && { offer }) },
   };
 }

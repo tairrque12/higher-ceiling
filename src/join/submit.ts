@@ -42,11 +42,15 @@ export type JoinPayload = {
   curious: string;
   referredBy: string;
   /** Honeypot. Real people never see this field, so it is always empty here. */
+  /** Optional answers a guide adds after signing, and the signup they belong to. */
+  location?: string;
+  offer?: string;
+  update?: string;
   company: string;
 };
 
 export type SubmitResult =
-  | { kind: "success"; message: string; stored: boolean | undefined; emailed: boolean | undefined }
+  | { kind: "success"; id?: string; message: string; stored: boolean | undefined; emailed: boolean | undefined }
   | { kind: "error"; message: string; fieldErrors: Record<string, string> };
 
 export const GENERIC_ERROR = "We couldn’t save your details. Please try again, or write info@higherceiling.org.";
@@ -147,10 +151,10 @@ export async function submitJoin(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; stored?: unknown; emailed?: unknown; message?: string; errors?: Record<string, string> } | null;
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; id?: unknown; stored?: unknown; emailed?: unknown; message?: string; errors?: Record<string, string> } | null;
     if (res.ok && body?.ok === true && body.stored === true) {
       onStatus("success");
-      return { kind: "success", message: body.message ?? "", stored: flag(body.stored), emailed: flag(body.emailed) };
+      return { kind: "success", ...(typeof body.id === "string" && { id: body.id }), message: body.message ?? "", stored: flag(body.stored), emailed: flag(body.emailed) };
     }
     const fieldErrors: Record<string, string> = {};
     for (const [key, value] of Object.entries(body?.errors ?? {})) {

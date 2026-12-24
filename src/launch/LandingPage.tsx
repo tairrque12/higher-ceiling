@@ -1,110 +1,243 @@
-import { useEffect, useState } from "react";
-import { captureProductEvent, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
-import { launch, isLaunchRole, type LaunchRole } from "./content";
-import { Doorway } from "./Doorway";
-import { Foot, Head } from "./Chrome";
-import { SignUp } from "./SignUp";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
+import { privacyCopy } from "@/analytics/privacy";
+import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
+import { onMotionChange, still } from "@/site/motion";
+import { onWall, smooth, walked } from "./camera";
+import { After } from "./After";
+import { Links, Mark } from "./Chrome";
+import { EMAIL, launch, splitName, working } from "./content";
+import type { Stroke } from "./ink";
+import { Signature } from "./Signature";
+import { Stage } from "./stage";
 
-const cta = (name: string) => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: name });
-
-/** One small picture per role, drawn with the same frame and pencil. */
-function RoleArt({ id }: { id: string }) {
-  const art = {
-    mentor: <><path d="M44 0h72v150H44Z" fill="#fff" /><path d="M52 112h34M52 78h44M52 40h56" stroke="#4a4d55" strokeWidth="5" strokeLinecap="round" /><path d="m104 34 46-26 9 14-46 26-14 2Z" fill="#ffb400" /><path d="m104 34 9 14-14 2Z" fill="#1c1a18" /></>,
-    guide: <><path d="M14 124V60a62 62 0 0 1 124 0v64Z" fill="#fff" /><path d="M76 124 44 74M76 124V44M76 124l34-50" stroke="#4a4d55" strokeWidth="5" strokeLinecap="round" /><path d="m76 26 12 20H64ZM34 58l22 8-14 14ZM118 58l-8 22-14-14Z" fill="#f0603f" /><path d="M0 124h152v26H0Z" fill="#1c1a18" /></>,
-    host: <><path d="M30 0h92v150H30Z" fill="#fff" /><path d="M42 12h68v138H42Z" fill="#a9defa" /><path d="M42 104q30-22 68-6v52H42Z" fill="#4fae74" /><path d="M110 12v138l36 0V-6Z" fill="#2456a6" /><circle cx="121" cy="82" r="5" fill="#ffd166" /></>,
-    supporter: <><path d="M8 126h136v24H8Z" fill="#fff" /><path d="M32 98h96v28H32Z" fill="#ffd166" /><path d="M54 70h74v28H54Z" fill="#f0603f" /><path d="M80 42h48v28H80Z" fill="#2456a6" /><path d="M104 42V6l30 11-30 11" fill="#fff" stroke="#1c1a18" strokeWidth="4" strokeLinejoin="round" /></>,
-  }[id];
-  return <svg viewBox="0 0 160 150" aria-hidden="true">{art}</svg>;
-}
+type Key = "name" | "email" | "work";
+type Errors = Partial<Record<Key, string>>;
+type Phase = "closed" | "sending" | "opening" | "open";
+const KEYS: Key[] = ["name", "email", "work"];
+const { hero, mission, guides, who, sign, signed } = launch;
+/** "raise the ceiling." does what it says, so it gets its own line. */
+const cut = guides.title.indexOf("raise");
+const [lead, lift] = [guides.title.slice(0, cut).trim(), guides.title.slice(cut)];
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function LandingPage() {
-  const { hero, why, stages, help, founder, questions } = launch;
-  const [role, setRole] = useState<LaunchRole | null>(null);
-  // Links to the old signup page still arrive at the form, with the role they named.
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const thanks = useRef<HTMLHeadingElement>(null);
+  const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const [failed, setFailed] = useState("");
+  const [phase, setPhase] = useState<Phase>("closed");
+  const [emailed, setEmailed] = useState<boolean>();
+  const [company, setCompany] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [byHand, setByHand] = useState(false);
+  const [saved, setSaved] = useState<string>();
+  const [near, setNear] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  const closed = phase === "closed" || phase === "sending";
+  const { first, last } = splitName(values.name);
+
   useEffect(() => {
-    const asked = new URLSearchParams(location.search).get("role");
-    if (isLaunchRole(asked)) setRole(asked);
-    else if (asked === "student") setRole("family");
-    if (asked || /^\/join\/?$/.test(location.pathname)) document.getElementById("sign-up")?.scrollIntoView();
+    if (!canvas.current || !plate.current) return;
+    const s = (stage.current = new Stage({ canvas: canvas.current, name: plate.current, still, onWalk: (u, view, w, h) => {
+      if (!page.current?.classList.contains("pinned")) return;
+      const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
+      const last = pins.length - 1;
+      pins.forEach((el, i) => {
+        const away = u * last - i;
+        const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
+        el.style.transform = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        el.style.setProperty("--seen", seen.toFixed(3));
+        el.style.setProperty("--rise", smooth((away + 0.36) / 0.36).toFixed(4));
+        el.toggleAttribute("data-on", seen > 0.5);
+      });
+    } }));
+    return () => { s.destroy(); stage.current = null; };
   }, []);
 
+  // Scrolling walks you toward the door.
+  useEffect(() => {
+    if (!closed) return;
+    const steps = [...document.querySelectorAll<HTMLElement>("[data-step]")];
+    let frame = 0;
+    // Words stay on the wall only when every step fits the screen. Otherwise the page scrolls like any other.
+    const fitPins = () => {
+      const root = page.current; if (!root) return;
+      root.classList.add("pinned");
+      const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.scrollHeight <= innerHeight + 1; });
+      root.classList.toggle("pinned", fits && !still());
+      if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin").forEach((el) => el.removeAttribute("style"));
+    };
+    const read = () => {
+      frame = 0;
+      const pinned = page.current?.classList.contains("pinned");
+      const half = innerHeight / 2, last = steps.length - 1;
+      const middles = steps.map((el, i) => {
+        const r = el.getBoundingClientRect();
+        if (pinned && i === 0) return r.top + half;
+        if (pinned && i === last) return r.bottom - half;
+        return r.top + r.height / 2;
+      });
+      const u = walked(middles, half);
+      stage.current?.walkTo(still() ? Math.round(u * last) / last : u);
+      if (u > 0.45) stage.current?.prepare();
+      setNear(u > 0.1 && u < 0.9);
+      setArrived(u > 0.9);
+      if (!pinned) steps.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        // Fades by how far its own edges are from the reading area, so a tall step never dims while it is read.
+        const away = Math.max(0, r.top - innerHeight * 0.28, innerHeight * 0.72 - r.bottom) / innerHeight;
+        el.style.setProperty("--seen", String(still() ? 1 : Math.max(0, 1 - away * 3.4)));
+      });
+    };
+    const ask = () => { frame ||= requestAnimationFrame(read); };
+    const refit = () => { fitPins(); ask(); };
+    fitPins(); read();
+    document.fonts?.ready.then(refit, () => {});
+    addEventListener("scroll", ask, { passive: true }); addEventListener("resize", refit);
+    const off = onMotionChange(refit);
+    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", ask); removeEventListener("resize", refit); off(); };
+  }, [closed]);
+
+  // Links to the old signup page still arrive at the form.
+  useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
+
+  useEffect(() => {
+    const done = [first && last, values.email.includes("@"), values.work.trim()].filter(Boolean).length;
+    stage.current?.glow(phase === "sending" ? 1.5 : done / 3);
+  }, [first, last, values.email, values.work, phase]);
+
+  useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
+  useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
+
+  const set = (key: Key, value: string) => {
+    setValues((v) => ({ ...v, [key]: value }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  };
+  const show = (next: Errors) => {
+    setErrors(next);
+    const key = KEYS.find((k) => next[k]);
+    if (key) form.current?.querySelector<HTMLElement>(`[name=${key}]`)?.focus();
+  };
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (phase !== "closed") return;
+    setFailed("");
+    const details = { ...emptyDetails, first, last, email: values.email, field: values.work };
+    const found = validateDetails(details);
+    const next: Errors = {
+      name: found.first || found.last ? working.nameError : undefined,
+      email: values.email.trim() ? found.email : working.emailError,
+      work: values.work.trim() ? undefined : working.workError,
+    };
+    if (KEYS.some((k) => next[k])) return show(next);
+    setErrors({});
+    setPhase("sending");
+    const result = await submitJoin({ ...buildPayload("guide", [], details), company }, fetch, () => {});
+    if (result.kind === "error") {
+      const { first: f, last: l, email, field } = result.fieldErrors;
+      setPhase("closed"); setFailed(result.message);
+      show({ name: f || l, email, work: field });
+      return;
+    }
+    setEmailed(result.emailed);
+    setSaved(result.id);
+    navigator.vibrate?.([14, 70, 34]);
+    captureProductEvent(conversionEventForInvolvement("guide"), { involvement: "guide" });
+    (document.activeElement as HTMLElement | null)?.blur();
+    setPhase("opening");
+    await stage.current?.swing(() => setPhase("open"));
+    setPhase("open");
+  }
+
+  async function share() {
+    const url = "https://higherceiling.org/";
+    try {
+      if (navigator.share) await navigator.share({ title: "Higher Ceiling", text: `${hero.title} ${hero.turn}`, url });
+      else { await navigator.clipboard.writeText(url); setCopied(true); }
+    } catch { /* closed the share sheet */ }
+  }
+
+  const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => (
+    <div className="field">
+      <label htmlFor={`s-${key}`}>{label}</label>
+      {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
+      <input id={`s-${key}`} name={key} type={type} autoComplete={autoComplete} maxLength={max} value={values[key]} readOnly={phase !== "closed"} onChange={(e) => set(key, e.target.value)} aria-required aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `s-${key}-error` : undefined} />
+      {errors[key] && <p className="error" id={`s-${key}-error`}>{errors[key]}</p>}
+    </div>
+  );
+
   return (
-    <>
-      <a className="skip" href="#sign-up">Skip to sign up</a>
-      <Head home />
+    <div ref={page} className="page" data-phase={phase}>
+      {closed && <a className="skip" href="#sign">{hero.cta}</a>}
+      <div className="stage">
+        <picture><source media="(max-aspect-ratio: 105/100)" srcSet="/door/v1/tall/k0.webp" /><img src="/door/v1/wide/k0.webp" alt="" width={1600} height={1000} fetchPriority="low" /></picture>
+        <canvas ref={canvas} aria-hidden="true" />
+        <Signature name={values.name} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
+      </div>
+      <header className="top">
+        <Mark />
+        <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_header" })}>{hero.cta}</a>
+      </header>
       <main>
-        <div className="story">
-          <div className="set"><Doorway /></div>
-          <div className="steps">
-            <section className="step hero">
+        {closed ? (
+          <>
+            <section className="stop" data-step=""><div className="pin"><div className="step hero">
+              <p className="soon">{hero.soon}</p>
               <h1>{hero.title}</h1>
-              <p>{hero.lede}</p>
-              <p className="ask">{hero.ask}</p>
-              <div className="actions">
-                <a className="btn btn-ink" href="#sign-up" onClick={() => cta("launch_hero")}>{hero.cta}</a>
-                <a className="btn btn-line" href="#program">{hero.more}</a>
-              </div>
-              <p className="note">{hero.note}</p>
-            </section>
-            <section className="step why">
-              <h2>{why.title}</h2>
-              <p>{why.body}</p>
-              <p className="turn">{why.turn}</p>
-            </section>
-            <div id="program">
-              <h2 className="sr">{launch.programTitle}</h2>
-              {stages.map((stage) => (
-                <section className="step stage" key={stage.word} data-stage="">
-                  <p className="when">{stage.when}</p>
-                  <h3>{stage.word}</h3>
-                  <p>{stage.body}</p>
-                  <p className="you"><strong>{launch.youLabel}</strong>{stage.you}</p>
-                </section>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <section id="help" className="help" aria-labelledby="help-title">
-          <div className="help-head">
-            <h2 id="help-title">{help.title}</h2>
-            <p className="lead">{help.lead}</p>
-          </div>
-          <ul>
-            {help.roles.map((item) => (
-              <li key={item.id}>
-                <a href="#sign-up" onClick={() => { setRole(item.id); cta(`launch_${item.id}`); }}>
-                  <RoleArt id={item.id} />
-                  <h3>{item.name}</h3>
-                  <p className="line">{item.line}</p>
-                  <p>{item.body}</p>
-                  <span className="go">{item.action}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="founder" aria-label="From the founder">
-          <picture>
-            <source type="image/webp" srcSet="/images/founder-tairrque-baker.webp" />
-            <img src="/images/founder-tairrque-baker.jpg" alt={`${founder.name}, founder of Higher Ceiling`} width={800} height={1000} loading="lazy" />
-          </picture>
-          <figure>
-            <blockquote>{founder.quote}</blockquote>
-            <figcaption><strong>{founder.name}</strong>{founder.role}</figcaption>
-          </figure>
-        </section>
-
-        <SignUp role={role} setRole={setRole} />
-
-        <section className="questions" aria-labelledby="q-title">
-          <h2 id="q-title">{questions.title}</h2>
-          <div>{questions.items.map((item) => <details key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
-        </section>
+              <p className="turn">{hero.turn}</p>
+              <p>{hero.body}</p>
+              <a className="btn" href="#sign" onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_hero" })}>{hero.cta}</a>
+            </div></div></section>
+            <section className="stop" data-step=""><div className="pin"><div className="step">
+              <h2>{mission.title}</h2>
+              <p className="large">{mission.body}</p>
+              <p className="turn">{mission.turn}</p>
+            </div></div></section>
+            <section className="stop" data-step=""><div className="pin"><div className="step">
+              <h2 className="big raise"><span>{lead}</span> <span>{lift}</span></h2>
+              <p className="large">{guides.body}</p>
+            </div></div></section>
+            <section className="stop" data-step=""><div className="pin"><div className="step">
+              <h2>{who.title}</h2>
+              {who.body.map((p) => <p key={p}>{p}</p>)}
+            </div></div></section>
+            <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
+              <h2 className="big" id="sign-title">{sign.title}</h2>
+              <form ref={form} onSubmit={submit} onFocus={() => { if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} noValidate>
+                {input("name", sign.name, "text", "name", 90)}
+                {input("email", sign.email, "email", "email", 120)}
+                {input("work", sign.work, "text", "organization-title", 120)}
+                <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
+                <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
+                <button className="btn" type="submit" aria-disabled={phase === "sending"}>{phase === "sending" ? working.sending : sign.submit}</button>
+                <p className="note">{sign.note}</p>
+                <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
+              </form>
+            </div></div></section>
+          </>
+        ) : (
+          <section key="signed" className="step signed" aria-labelledby="signed-title" hidden={phase !== "open"}>
+            <h1 id="signed-title" className="big" tabIndex={-1} ref={thanks}>{signed.title(first)}</h1>
+            <p className="large">{signed.body}</p>
+            {emailed === true && <p>{working.emailed(values.email.trim())}</p>}
+            {emailed === false && <p>{working.notEmailed}</p>}
+            <p className="next"><a className="btn" href="#poster">{working.getPoster}</a></p>
+            <p className="turn">{signed.ask}</p>
+            <button type="button" className="btn quiet" onClick={share}>{copied ? working.copied : signed.share}</button>
+            <p className="sr" role="status">{copied ? working.copied : ""}</p>
+          </section>
+        )}
+        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved} />}
       </main>
-      <Foot />
-    </>
+      <footer className="foot"><Links /><p>{privacyCopy.footerNotice}</p></footer>
+    </div>
   );
 }

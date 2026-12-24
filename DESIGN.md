@@ -56,9 +56,13 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 
 ## Landing page (while the site is gated)
 
-`src/launch/` has its own look and does not load the full site's styles.
+`src/launch/` is the start of the Higher Ceiling brand. It does not load the full site's styles.
 
-- **Idea:** the doorframe where a family marks a child's height. The student grows a year at a time as you scroll, a mentor makes each mark, and the door opens wider. Signing up writes your own name on the frame.
-- **Color:** wall yellow `#ffcb52`, white frame, ink `#1c1a18`, door blue `#2456a6`, green `#146350`. Each way to help has its own color.
-- **Type:** Bricolage Grotesque for everything you read. Reenie Beanie is pencil, so it appears only on the frame.
-- **Copy:** the program hasn't started, so describe it as planned ("will"). Never show made-up signup counts or names on the frame.
+- **Idea:** the door is how a student gets in, the ceiling is how far they believe they can go. You stand in a dark room with a low ceiling, looking at a closed door with light around it. Scrolling walks you closer. Your name lights up on the door as you sign. Then the door opens and the ceiling rises.
+- **Color:** Night `#1f1b17` is the room. Light `#ffca75` marks the way in: buttons, turning-point lines, the mark. Glow `#fff3d6` is for signatures. Plaster `#efe9e0` is for paper and print. Don't use Light as decoration.
+- **Type:** League Gothic capitals, very large, for headlines and the wordmark: tall letters for a higher ceiling. Hanken Grotesk for reading. Nothing You Could Do is handwriting, only for a signature.
+- **Movement:** headlines and text are painted on the room's wall, so they pass you as you walk. “Raise the ceiling” grows taller. Without room, or with motion paused, the page scrolls normally.
+- **Mark:** a line of light beside the name.
+- **Pictures:** rendered in Blender by `scripts/door/scene.py`, no cartoons. The camera path is in `src/launch/shots.json`; the browser uses the same numbers to pin the name to the door. After changing it, render again, run `scripts/door/pack.py`, and use a new version folder.
+- **Copy:** `src/launch/content.ts` is approved wording. Never show made-up signup counts or names.
+- **After signing:** a poster made on the guide's device (`src/launch/poster.ts`): their signature, and their work in huge letters. It says “My name’s on the door,” never that they are already a guide. Then optional questions that update the same signup.

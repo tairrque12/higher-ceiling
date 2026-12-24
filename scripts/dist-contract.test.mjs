@@ -234,25 +234,32 @@ gated("the gate: only the landing page and the privacy notice are published", ()
   })(".");
   assert.deepEqual(pages.sort(), ["index.html", "privacy/index.html"]);
   const shipped = hashed().filter((f) => /\.(js|css)$/.test(f)).map((f) => read(`assets/${f}`)).join("\n") + read("index.html");
-  for (const text of ["What you see changes what you think is possible", "Certification exam voucher", "gl_FragColor"]) assert.ok(!shipped.includes(text), `full site content leaked: ${text}`);
+  for (const text of ["What you see changes what you think is possible", "Certification exam voucher", "uRes"]) assert.ok(!shipped.includes(text), `full site content leaked: ${text}`);
   assert.doesNotMatch(read("sitemap.xml"), /\/join/);
 });
 
-gated("the landing page works before scripts load: headline, program, every role, and the form", () => {
-  const html = read("index.html");
-  assert.match(html, /<h1>Help a student see how far they can go\.<\/h1>/);
-  const order = ['id="program"', "Explore", "Build", "Land", "Stay", 'id="help"', 'id="sign-up"', 'id="q-title"'].map((s) => html.indexOf(s));
-  assert.ok(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `sections in order: ${order}`);
-  for (const role of ["mentor", "guide", "supporter", "host", "school", "family"]) assert.ok(html.includes(`value="${role}"`), role);
-  for (const name of ["first", "last", "email"]) assert.match(html, new RegExp(`<label for="su-${name}"`));
-  for (const img of tags(html, "img")) assert.equal(attr(img, "loading"), "lazy");
+gated("the landing page works before scripts load: every approved line, in order, and the form", () => {
+  const html = read("index.html").replace(/&#x27;/g, "'").replace(/<\/?span>/g, "");
+  const order = [
+    "Coming soon", "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Our mission", "Guides make that happen.",
+    "Guides are mentors who raise the ceiling.", "Who we’re looking for", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Signing means you’re interested.",
+  ];
+  const body = html.slice(html.indexOf("<main"));
+  let from = 0;
+  for (const text of order) { const at = body.indexOf(text, from); assert.ok(at >= 0, `missing or out of order: ${text}`); from = at; }
 });
 
-gated("the landing page preloads one font, and its icons and share card exist", () => {
+gated("the landing page preloads one font, and its icons, share card, and every door frame exist", () => {
   const html = read("index.html");
-  const fonts = preloads(html);
+  const fonts = preloads(html).filter((t) => attr(t, "as") === "font");
   assert.equal(fonts.length, 1);
-  assert.match(attr(fonts[0], "href"), /^\/assets\/bricolage-grotesque-latin-standard-normal-[\w-]+\.woff2$/);
+  assert.match(attr(fonts[0], "href"), /^\/assets\/league-gothic-latin-400-normal-[\w-]+\.woff2$/);
   assert.ok(exists(attr(fonts[0], "href").slice(1)));
   for (const file of ["launch-og.png", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
+  const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
+  for (const view of ["wide", "tall"]) {
+    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/v1/${view}/k${i}.webp`), `${view} k${i}`);
+    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/v1/${view}/o${i}.webp`), `${view} o${i}`);
+  }
+  assert.match(cc("/door/v1/wide/k0.webp"), /immutable/);
 });

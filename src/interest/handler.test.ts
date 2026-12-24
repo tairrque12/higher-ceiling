@@ -69,6 +69,27 @@ describe("handleInterest: stored", () => {
     }
   });
 
+  it("adds a guide's later answers to the same signup, without a second email", async () => {
+    const kv = memoryKv(), sent: InterestRecord[] = [], uuid = "0b9a6c1e-6f0e-4d1b-9d0a-3f5f0f0a1b2c";
+    const guide = { ...valid, involvement: "guide", field: "Welder" };
+    const first = await read(await handleInterest(post(guide), { INTEREST: kv }, { ...deps({ sent }), id: () => uuid }));
+    assert.equal(first.id, uuid);
+    const next = await read(await handleInterest(post({ ...guide, location: "Lanett, Alabama", offer: "A day in the shop", update: uuid }), { INTEREST: kv }, deps({ sent })));
+    assert.equal(next.stored, true);
+    assert.equal(sent.length, 1);
+    assert.deepEqual([...kv.data.keys()], [`interest:${uuid}`]);
+    const record = JSON.parse(kv.data.get(`interest:${uuid}`)!);
+    assert.deepEqual([record.field, record.location, record.offer], ["Welder", "Lanett, Alabama", "A day in the shop"]);
+  });
+
+  it("refuses an update with a made-up id or for another role", async () => {
+    const kv = memoryKv(), uuid = "0b9a6c1e-6f0e-4d1b-9d0a-3f5f0f0a1b2c";
+    for (const body of [{ ...valid, involvement: "guide", update: "../x" }, { ...valid, involvement: "guide", update: 5 }, { ...valid, update: uuid }]) {
+      assert.equal((await handleInterest(post(body), { INTEREST: kv }, deps())).status, 400);
+    }
+    assert.equal(kv.data.size, 0);
+  });
+
   it("does not store the honeypot field", async () => {
     const kv = memoryKv();
     await handleInterest(post(valid), { INTEREST: kv }, deps());

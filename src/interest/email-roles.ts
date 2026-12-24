@@ -31,8 +31,8 @@ export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   },
   guide: {
     role_label: "Guide",
-    role_line: "An afternoon with you could show a student something they’ve never seen.",
-    next_step: "We’ll contact you about what you’d like to share and when it would fit into our first cohort.",
+    role_line: "Your name’s on the door.",
+    next_step: "We’ll be in touch as our first group of guides comes together, and we’ll talk before you commit to anything.",
   },
   host: {
     role_label: "Partner",

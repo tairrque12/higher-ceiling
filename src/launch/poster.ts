@@ -1,0 +1,99 @@
+/** Draws the guide's poster on their own device: their signature on the opening door, their work across the bottom. Nothing is uploaded. */
+import { panel, PANEL_SIZE } from "./camera.ts";
+import { posterWords } from "./content.ts";
+import { fitName, HAND, strokePath, type Stroke } from "./ink.ts";
+import shots from "./shots.json" with { type: "json" };
+
+export const POSTER = { width: 2160, height: 2700 };
+const { width: W, height: H } = POSTER;
+const EDGE = 118;
+
+function sheet(w: number, h: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  return { canvas, c: canvas.getContext("2d")! };
+}
+
+/** Handwriting fills the clear part of the panel, wherever on the door it was drawn. */
+export function centered(strokes: Stroke[]): [x: number, y: number, scale: number] {
+  const xs = strokes.flat().map((p) => p[0]), ys = strokes.flat().map((p) => p[1]);
+  const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min(540 / Math.max(1, r - l), 420 / Math.max(1, b - t), 1.6);
+  return [PANEL_SIZE.width / 2 - ((l + r) / 2) * k, 350 - ((t + b) / 2) * k, k];
+}
+
+/** The signature flat, at twice the panel's size, glowing. */
+function signature(name: string, strokes: Stroke[]) {
+  const { canvas, c } = sheet(PANEL_SIZE.width * 2, PANEL_SIZE.height * 2);
+  const draw = () => {
+    c.save();
+    c.scale(2, 2);
+    if (strokes.length) {
+      c.lineWidth = HAND.pen; c.lineCap = c.lineJoin = "round";
+      const [x, y, k] = centered(strokes);
+      c.translate(x, y); c.scale(k, k);
+      for (const s of strokes) c.stroke(new Path2D(strokePath(s)));
+    } else {
+      const { first, last, sizes } = fitName(name);
+      c.translate(HAND.left, 400); c.rotate((HAND.tilt * Math.PI) / 180);
+      c.font = `${sizes[0]}px Hand`; c.fillText(first, 0, 0);
+      c.font = `${sizes[1]}px Hand`; c.fillText(last, sizes[1] * HAND.indent, sizes[1] * HAND.lead);
+    }
+    c.restore();
+  };
+  c.fillStyle = c.strokeStyle = "#fff3d6";
+  for (const [blur, color] of [[190, "#ff8c1a"], [90, "#ff9a2a"], [34, "#ffb64d"], [10, "#ffd48a"]] as const) { c.shadowBlur = blur; c.shadowColor = color; draw(); }
+  c.shadowBlur = 0; draw();
+  return canvas;
+}
+
+/** Break long work into two even lines. */
+export function workLines(work: string): string[] {
+  const words = work.trim().replace(/\s+/g, " ").toUpperCase().split(" ");
+  const all = words.join(" ");
+  if (all.length <= 13 || words.length < 2) return [all];
+  let best = [all], score = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const pair = [words.slice(0, i).join(" "), words.slice(i).join(" ")], longest = Math.max(pair[0]!.length, pair[1]!.length);
+    if (longest < score) { score = longest; best = pair; }
+  }
+  return best;
+}
+
+export async function makePoster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }): Promise<Blob> {
+  const photo = new Image();
+  photo.src = "/door/v1/poster/p0.webp";
+  await Promise.all([photo.decode(), ...["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f))]);
+  const { canvas, c } = sheet(W, H);
+  c.drawImage(photo, 0, 0, W, H);
+
+  const shade = c.createLinearGradient(0, 1640, 0, H);
+  shade.addColorStop(0, "rgb(24 21 19 / 0)"); shade.addColorStop(0.55, "rgb(24 21 19 / 0.82)"); shade.addColorStop(1, "rgb(24 21 19 / 0.97)");
+  c.fillStyle = shade; c.fillRect(0, 1640, W, H - 1640);
+
+  // Lay the signature on the turned door, one column at a time. The door turns about a vertical line, so columns stay straight.
+  const flat = signature(name, strokes), shot = shots.poster;
+  const [tl, tr, br, bl] = panel("poster", shot.from, shot.angle).map(([x, y]) => [x * W, y * W]) as [number[], number[], number[], number[]];
+  const near = bl[1]! - tl[1]!, far = br[1]! - tr[1]!, wide = tr[0]! - tl[0]!;
+  const turned = sheet(W, H);
+  for (let x = Math.ceil(tl[0]!); x < tr[0]!; x++) {
+    const t = (x - tl[0]!) / wide, s = (t * near) / (far - t * (far - near));
+    const top = tl[1]! + (tr[1]! - tl[1]!) * t, tall = near + (far - near) * t;
+    turned.c.drawImage(flat, Math.min(flat.width - 2, s * flat.width), 0, 2, flat.height, x, top, 1, tall);
+  }
+  c.globalCompositeOperation = "screen"; c.drawImage(turned.canvas, 0, 0); c.globalCompositeOperation = "source-over";
+
+  const fit = (text: string, max: number, room = W - EDGE * 2) => { c.font = "100px Gothic"; return Math.min(max, (room / c.measureText(text).width) * 100); };
+  c.fillStyle = "#ffffff"; c.textBaseline = "alphabetic";
+  c.font = `${fit(posterWords.line, 400)}px Gothic`; c.fillText(posterWords.line, EDGE, 322);
+
+  const lines = workLines(work || "Guide"), size = Math.min(...lines.map((l) => fit(l, lines.length > 1 ? 400 : 720)));
+  c.fillStyle = "#ffca75"; c.font = `${size}px Gothic`;
+  lines.forEach((l, i) => c.fillText(l, EDGE - size * 0.02, 2462 - (lines.length - 1 - i) * size * 0.8));
+
+  c.fillRect(EDGE, 2540, 14, 74);
+  c.fillStyle = "#ffffff"; c.font = "98px Gothic"; c.fillText("HIGHER CEILING", EDGE + 40, 2612);
+  c.textAlign = "right"; c.font = "600 42px Hanken";
+  c.fillText(posterWords.ask, W - EDGE, 2566); c.fillStyle = "#ffca75"; c.fillText("higherceiling.org", W - EDGE, 2614);
+  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("poster"))), "image/jpeg", 0.92));
+}

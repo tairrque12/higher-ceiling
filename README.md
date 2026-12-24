@@ -4,12 +4,12 @@ Official repository for **Higher Ceiling** ([higherceiling.org](https://higherce
 
 ## The site is gated
 
-Right now higherceiling.org is one landing page (`src/launch/`) that gauges interest from mentors, guides, employers, and supporters. The full site (`src/site/`, `src/join/`) is kept in the code but is not built or published. Every address shows the landing page except `/privacy`. Old links such as `/join?role=mentor` open the landing page at its form with that role chosen.
+Right now higherceiling.org is one landing page (`src/launch/`) that invites guides to sign up. The full site (`src/site/`, `src/join/`) is kept in the code but is not built or published. Every address shows the landing page except `/privacy`. Old links such as `/join?role=mentor` open the landing page at its form.
 
 - `npm run build` builds the landing page.
 - `npm run build:full` builds and tests the full site.
 - To reopen the full site, set `FULL_SITE=true` as a build variable in Cloudflare Pages and redeploy.
-- Signups are saved in the same `INTEREST` KV namespace as before. `involvement` says which role they chose, including the new `guide`.
+- Signups are saved in the same `INTEREST` KV namespace as before. Landing page signups have `involvement: "guide"`, and `field` holds what they do.
 
 ## Site
 
@@ -25,6 +25,7 @@ The site lives in `src/site` (home, privacy, header and footer) and `src/join` (
 - `npm run og` — regenerate the share card and touch icon from a running preview
 - Pages output directory: `dist`. The founding-list endpoint is `functions/api/interest.ts`.
 - Signups are written to Workers KV through the `INTEREST` binding, declared in `wrangler.toml` (the source of truth for Pages bindings): production uses `higher-ceiling-interest`, every preview deployment uses `higher-ceiling-interest-preview`. If the binding is missing or the write fails, `POST /api/interest` returns a 5xx with `{"stored":false}` and the form shows an error. It never reports a signup that was not saved.
+- A guide can add their city, phone, a link, and what they could show a student after signing. The form sends back the random `id` from the first response as `update`, and the fuller record replaces the first. No second email is sent.
 - `src/interest/handler.ts` holds the endpoint logic. After a successful write it calls `sendConfirmation` (`src/interest/confirmation.ts`), currently a no-op placeholder for the confirmation email.
 - The records are a youth email and phone list. KV has no point-in-time backup, so treat export and backup as required follow-up work.
 
