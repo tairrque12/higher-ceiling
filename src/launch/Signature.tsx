@@ -13,9 +13,9 @@ type Props = {
   onStrokes: (next: (all: Stroke[]) => Stroke[]) => void;
   /** Showing the founder's name, not the visitor's. */
   mine: boolean;
-  /** The founder has signed, so their plate stays on the door. */
-  met: boolean;
-  /** At the form on a phone, the fields cover the founder's plate. */
+  /** The visitor is at the door or through it, so it carries the organization's plate. */
+  house: boolean;
+  /** At the form on a phone, the fields cover the lower plate. */
   hush: boolean;
   /** The clear part of the door, in panel units. */
   room: Room;
@@ -54,7 +54,7 @@ function Written({ line, drop }: { line: Line; drop: number }) {
 }
 
 /** The visitor's name, in light, on the door: typed letters, or their own handwriting. The form field holds the real name. */
-export function Signature({ name, work, mine, met, hush, room, strokes, onStrokes, writing, byHand, box }: Props) {
+export function Signature({ name, work, mine, house, hush, room, strokes, onStrokes, writing, byHand, box }: Props) {
   const [drop, setDrop] = useState<number>();
   const drawing = useRef(false);
   useLayoutEffect(() => {
@@ -113,7 +113,7 @@ export function Signature({ name, work, mine, met, hush, room, strokes, onStroke
         </svg>
       )}
       {plate && <div className="plate" style={tight && !drawn ? { top: room.top + room.height - PLATE } : undefined}><p style={{ fontSize: plate.size }}>{plate.lines.map((l, i) => <span key={i}>{l}</span>)}</p></div>}
-      {met && <p className="brass" data-hush={hush || undefined} data-mine={mine || undefined}>{launch.founder.name} <span>{launch.founder.role}</span></p>}
+      {(mine || house) && <p className="brass" key={mine ? "theirs" : "house"} data-hush={hush || undefined} data-mine={mine || undefined}>{mine ? <>{launch.founder.name} <span>{launch.founder.role}</span></> : "Higher Ceiling"}</p>}
     </div>
   );
 }

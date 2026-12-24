@@ -31,6 +31,11 @@ describe("signup alert", () => {
     assert.doesNotMatch(html, /<img|<b>|href="javascript/);
     assert.ok(html.includes("https://preview.example/email/"));
   });
+  it("keeps an odd address from adding to the reply", () => {
+    const { html } = renderAlert({ ...guide, email: "a?bcc=x@evil.example" }, live);
+    assert.doesNotMatch(html, /href="mailto:[^"]*\?bcc/);
+    assert.ok(html.includes('href="mailto:a%3Fbcc%3Dx@evil.example"'));
+  });
   it("sends to Higher Ceiling with replies going to the person, and skips without a key", async () => {
     const bodies: Record<string, unknown>[] = [];
     const ok = (async (_url: unknown, init?: RequestInit) => { bodies.push(JSON.parse(String(init?.body))); return Response.json({ id: "1" }); }) as typeof fetch;

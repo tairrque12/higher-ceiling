@@ -16,9 +16,11 @@ export function renderAlert(record: InterestRecord, { updating, test }: AlertKin
   const name = `${record.firstName} ${record.lastName}`.trim();
   const work = record.field ? `, ${record.field}` : "";
   const subject = `${test ? "[Test] " : ""}${updating ? "More from" : `New ${role.toLowerCase()}:`} ${name}${work}`;
+  // Encoded, so an odd address can't add recipients or text to the reply.
+  const mailto = `mailto:${encodeURIComponent(record.email).replace("%40", "@")}`;
   const web = /^https?:\/\//i.test(record.website) ? record.website : "";
   const rows: [label: string, value: string | undefined, href?: string][] = [
-    ["Email", record.email, `mailto:${record.email}`],
+    ["Email", record.email, mailto],
     ["Phone", record.phone, `tel:${record.phone.replace(/[^+\d]/g, "")}`],
     ["City and state", record.location],
     ["Link to their work", record.website, web],
@@ -44,7 +46,7 @@ export function renderAlert(record: InterestRecord, { updating, test }: AlertKin
       (record.offer ? row(quote, 28) : "") +
       row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${details}</table>`, 28) +
       (record.involvement === "student" ? row(paragraph(student), 16) : "") +
-      (record.email ? row(button(`mailto:${record.email}?subject=${encodeURIComponent("Your signup with Higher Ceiling")}`, `Write to ${record.firstName}`), 24) : ""),
+      (record.email ? row(button(`${mailto}?subject=${encodeURIComponent("Your signup with Higher Ceiling")}`, `Write to ${record.firstName}`), 24) : ""),
     footer: escapeHtml(record.email ? `Replying to this email also writes to ${record.firstName}.` : "They left a phone number, not an email address."),
     site,
   });

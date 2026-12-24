@@ -134,8 +134,9 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 
 /* The founder signs, then their plate is set on the door's middle rail, and stays */
 .signature .brass { position: absolute; left: 50%; top: 970px; translate: -50% -50%; padding: 11px 26px 8px; font-size: 42px; box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -2px 2px rgb(70 38 4 / 0.7), 0 4px 8px rgb(0 0 0 / 0.7); }
+html:not(.is-still) .signature .brass[data-mine] { animation-delay: 2s; }
 .brass span { margin-left: 0.35em; font-size: 0.72em; opacity: 0.85; }
-html:not(.is-still) .signature .brass { animation: mount 0.5s 2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+html:not(.is-still) .signature .brass { animation: mount 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .founder p + .large { margin-top: 0.8em; }
 .founder .large { text-wrap: pretty; font-size: clamp(1.125rem, 1.5vw, 1.625rem); }
 .promise button { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--white); font: 450 1rem/1 Hanken, sans-serif; text-decoration: underline; text-underline-offset: 0.22em; min-height: 32px; cursor: pointer; }
