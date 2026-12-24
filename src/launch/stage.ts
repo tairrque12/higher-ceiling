@@ -36,6 +36,8 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
+const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
 type Options = { canvas: HTMLCanvasElement; name: HTMLElement; still: () => boolean; onWalk: (u: number, view: View, width: number, height: number) => void };
 
 export class Stage {
@@ -57,6 +59,7 @@ export class Stage {
   private loop = 0;
   private moved = 0;
   private lit = false;
+  private waiting = false;
   private last = 0;
   private dead = false;
 
@@ -97,7 +100,7 @@ export class Stage {
     this.o.canvas.width = Math.round(this.w * ratio); this.o.canvas.height = Math.round(this.h * ratio);
     this.gl?.viewport(0, 0, this.o.canvas.width, this.o.canvas.height);
     this.near = -1;
-    void this.hold("k0").then(() => { if (!this.lit) { this.lit = true; this.moved = performance.now(); } this.wake(); for (let i = 1; i < keys; i++) this.fetch(`k${i}`); });
+    void this.hold("k0").then(() => { if (!this.lit) { this.lit = true; this.moved = performance.now(); } this.wake(); this.ahead(); });
     if (this.open >= 1) void this.hold(`o${openFrames - 1}`);
     this.wake();
   };
@@ -122,6 +125,13 @@ export class Stage {
       void blob.then((b) => { if (!b && this.raw.get(name) === blob) this.raw.delete(name); });
     }
     return blob;
+  }
+  /** Once the page has loaded and is quiet, download the rest of the walk, unless the visitor is saving data. Until then each picture comes when it is needed. */
+  private ahead() {
+    if (this.waiting) return;
+    this.waiting = true;
+    const go = () => setTimeout(() => { if (!this.dead && !savesData()) for (let i = 1; i < keys; i++) void this.fetch(`k${i}`); this.waiting = false; }, 1200);
+    if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
   }
   /** Download the opening ahead of time, still compressed. */
   prepare() { for (let i = 0; i < openFrames; i++) void this.fetch(`o${i}`); }

@@ -14,7 +14,7 @@ export function Links() {
   return (
     <ul>
       <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
-      <li><a href="/privacy">{privacyCopy.footerLink}</a></li>
+      <li><a href="/privacy/">{privacyCopy.footerLink}</a></li>
       <li><button type="button" onClick={() => setStill(!still())}>{paused ? "Play motion" : "Pause motion"}</button></li>
     </ul>
   );

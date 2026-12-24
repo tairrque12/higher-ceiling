@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Higher Ceiling: Who opened the door for you?</title>
+    <title>Higher Ceiling | Career Mentors for High School Students</title>
     <script>
       (function () {
         try {
@@ -18,8 +18,10 @@
     </script>
     <style>html{background:#2c2b2d}</style>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2" />
-    <meta name="description" content="Now open one for a student. Higher Ceiling pairs high school students with people who already do the work they want to do." />
+    <meta name="description" content="Higher Ceiling pairs high school students in under-resourced communities with people who already do the work they want to do. Sign up to become a guide." />
     <link rel="canonical" href="https://higherceiling.org/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/launch-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/launch-touch-icon.png">
     <meta name="theme-color" content="#2c2b2d" />
@@ -28,7 +30,7 @@
     <meta property="og:description" content="Now open one for a student. Higher Ceiling pairs high school students with people who already do the work they want to do." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://higherceiling.org/" />
-    <meta property="og:image" content="https://higherceiling.org/launch-og.png" />
+    <meta property="og:image" content="https://higherceiling.org/launch-og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A closed door in a dark room with warm light around its edges. Who opened the door for you?" />
@@ -36,21 +38,72 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Higher Ceiling: Who opened the door for you?" />
     <meta name="twitter:description" content="Now open one for a student. Higher Ceiling pairs high school students with people who already do the work they want to do." />
-    <meta name="twitter:image" content="https://higherceiling.org/launch-og.png" />
+    <meta name="twitter:image" content="https://higherceiling.org/launch-og.jpg" />
     <meta name="twitter:image:alt" content="A closed door in a dark room with warm light around its edges. Who opened the door for you?" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Higher Ceiling",
-        "url": "https://higherceiling.org/",
-        "email": "info@higherceiling.org",
-        "description": "Now open one for a student. Higher Ceiling pairs high school students with people who already do the work they want to do."
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://higherceiling.org/#organization",
+      "name": "Higher Ceiling",
+      "url": "https://higherceiling.org/",
+      "logo": "https://higherceiling.org/launch-touch-icon.png",
+      "image": "https://higherceiling.org/launch-og.jpg",
+      "email": "info@higherceiling.org",
+      "description": "Higher Ceiling pairs high school students in under-resourced communities with people who already do the work they want to do.",
+      "founder": {
+        "@type": "Person",
+        "name": "Tairrque Baker",
+        "jobTitle": "Founder"
       }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://higherceiling.org/#website",
+      "name": "Higher Ceiling",
+      "url": "https://higherceiling.org/",
+      "inLanguage": "en-US",
+      "publisher": {
+        "@id": "https://higherceiling.org/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://higherceiling.org/#webpage",
+      "url": "https://higherceiling.org/",
+      "name": "Become a guide with Higher Ceiling",
+      "description": "Higher Ceiling pairs high school students in under-resourced communities with people who already do the work they want to do. Sign up to become a guide.",
+      "isPartOf": {
+        "@id": "https://higherceiling.org/#website"
+      },
+      "about": {
+        "@id": "https://higherceiling.org/#organization"
+      }
+    }
+  ]
+}
     </script>
   </head>
   <body>
     <div id="root"><!--app--></div>
+    <script>
+      // Lay the page out the way the scripts will leave it before anything is painted, so nothing jumps.
+      // Same test as fitPins in LandingPage.tsx. If the scripts never start, the page scrolls like any other.
+      (function () {
+        try {
+          var d = document.documentElement, p = document.querySelector(".page");
+          if (!p || d.classList.contains("is-still")) return;
+          p.classList.add("pinned");
+          var s = p.querySelectorAll("[data-step] .step");
+          for (var i = 0; i < s.length; i++) if (s[i].offsetHeight > innerHeight + 1) { p.classList.remove("pinned"); return; }
+          addEventListener("load", function () {
+            setTimeout(function () { if (!d.hasAttribute("data-live")) p.classList.remove("pinned"); }, 4000);
+          });
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

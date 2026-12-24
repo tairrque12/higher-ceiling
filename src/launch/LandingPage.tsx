@@ -118,7 +118,8 @@ export function LandingPage() {
       });
       const u = walked(middles, half);
       stage.current?.walkTo(still() ? Math.round(u * last) / last : u);
-      if (u > 0.45) stage.current?.prepare();
+      // The opening is only downloaded by people who reach the form.
+      if (u > 0.86) stage.current?.prepare();
       setNear(u > 0.1 && u < 0.9);
       setArrived(u > 0.9);
       const here = u > 0.7 && u < 0.88;
@@ -133,6 +134,7 @@ export function LandingPage() {
     const ask = () => { frame ||= requestAnimationFrame(read); };
     const refit = () => { fitPins(); ask(); };
     fitPins(); read();
+    document.documentElement.setAttribute("data-live", "");
     document.fonts?.ready.then(refit, () => {});
     addEventListener("scroll", ask, { passive: true }); addEventListener("resize", refit);
     const off = onMotionChange(refit);
@@ -268,7 +270,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
+                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy/">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>

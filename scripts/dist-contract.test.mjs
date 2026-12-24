@@ -200,7 +200,7 @@ fullSite("join has its own share metadata and the homepage keeps its source meta
 fullSite("sitemap and prerendered pages expose the join route, privacy route, and touch icon", () => {
   const sitemap = read("sitemap.xml");
   assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/join\s*<\/loc>/);
-  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/privacy\s*<\/loc>/);
+  assert.match(sitemap, /<loc>\s*https:\/\/higherceiling\.org\/privacy\/\s*<\/loc>/);
   assert.ok(exists("apple-touch-icon.png"), "touch icon must be in dist");
   const icon = fs.readFileSync(path.join(dist, "apple-touch-icon.png"));
   assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "touch icon is PNG");
@@ -256,11 +256,25 @@ gated("the landing page preloads one font, and its icons, share card, and every 
   assert.equal(fonts.length, 1);
   assert.match(attr(fonts[0], "href"), /^\/assets\/league-gothic-latin-400-normal-[\w-]+\.woff2$/);
   assert.ok(exists(attr(fonts[0], "href").slice(1)));
-  for (const file of ["launch-og.png", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
+  for (const file of ["launch-og.jpg", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
   const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
   for (const view of ["wide", "tall"]) {
     for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/${shots[view].folder}/k${i}.webp`), `${view} k${i}`);
     for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/${shots[view].folder}/o${i}.webp`), `${view} o${i}`);
   }
   assert.match(cc(`/door/${shots.tall.folder}/k0.webp`), /immutable/);
+});
+
+gated("the landing page is quick and easy to find: styles inside the page, nothing extra published, honest metadata", () => {
+  for (const page of PAGES) {
+    const html = read(page);
+    assert.equal(stylesheets(html).length, 0, `${page} waits for a stylesheet`);
+    assert.match(html, /@font-face/, `${page} has its styles inside`);
+  }
+  for (const extra of ["images", "landing", "brain", "og-image.png"]) assert.ok(!exists(extra), `${extra} belongs to the gated site`);
+  assert.ok(exists("favicon.ico"));
+  const html = read("index.html");
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(data["@graph"].map((x) => x["@type"]), ["Organization", "WebSite", "WebPage"]);
+  assert.doesNotMatch(html, /501\(c\)|tax[- ](exempt|deductible)|NonprofitType/i);
 });
