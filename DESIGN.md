@@ -62,7 +62,7 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 - **Color:** Night `#1f1b17` is the room. Light `#ffca75` marks the way in: buttons, turning-point lines, the mark. Glow `#fff3d6` is for signatures. Plaster `#efe9e0` is for paper and print. Don't use Light as decoration.
 - **Type:** League Gothic capitals, very large, for headlines and the wordmark: tall letters for a higher ceiling. Hanken Grotesk for reading. Mrs Saint Delafield is connected cursive, only for a signature. It is written on letter by letter, by a point of light.
 - **Movement:** headlines and text are painted on the room's wall, so they pass you as you walk. “Raise the ceiling” grows taller. Without room, or with motion paused, the page scrolls normally.
-- **Founder:** no headshot. Nothing of theirs is on the door until their letter. Then their signature writes itself in light, their brass plate is set under it and stays, and the door clears for the visitor.
+- **Founder:** no headshot. Nothing of theirs is on the door until their letter. Then their signature writes itself in light, their brass plate is set under it. At the form both are gone: the door carries the visitor’s name and a Higher Ceiling plate.
 - **Nameplate:** “What do you do?” engraves a brass plate under the signature as the person types.
 - **Phones:** a headline is gone before it reaches the name and button above it.
 - **Form:** each question sits inside its own box. The last one, what they could help a student see, learn, or do, matters most and leads the signup email.

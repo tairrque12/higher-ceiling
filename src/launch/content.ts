@@ -31,7 +31,7 @@ export const launch = {
     name: "Tairrque Baker",
     role: "Founder",
   },
-  sign: { title: "Open the door.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
+  sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
     body: "We’ll be in touch as our first group of guides comes together.",

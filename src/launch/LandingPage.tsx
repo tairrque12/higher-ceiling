@@ -49,7 +49,6 @@ export function LandingPage() {
   const [arrived, setArrived] = useState(false);
   /** The founder signs first: their name is on the door until the visitor steps up to it. */
   const [mine, setMine] = useState(false);
-  const [met, setMet] = useState(false);
   /** The clear part of the door to sign on. On a phone that is between the title and the fields. */
   const [room, setRoom] = useState<Room>(ROOM);
   /** Someone who paused motion here before can turn it back on. A device set to reduce motion is left alone. */
@@ -119,11 +118,12 @@ export function LandingPage() {
       });
       const u = walked(middles, half);
       stage.current?.walkTo(still() ? Math.round(u * last) / last : u);
-      if (u > 0.45) stage.current?.prepare();
+      // The opening is only downloaded by people who reach the form.
+      if (u > 0.86) stage.current?.prepare();
       setNear(u > 0.1 && u < 0.9);
       setArrived(u > 0.9);
       const here = u > 0.7 && u < 0.88;
-      setMine(here); if (here) setMet(true);
+      setMine(here);
       if (!pinned) steps.forEach((el) => {
         const r = el.getBoundingClientRect();
         // Fades by how far its own edges are from the reading area, so a tall step never dims while it is read.
@@ -134,6 +134,7 @@ export function LandingPage() {
     const ask = () => { frame ||= requestAnimationFrame(read); };
     const refit = () => { fitPins(); ask(); };
     fitPins(); read();
+    document.documentElement.setAttribute("data-live", "");
     document.fonts?.ready.then(refit, () => {});
     addEventListener("scroll", ask, { passive: true }); addEventListener("resize", refit);
     const off = onMotionChange(refit);
@@ -218,7 +219,7 @@ export function LandingPage() {
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
-        <Signature name={closed && mine ? founder.name : values.name} work={closed && mine ? "" : values.work} mine={closed && mine} met={met} room={closed ? room : ROOM} hush={closed && arrived} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
+        <Signature name={closed && mine ? founder.name : values.name} work={closed && mine ? "" : values.work} mine={closed && mine} house={!closed || arrived} room={closed ? room : ROOM} hush={closed && arrived} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>
       <header className="top">
         <Mark />
@@ -269,7 +270,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
+                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy/">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>

@@ -10,8 +10,10 @@ const EDGE = 118;
 /** Higher on the panel than on the live door, clear of the large words below. */
 const SIGNED: Room = { top: 120, height: 430 };
 
-function sheet(w: number, h: number) {
+/** Every canvas goes in `made`, so a failed attempt can give its memory back before the next. */
+function sheet(w: number, h: number, made: HTMLCanvasElement[]) {
   const canvas = document.createElement("canvas");
+  made.push(canvas);
   canvas.width = w; canvas.height = h;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("canvas");
@@ -39,8 +41,8 @@ export function centered(strokes: Stroke[]): [x: number, y: number, scale: numbe
 }
 
 /** The signature flat, at twice the panel's size, glowing. */
-function signature(name: string, strokes: Stroke[]) {
-  const { canvas, c } = sheet(PANEL_SIZE.width * 2, PANEL_SIZE.height * 2);
+function signature(name: string, strokes: Stroke[], made: HTMLCanvasElement[]) {
+  const { canvas, c } = sheet(PANEL_SIZE.width * 2, PANEL_SIZE.height * 2, made);
   const draw = () => {
     c.save();
     c.scale(2, 2);
@@ -98,11 +100,16 @@ export async function makePoster(words: Words): Promise<Blob> {
 }
 
 type Words = { name: string; work: string; strokes: Stroke[]; opener?: string };
-async function draw({ name, work, strokes, opener = "" }: Words, scale: number): Promise<Blob> {
+async function draw(words: Words, scale: number): Promise<Blob> {
+  const made: HTMLCanvasElement[] = [];
+  try { return await paint(words, scale, made); } finally { made.forEach(release); }
+}
+
+async function paint({ name, work, strokes, opener = "" }: Words, scale: number, made: HTMLCanvasElement[]): Promise<Blob> {
   // The lettering is already on the page. If one is slow or missing, the poster still gets made.
   const letters = Promise.allSettled(["100px Hand", "100px Gothic", "600 40px Hanken"].map((f) => document.fonts.load(f)));
   const [photo] = await Promise.all([loadPhoto(), Promise.race([letters, pause(4000)])]);
-  const { canvas, c } = sheet(W * scale, H * scale);
+  const { canvas, c } = sheet(W * scale, H * scale, made);
   c.scale(scale, scale);
   c.drawImage(photo, 0, 0, W, H);
 
@@ -111,7 +118,7 @@ async function draw({ name, work, strokes, opener = "" }: Words, scale: number):
   c.fillStyle = shade; c.fillRect(0, 1640, W, H - 1640);
 
   // Lay the signature on the turned door, one column at a time. The door turns about a vertical line, so columns stay straight.
-  const flat = signature(name, strokes), shot = shots.poster;
+  const flat = signature(name, strokes, made), shot = shots.poster;
   const [tl, tr, br, bl] = panel("poster", shot.from, shot.angle).map(([x, y]) => [x * W, y * W]) as [number[], number[], number[], number[]];
   const near = bl[1]! - tl[1]!, far = br[1]! - tr[1]!, wide = tr[0]! - tl[0]!;
   c.globalCompositeOperation = "screen";
@@ -139,5 +146,5 @@ async function draw({ name, work, strokes, opener = "" }: Words, scale: number):
   c.font = "600 100px Hanken";
   c.font = `600 ${opener.trim() ? Math.min(60, (1180 / c.measureText(thanks).width) * 100) : 42}px Hanken`;
   c.fillText(thanks, W - EDGE, 2560); c.font = "600 42px Hanken"; c.fillStyle = "#ffca75"; c.fillText("higherceiling.org", W - EDGE, 2614);
-  return new Promise((done, fail) => canvas.toBlob((b) => { release(canvas); if (b) done(b); else fail(new Error("file")); }, "image/jpeg", 0.92));
+  return new Promise((done, fail) => canvas.toBlob((b) => { if (b) done(b); else fail(new Error("file")); }, "image/jpeg", 0.92));
 }

@@ -57,8 +57,26 @@ try {
     title: "Privacy | Higher Ceiling",
     description:
       "Higher Ceiling uses PostHog for analytics, heatmaps, and session replays. Form inputs and text are masked. Visitor data is never sold.",
-    url: "https://higherceiling.org/privacy",
+    url: "https://higherceiling.org/privacy/",
   });
+
+  if (!FULL_SITE) {
+    // The stylesheet is small, so it travels inside the page and the first view needs one trip fewer.
+    for (const page of ["dist/index.html", "dist/privacy/index.html"]) {
+      const html = fs.readFileSync(page, "utf8");
+      const link = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
+      if (!link) throw new Error(`${page} has no stylesheet to inline`);
+      // The headline font (10 KB) travels with it, so the headline is never drawn in another font and then moved.
+      const css = fs.readFileSync(path.join("dist", link[1]), "utf8").replace(/\/assets\/league-gothic-[\w-]+\.woff2/, (file) => `data:font/woff2;base64,${fs.readFileSync(path.join("dist", file)).toString("base64")}`);
+      if (!css.includes("data:font/woff2")) throw new Error("the headline font was not inlined");
+      if (/<\/style/i.test(css) || /url\((?!["']?(?:\/|data:))/.test(css)) throw new Error("stylesheet can't be inlined");
+      fs.writeFileSync(page, html.replace(link[0], () => `<style>${css}</style>`));
+    }
+    // Pictures that belong to the gated full site are not published with the landing page.
+    for (const extra of ["images", "landing", "brain", "og-image.png", "apple-touch-icon.png", "favicon.svg"]) fs.rmSync(path.join("dist", extra), { recursive: true, force: true });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync("dist/sitemap.xml", fs.readFileSync("dist/sitemap.xml", "utf8").replace("<loc>https://higherceiling.org/</loc>", `<loc>https://higherceiling.org/</loc>\n    <lastmod>${today}</lastmod>`));
 
   console.log(`prerendered ${html.length} characters, ${FULL_SITE ? "/join, " : ""}and /privacy`);
 } finally {
