@@ -182,9 +182,9 @@ export function LandingPage() {
   // Links to the old signup page still arrive at the form.
   useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
 
-  // Each answer lets a little more light through the door, and opens the button a little further.
+  // Each answer lets a little more light through the door, and opens the button a little further. The tall room keeps its own daylight.
   const done = [first && last, values.email.includes("@"), values.work.trim(), values.offer.trim()].filter(Boolean).length;
-  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 4); }, [done, phase]);
+  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : closed ? done / 4 : 0); }, [done, phase, closed]);
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
