@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {
   captureProductEvent,
   GUIDE_CTA_CLICKED,
@@ -12,7 +12,7 @@ import {
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, setStill, still } from "@/site/motion";
-import { cover, edges, doorBox, onWall, panel, smooth, PANEL_SIZE, walk, walked } from "./camera";
+import { beam, cover, edges, doorBox, onWall, panel, project, smooth, PANEL_SIZE, walk, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
 import { Others } from "./Others";
@@ -28,6 +28,9 @@ const KEYS: Key[] = ["name", "email", "work", "offer"];
 const { hero, mission, guides, who, founder, sign, signed } = launch;
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** Long names and job titles get smaller letters, so the plaque keeps its size: 1 for a short one. */
+const letters = (text: string, line: number, word: number) => Math.min(1, line / Math.max(1, text.trim().length) + 0.12, word / Math.max(1, ...text.trim().split(/\s+/).map((w) => w.length)));
+
 /** How far down inside its step an element starts, ignoring any movement. */
 function topIn(step: HTMLElement, el: HTMLElement): number {
   let y = 0;
@@ -42,6 +45,7 @@ export function LandingPage() {
   const stage = useRef<Stage | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
+  const [settled, setSettled] = useState(false);
   const ctaPlacement = useRef<"hero" | "header" | null>(null);
   const formStarted = useRef(false);
   const arrivedViaJoin = useRef(typeof location !== "undefined" && /^\/join\/?$/.test(location.pathname));
@@ -122,14 +126,19 @@ export function LandingPage() {
       const [ceiling, floor] = edges(viewFor(innerWidth, tall), innerWidth, tall, 0);
       root.style.setProperty("--ceiling", `${Math.round(ceiling)}px`); root.style.setProperty("--floor", `${Math.round(innerHeight - floor)}px`);
       for (const [side, n] of Object.entries(doorBox(viewFor(innerWidth, tall), canvas.current?.clientWidth || innerWidth, tall))) root.style.setProperty(`--door-${side}`, `${n.toFixed(1)}px`);
+      // On a computer the words stop short of the door, wherever it is by then. On a phone they sit above it or over it.
+      steps.forEach((el, i) => {
+        const view = viewFor(innerWidth, tall), u = i / (steps.length - 1), c = cover(view, innerWidth, tall, u);
+        el.style.setProperty("--door-edge", view === "wide" ? `${Math.round(c.x + project(view, walk(view, u), [-0.5, 0, 1])[0] * c.scale)}px` : "none");
+      });
       root.classList.add("pinned");
       const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());
       const title = document.getElementById("sign-title"), fields = form.current, view = viewFor(innerWidth, tall);
       if (view === "wide" || !title || !fields) setRoom(ROOM);
       else {
-        const c = cover(view, innerWidth, tall, 1), top = panel(view, walk(view, 1), 0)[0]!, unit = (panel(view, walk(view, 1), 0)[2]![1] - top[1]) * c.scale / PANEL_SIZE.height;
-        const at = (y: number) => (y - c.y - top[1] * c.scale) / unit, step = title.parentElement!, lead = title.offsetParent === step ? 0 : step.offsetTop;
+        const c = cover(view, innerWidth, tall, 1), [tl, tr, br, bl] = panel(view, walk(view, 1)) as [number, number][], top = (tl![1] + tr![1]) / 2, unit = ((br![1] + bl![1]) / 2 - top) * c.scale / PANEL_SIZE.height;
+        const at = (y: number) => (y - c.y - top * c.scale) / unit, step = title.parentElement!, lead = title.offsetParent === step ? 0 : step.offsetTop;
         const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
         setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
       }
@@ -179,6 +188,17 @@ export function LandingPage() {
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
+  // The plaque hangs from the beam, wherever that is on this screen.
+  useBrowserLayoutEffect(() => {
+    if (closed) return;
+    const hang = () => {
+      const w = canvas.current?.clientWidth || innerWidth, h = canvas.current?.clientHeight || innerHeight;
+      for (const [k, n] of Object.entries(beam(viewFor(w, h), w, h))) page.current?.style.setProperty(`--beam-${k}`, `${n.toFixed(1)}px`);
+    };
+    hang(); addEventListener("resize", hang);
+    return () => removeEventListener("resize", hang);
+  }, [closed]);
+  const settle = () => { setSettled(true); stage.current?.finish(); };
 
   const set = (key: Key, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -254,7 +274,7 @@ export function LandingPage() {
   };
 
   return (
-    <div ref={page} className="page" data-phase={phase}>
+    <div ref={page} className="page" data-phase={phase} data-settled={settled || undefined}>
       {closed && <a className="skip" href="#sign">{hero.cta}</a>}
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
@@ -324,13 +344,17 @@ export function LandingPage() {
           </>
         ) : (
           <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"}>
-            <h1 id="signed-title" className="big" tabIndex={-1} ref={thanks}>{signed.title(first)}</h1>
+            <h1 id="signed-title" className="line-up" tabIndex={-1} ref={thanks}>{signed.line.map((line) => <span key={line}>{`${line} `}</span>)}</h1>
+            <div className="hang"><div className="drop" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setSettled(true); }}>
+              <div className="tablet" style={{ "--name": letters(values.name, 20, 13), "--work": letters(values.work, 26, 20) } as CSSProperties}><p><span>{values.name.trim()}</span> <span>{values.work.trim()}</span></p></div>
+            </div></div>
             <p className="large">{signed.body}</p>
             {emailed === true && <p>{working.emailed(values.email.trim())}</p>}
             {emailed === false && <p>{working.notEmailed}</p>}
             <p className="next"><a className="btn" href="#poster"><span className="leaf">{working.getPoster}</span></a></p>
           </section>
         )}
+        {!closed && !settled && <button type="button" className="pass-by" onClick={settle}><span className="sr">{working.skip}</span></button>}
         {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} offer={values.offer.trim()} id={saved}>
           <section className="pass" aria-labelledby="pass-title">
             <h2 id="pass-title">{signed.ask}</h2>

@@ -8,7 +8,7 @@ const launchRoot = path.resolve(import.meta.dirname);
 import { renderConfirmation } from "../interest/confirmation.ts";
 import { validateInterest } from "../interest/schema.ts";
 import { buildPayload, emptyDetails } from "../join/submit.ts";
-import { align, cover, invert, leaf, matrix, onWall, opening, panel, project, walk, walked, type Point, type View } from "./camera.ts";
+import { align, beam, cover, far, invert, leaf, matrix, onWall, opening, panel, project, walk, walked, wall, type Point, type View } from "./camera.ts";
 import { splitName } from "./content.ts";
 import { ROOM, strokePath, writeName } from "./ink.ts";
 import { centered, plateText, workLines } from "./poster.ts";
@@ -35,10 +35,8 @@ describe("signing the door", () => {
 describe("the camera", () => {
   it("starts opening exactly where the walk ends, so nothing jumps", () => {
     for (const view of VIEWS) {
-      const { angle, ...shot } = opening(view, 0);
-      assert.equal(angle, 0);
-      const end = walk(view, 1);
-      for (const key of ["x", "d", "shift"] as const) near(shot[key], end[key]);
+      const shot = opening(view, 0), end = walk(view, 1);
+      for (const key of ["x", "d", "shift", "z", "pitch", "focal", "angle"] as const) near(shot[key], end[key]);
     }
   });
   it("lines up neighboring stills on the wall", () => {
@@ -49,8 +47,8 @@ describe("the camera", () => {
     }
   });
   it("pins the name's box to the panel's four corners, closed or open", () => {
-    for (const view of VIEWS) for (const k of [0, 0.5, 1]) {
-      const s = opening(view, k), corners = panel(view, s, s.angle).map(([x, y]): Point => [x * 1000, y * 1000]);
+    for (const view of VIEWS) for (const k of [0, 0.2, 0.35]) {
+      const s = opening(view, k), corners = panel(view, s).map(([x, y]): Point => [x * 1000, y * 1000]);
       const m = matrix(644, 860, corners).slice(9, -1).split(",").map(Number);
       ([[0, 0], [644, 0], [644, 860], [0, 860]] as Point[]).forEach(([x, y], i) => {
         const w = m[3]! * x + m[7]! * y + m[15]!;
@@ -59,12 +57,27 @@ describe("the camera", () => {
     }
   });
   it("finds the same spot on the door in every picture of the swing", () => {
-    for (const view of VIEWS) for (const k of [0, 0.4, 1]) {
-      const s = opening(view, k), to = leaf(view, s, s.angle), back = invert(to);
+    for (const view of VIEWS) for (const k of [0, 0.3, 1]) {
+      const s = opening(view, k), to = leaf(view, s), back = invert(to);
       const run = (m: number[], [x, y]: Point): Point => { const w = m[2]! * x + m[5]! * y + m[8]!; return [(m[0]! * x + m[3]! * y + m[6]!) / w, (m[1]! * x + m[4]! * y + m[7]!) / w]; };
       const a = (-s.angle * Math.PI) / 180, knob = project(view, s, [0.494 - 0.492 * Math.cos(a), 0.03 - 0.492 * Math.sin(a), 1.052]), at = run(to, [0.5, 0.5]);
       near(at[0], knob[0]); near(at[1], knob[1]);
       const [x, y] = run(back, at); near(x, 0.5); near(y, 0.5);
+    }
+  });
+  it("ends in the tall room, looking up, with the beam on screen and room under it", () => {
+    for (const [w, h] of [[390, 844], [360, 640], [768, 1024], [1280, 620], [1440, 900], [1920, 1080]] as const) {
+      const view = w / h < 1.05 ? "tall" : "wide", b = beam(view, w, h);
+      assert.ok(opening(view, 1).d < 0 && opening(view, 1).pitch > 0);
+      assert.ok(b.y > h * 0.08 && b.y < h * 0.3 && Math.abs(b.x - w / 2) < 2 && b.width < w, `${w}x${h} ${JSON.stringify(b)}`);
+    }
+  });
+  it("sees the door's wall behind the visitor once they are through", () => {
+    for (const view of VIEWS) {
+      const at = (k: number) => { const m = invert(wall(view, opening(view, k))); return m[2]! * 0.5 + m[5]! * 0.3 + m[8]!; };
+      assert.ok(at(0) > 0 && at(1) < 0);
+      const s = opening(view, 0.7), m = far(view, s), [x, y] = project(view, s, [1, 9.2, 3]), z = m[2]! + 3 * m[5]! + m[8]!;
+      near((m[0]! + 3 * m[3]! + m[6]!) / z, x); near((m[1]! + 3 * m[4]! + m[7]!) / z, y);
     }
   });
   it("keeps words on the wall while the visitor walks", () => {

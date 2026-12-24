@@ -34,7 +34,7 @@ export const launch = {
   },
   sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Signing is an expression of interest.", next: "It isn’t a commitment. We’ll email program details soon, then schedule a conversation.", safety: "Questions about student safety?" },
   signed: {
-    title: (first: string) => `Your name’s on the door, ${first}.`,
+    line: ["They were never", "the limit.", "The room was."],
     body: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation.",
     ask: "Who else belongs on this door?",
     share: "Send them this.",
@@ -44,6 +44,7 @@ export const launch = {
 /** Working text the approved copy doesn't cover: form errors, status, and link sharing. */
 export const working = {
   sending: "Signing…",
+  skip: "Skip the animation",
   saving: "Sending…",
   byHand: "Sign by hand",
   typed: "Use typed name",
