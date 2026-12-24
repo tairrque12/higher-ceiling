@@ -200,7 +200,7 @@ form .btn { justify-self: start; margin-top: 8px; }
 .next-steps { margin-top: -2px; font-size: 1rem; line-height: 1.35; } .step .next-steps { text-wrap: balance; }
 .safety a { color: var(--light); } .safety .tight { display: none; }
 @media (min-aspect-ratio: 105/100) and (max-height: 860px) { .step.sign { gap: 12px; padding-bottom: 14px; } .sign form { gap: 7px; } .sign .promise { margin-top: 2px; } .sign .inset textarea { min-height: 82px; } .next-steps { margin-top: 1px; } }
-@media (min-aspect-ratio: 105/100) and (max-height: 720px) { .step.sign { gap: 7px; padding-bottom: 4px; } .sign form { gap: 6px; } .sign .promise { margin-top: 0; } .next-steps { margin-top: 3px; font-size: 0.9375rem; } .sign .inset input { min-height: 54px; } .sign .inset textarea { min-height: 70px; } .sign .others-link, .sign .aside { min-height: 44px; } }
+@media (min-aspect-ratio: 105/100) and (max-height: 780px) { .step.sign { gap: 7px; padding-bottom: 4px; } .sign form { gap: 6px; } .sign .promise { margin-top: 0; } .next-steps { margin-top: 3px; font-size: 0.9375rem; } .sign .inset input { min-height: 54px; } .sign .inset textarea { min-height: 70px; } .sign .others-link, .sign .aside { min-height: 44px; } }
 .trap { position: absolute; left: -9999px; }
 
 /* Everyone else: a quiet line under the form, and a short form of its own */
@@ -305,3 +305,4 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
 @media (max-width: 699px) and (max-aspect-ratio: 105/100) and (max-height: 720px) { .step.hero { padding-top: calc(var(--bar) + 0.8svh); } .hero .floor { margin-top: 0; } .hero .floor p { font-size: min(4.7vw, 2.6svh); line-height: 1.3; } }
 .is-still *, .is-still *::before { transition: none !important; }
 @media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: min(27svh, 100svh - var(--rest-of-step)); } }
+@media (min-aspect-ratio: 105/100) and (max-height: 680px) { .sign .inset input { min-height: 50px; } .sign .inset textarea { min-height: 62px; } .sign .btn { min-height: 48px; margin-top: 2px; } .sign .big { font-size: 5rem; } .sign .next-steps { line-height: 1.25; } }
