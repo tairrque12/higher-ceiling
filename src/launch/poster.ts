@@ -1,8 +1,7 @@
 /** Draws the guide's poster on their own device: their signature on the opening door, their work across the bottom. Nothing is uploaded. */
-import { panel, PANEL_SIZE } from "./camera.ts";
+import { panel, PANEL_SIZE, posterShot } from "./camera.ts";
 import { posterWords } from "./content.ts";
 import { HAND, strokePath, writeName, type Room, type Stroke } from "./ink.ts";
-import shots from "./shots.json" with { type: "json" };
 
 export const POSTER = { width: 2160, height: 2700 };
 const { width: W, height: H } = POSTER;
@@ -118,8 +117,8 @@ async function paint({ name, work, strokes, opener = "" }: Words, scale: number,
   c.fillStyle = shade; c.fillRect(0, 1640, W, H - 1640);
 
   // Lay the signature on the turned door, one column at a time. The door turns about a vertical line, so columns stay straight.
-  const flat = signature(name, strokes, made), shot = shots.poster;
-  const [tl, tr, br, bl] = panel("poster", shot.from, shot.angle).map(([x, y]) => [x * W, y * W]) as [number[], number[], number[], number[]];
+  const flat = signature(name, strokes, made), shot = posterShot;
+  const [tl, tr, br, bl] = panel("poster", shot).map(([x, y]) => [x * W, y * W]) as [number[], number[], number[], number[]];
   const near = bl[1]! - tl[1]!, far = br[1]! - tr[1]!, wide = tr[0]! - tl[0]!;
   c.globalCompositeOperation = "screen";
   for (let x = Math.ceil(tl[0]!); x < tr[0]!; x++) {

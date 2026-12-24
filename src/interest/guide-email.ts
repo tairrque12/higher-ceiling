@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from "./email-roles.ts";
 export const guideEmail = {
   subject: (first: string) => (first ? `Your name’s on the door, ${first}` : "Your name’s on the door"),
   preheader: "Thank you for signing. Here’s what happens next.",
-  body: "Thank you for signing. Somewhere there’s a student who wants a path like yours and hasn’t seen it up close yet.",
+  body: "Thank you for signing. Somewhere there’s a student who wants to do work like yours and hasn’t seen it up close yet.",
   next: "What happens next",
   steps: [
     ["We read your answers.", "They help us see which student you could open a door for."],
