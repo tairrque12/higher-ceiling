@@ -6,6 +6,7 @@ import { onMotionChange, setStill, still } from "@/site/motion";
 import { cover, edges, onWall, panel, smooth, PANEL_SIZE, walk, walked } from "./camera";
 import { After } from "./After";
 import { Mark } from "./Chrome";
+import { Others } from "./Others";
 import { EMAIL, launch, splitName, working } from "./content";
 import { ROOM, type Room, type Stroke } from "./ink";
 import { Signature } from "./Signature";
@@ -122,7 +123,7 @@ export function LandingPage() {
       if (u > 0.86) stage.current?.prepare();
       setNear(u > 0.1 && u < 0.9);
       setArrived(u > 0.9);
-      const here = u > 0.7 && u < 0.88;
+      const here = u > 0.7 && u <= 0.9;
       setMine(here);
       if (!pinned) steps.forEach((el) => {
         const r = el.getBoundingClientRect();
@@ -273,6 +274,7 @@ export function LandingPage() {
                 <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy/">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
+              <Others />
             </div></div></section>
           </>
         ) : (

@@ -21,6 +21,14 @@ describe("signup alert", () => {
     assert.equal(subject, "[Test] More from Jasmine Cole, Welder");
     assert.match(text, /see, learn, or do:\nA day in the shop\n[^]*City and state: Lanett, Alabama/);
   });
+  it("names other roles plainly, and only guides are on the door", () => {
+    const employer = renderAlert({ ...guide, involvement: "host", organization: "Ellis Steel" }, live);
+    assert.match(employer.subject, /^New employer: /);
+    assert.match(employer.text, /Organization: Ellis Steel/);
+    assert.doesNotMatch(employer.html, /on the door/);
+    assert.match(renderAlert(guide, live).html, /New guide on the door/);
+  });
+
   it("keeps a student's private answers out of email", () => {
     const { text, html } = renderAlert({ ...guide, involvement: "student", school: "Secret High", guardianName: "Secret Parent", guardianContact: "secret", curious: "Secret answer", grade: "Secret 9" }, live);
     assert.doesNotMatch(text + html, /secret/i);

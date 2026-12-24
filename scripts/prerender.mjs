@@ -26,6 +26,13 @@ function writeRoute(template, body, { dir, title, description, url }) {
     if (!pattern.test(next)) throw new Error(`metadata tag missing for ${url}: ${pattern}`);
     next = next.replace(pattern, replacement);
   }
+  // The structured data describes this page, not the home page.
+  next = next.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (all, open, json, close) => {
+    const data = JSON.parse(json), page = data["@graph"]?.find((x) => x["@type"] === "WebPage");
+    if (!page) return all;
+    Object.assign(page, { "@id": `${url}#webpage`, url, name: title, description });
+    return `${open}${JSON.stringify(data)}${close}`;
+  });
   fs.writeFileSync(path.join(dir, "index.html"), next.replace("<!--app-->", body));
 }
 

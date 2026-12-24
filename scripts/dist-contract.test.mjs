@@ -242,7 +242,7 @@ gated("the landing page works before scripts load: every approved line, in order
   const html = read("index.html").replace(/&#x27;/g, "'").replace(/<\/?span>/g, "");
   const order = [
     "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Students can’t aim for work they’ve never seen.", "Guides make that happen.",
-    "Guides are mentors who raise the ceiling.", "great at what they do", "Potential deserves more than a guess.", "Tairrque Baker", "Become a guide.", "Name</label>", "Email</label>", "Job title</label>", "Sign the door", "Sign now. Decide after we talk.",
+    "Guides are mentors who raise the ceiling.", "great at what they do", "Potential deserves more than a guess.", "Tairrque Baker", "Become a guide.", "Name</label>", "Email</label>", "Job title</label>", "Sign the door", "Sign now. Decide after we talk.", "Not a guide? Tell us who you are.",
   ];
   assert.ok(html.includes("Coming soon"));
   const body = html.slice(html.indexOf("<main"));
@@ -277,5 +277,6 @@ gated("the landing page is quick and easy to find: styles inside the page, nothi
   const html = read("index.html");
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(data["@graph"].map((x) => x["@type"]), ["Organization", "WebSite", "WebPage"]);
+  assert.match(read("privacy/index.html"), /"url":"https:\/\/higherceiling\.org\/privacy\/","name":"Privacy \| Higher Ceiling"/);
   assert.doesNotMatch(html, /501\(c\)|tax[- ](exempt|deductible)|NonprofitType/i);
 });
