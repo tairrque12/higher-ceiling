@@ -1,5 +1,6 @@
 import { sendConfirmation as defaultSendConfirmation, type ConfirmationEnv, type InterestRecord } from "./confirmation.ts";
 import { sendAlert as defaultSendAlert, type AlertKind } from "./alert.ts";
+import { SITE } from "./email-html.ts";
 import { nextStep, validateInterest } from "./schema.ts";
 
 export type { InterestRecord } from "./confirmation.ts";
@@ -47,8 +48,10 @@ export async function handleInterest(
 ): Promise<Response> {
   const now = deps.now ?? (() => new Date());
   const id = deps.id ?? (() => crypto.randomUUID());
-  const sendConfirmation = deps.sendConfirmation ?? defaultSendConfirmation;
-  const sendAlert = deps.sendAlert ?? ((e, record, kind) => defaultSendAlert(e as InterestEnv, record, kind));
+  // Emails from the live site use its own pictures. A preview uses the preview's.
+  const url = new URL(request.url), test = !/^(www\.)?higherceiling\.org$/.test(url.hostname), site = test ? url.origin : SITE;
+  const sendConfirmation = deps.sendConfirmation ?? ((e, record) => defaultSendConfirmation(e as InterestEnv, record, fetch, site));
+  const sendAlert = deps.sendAlert ?? ((e, record, kind) => defaultSendAlert(e as InterestEnv, record, kind, fetch, site));
 
   const type = request.headers.get("content-type") || "";
   if (!type.includes("application/json")) return fail(415, { form: "Send JSON." });
@@ -97,7 +100,6 @@ export async function handleInterest(
       return false;
     }
   };
-  const test = !/^(www\.)?higherceiling\.org$/.test(new URL(request.url).hostname);
   const [emailed] = await Promise.all([
     record.email && !updating ? attempt("confirmation", () => sendConfirmation(env, record)) : false,
     attempt("alert", () => sendAlert(env, record, { updating, test })),

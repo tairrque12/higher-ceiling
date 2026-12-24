@@ -10,7 +10,7 @@ const FRAGMENT = `#extension GL_OES_standard_derivatives : enable
 precision highp float;
 varying vec2 v;
 uniform sampler2D a,b;
-uniform vec2 screen;uniform vec3 fit;uniform vec3 ma,mb;uniform float tall,blend,light,seed;uniform vec2 rest,dim;
+uniform vec2 screen;uniform vec3 fit;uniform vec3 ma,mb;uniform float tall,blend,light,dim,seed;uniform vec2 rest;
 uniform mat3 face,fa,fb,wa;uniform float swing;uniform vec2 knob;
 vec2 on(mat3 m,vec2 q){vec3 r=m*vec3(q,1.);return r.xy/r.z;}
 float inside(vec2 q,float r){float reach=knob.x*step(abs(q.y-knob.y),.024);vec2 d=min(q+vec2(r+reach,r*.5),1.+vec2(r*.5)-q)/fwidth(q.x+q.y);return clamp(min(d.x,d.y),0.,1.);}
@@ -30,7 +30,7 @@ void main(){
   }
   float warm=smoothstep(.05,.4,c.r-c.b);
   c+=c*warm*light;
-  c*=1.-dim.x*mix(1.-smoothstep(.5,.95,v.y),1.-smoothstep(.3,.46,v.y)*(1.-smoothstep(.54,.66,v.y)),dim.y);
+  c*=1.-dim*(1.-smoothstep(.5,.95,v.y));
   c*=1.-rest.x*(1.-smoothstep(.2,.52,mix(v.x*1.05,v.y,rest.y)));
   c+=(hash(v*screen+seed)+hash(v*screen+seed+7.)-1.)*.022;
   gl_FragColor=vec4(c,1.);
@@ -236,8 +236,8 @@ export class Stage {
     gl.uniform1f(this.at.tall!, pic.height / pic.width);
     gl.uniform1f(this.at.blend!, j === i ? 0 : place - i);
     gl.uniform1f(this.at.light!, breath + this.charge * 0.55);
-    // On a phone the words sit over the door, so the room steps back while they are read: above and below the door, or only above it once the founder signs.
-    gl.uniform2f(this.at.dim!, view === "tall" && !opened ? 0.62 * Math.min(1, this.now / 0.2) * Math.min(1, Math.max(0.25, (1 - this.now) / 0.2)) : 0, 1 - smooth((this.now - 0.62) / 0.14));
+    // On a phone the words sit over the door, so the room steps back while they are read.
+    gl.uniform1f(this.at.dim!, view === "tall" && !opened ? 0.62 * Math.min(1, this.now / 0.2) * Math.min(1, Math.max(0.25, (1 - this.now) / 0.2)) : 0);
     // Once the ceiling is up, its light settles so the thank-you is easy to read.
     gl.uniform2f(this.at.rest!, opened ? 0.6 * smooth((this.open - 0.6) / 0.34) : 0, view === "tall" ? 1 : 0);
     gl.uniform1f(this.at.seed!, (time / 50) % 97);

@@ -24,7 +24,7 @@ a { color: inherit; text-underline-offset: 0.22em; }
 .leaf::after { content: ""; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff1c9 0 9%, #e0a645 32%, #7a4a12 74%, #3c2207); box-shadow: 0 0 0 3px rgb(20 14 8 / 0.45), 2px 5px 7px rgb(0 0 0 / 0.65); }
 /* Light on the floor in front of it */
 .btn::after { content: ""; position: absolute; z-index: -1; left: -12%; right: 0; top: 100%; height: 28px; background: radial-gradient(43% 100% at 44% 0, rgb(255 200 112 / 0.75), rgb(255 170 70 / 0.22) 55%, transparent); opacity: var(--lit); transition: opacity 0.6s; pointer-events: none; }
-.btn[data-done="1"] { --ajar: 17deg; --lit: 0.65; } .btn[data-done="2"] { --ajar: 21deg; --lit: 0.8; } .btn[data-done="3"] { --ajar: 27deg; --lit: 1; }
+.btn[data-done="1"] { --ajar: 17deg; --lit: 0.65; } .btn[data-done="2"] { --ajar: 21deg; --lit: 0.8; } .btn[data-done="3"] { --ajar: 24deg; --lit: 0.9; } .btn[data-done="4"] { --ajar: 28deg; --lit: 1; }
 .btn.quiet { --ajar: 7deg; --lit: 0.15; box-shadow: 0 0 0 1px rgb(255 220 157 / 0.7), 0 0 14px rgb(255 160 60 / 0.25); }
 @media (hover: hover) { .btn:hover { --ajar: 38deg; --lit: 1; } }
 .btn:active { --ajar: 46deg; --lit: 1; } .btn:active .leaf { transition-duration: 0.18s; }
@@ -152,7 +152,17 @@ form .btn { justify-self: start; margin-top: 8px; }
 .field textarea:focus { outline: 3px solid var(--light); }
 .field input { width: 100%; min-height: 58px; padding: 0 18px; border: 0; border-radius: 0; background: var(--white); color: var(--night); color-scheme: light; font: 500 1.1875rem/1.2 Hanken, sans-serif; }
 .field input:focus { outline: 3px solid var(--light); outline-offset: 0; box-shadow: 0 0 40px rgb(255 178 77 / 0.45); }
-.field input[aria-invalid] { box-shadow: inset 0 -5px 0 #d1340f; }
+.field [aria-invalid] { box-shadow: inset 0 -5px 0 #d1340f; }
+/* At the door the question sits inside its own box, so four fit on a phone with room left to sign */
+.sign form { gap: 10px; }
+.inset label { position: absolute; z-index: 1; left: 18px; right: 18px; top: 9px; margin: 0; font-size: 0.875rem; line-height: 1.2; font-weight: 600; color: #5b4c3f; pointer-events: none; }
+.inset input { min-height: 64px; padding-top: 22px; }
+.inset textarea { display: block; min-height: 88px; padding: 31px 18px 8px; line-height: 1.3; resize: none; field-sizing: content; max-height: 140px; }
+.inset textarea::placeholder { color: #6d6056; opacity: 1; }
+.inset .pen { right: 18px; top: 0; z-index: 1; color: #7a4a08; font-size: 0.9375rem; }
+.inset:has(.pen) input { padding-right: 128px; }
+.inset textarea:focus { outline-offset: 0; box-shadow: 0 0 40px rgb(255 178 77 / 0.45); }
+.inset .error { margin: 6px 0 0; }
 .error { color: #ffd9c9; font-weight: 650; margin-top: 8px; }
 .error:empty { display: none; }
 .note { font-size: 1.0625rem; }
@@ -203,12 +213,6 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .helps span + span { font-size: min(7.6vw, 4.6svh); }
   h2 { font-size: min(19vw, 10.5svh); }
   .step h2.raise { font-size: min(10vw, 8svh); }
-  /* Set like a film poster: the headline on the wall, the door in clear view, the rest anchored below it, above the browser's bar */
-  .step.poster-set { padding-bottom: 8.5svh; } .poster-set > :nth-child(2) { margin-top: auto; }
-  .step.poster-set .large { font-size: 1.25rem; line-height: 1.38; text-wrap: pretty; }
-  .step.poster-set h2.say { font-size: min(17.4vw, 9.6svh); }
-  .step.poster-set .turn { font-size: min(9.6vw, 5.4svh); }
-  .poster-set .helps span + span { font-size: min(7.5vw, 4.6svh); text-wrap: balance; }
   /* The founder signs below their letter */
   .founder .large { font-size: 1.0625rem; line-height: 1.38; }
   .signature .brass[data-mine] { top: 1490px; }
@@ -221,17 +225,17 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .signature:has(svg) .plate { top: 716px; } .signature[data-writing]:has(svg) .plate { visibility: hidden; }
   /* The door panel shows between the title and the fields, so the name appears just above where it is typed */
   .sign .big { font-size: min(19.4vw, 10.5svh); margin-bottom: 21svh; }
-  .sign form { gap: 10px; }
   .signed .big { font-size: min(16.8vw, 9svh); max-width: none; }
   .signed .turn { font-size: min(8.5vw, 5svh); }
   /* The poster peeks up from below instead */
   .step.signed { min-height: 100svh; } .signed .next { display: none; }
   .field label { margin-bottom: 4px; }
   .field input { min-height: 50px; }
+  .sign form { gap: 7px; } .inset label { top: 7px; margin: 0; } .inset input { min-height: 56px; padding-top: 20px; } .inset textarea { min-height: 78px; padding-top: 27px; }
 }
-@media (max-width: 379px) { .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { .step.poster-set h2.say { font-size: min(16vw, 8svh); } .step.poster-set .large { font-size: 1.125rem; } body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
+@media (max-width: 379px) { .inset label { left: 14px; right: 8px; font-size: 0.78rem !important; letter-spacing: -0.012em; } .inset input, .inset textarea { padding-left: 14px; } .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
+@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 5px; } .inset input { min-height: 50px !important; padding-top: 18px; } .inset label { top: 5px; font-size: 0.8125rem; } .inset textarea { min-height: 66px; padding-top: 23px; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
-@media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } .step.poster-set .large { font-size: 1.5rem; } .step.poster-set h2.say { font-size: 7.8svh; } }
+@media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
 .is-still *, .is-still *::before { transition: none !important; }
 @media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: 27svh; } }

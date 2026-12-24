@@ -11,10 +11,10 @@ import { ROOM, type Room, type Stroke } from "./ink";
 import { Signature } from "./Signature";
 import { frameUrl, Stage, viewFor } from "./stage";
 
-type Key = "name" | "email" | "work";
+type Key = "name" | "email" | "work" | "offer";
 type Errors = Partial<Record<Key, string>>;
 type Phase = "closed" | "sending" | "opening" | "open";
-const KEYS: Key[] = ["name", "email", "work"];
+const KEYS: Key[] = ["name", "email", "work", "offer"];
 const { hero, mission, guides, who, founder, sign, signed } = launch;
 /** "raise the ceiling." does what it says, so it gets its own line. */
 const cut = guides.title.indexOf("raise");
@@ -35,7 +35,7 @@ export function LandingPage() {
   const stage = useRef<Stage | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
-  const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "" });
+  const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "", offer: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState("");
   const [phase, setPhase] = useState<Phase>("closed");
@@ -144,8 +144,8 @@ export function LandingPage() {
   useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
 
   // Each answer lets a little more light through the door, and opens the button a little further.
-  const done = [first && last, values.email.includes("@"), values.work.trim()].filter(Boolean).length;
-  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 3); }, [done, phase]);
+  const done = [first && last, values.email.includes("@"), values.work.trim(), values.offer.trim()].filter(Boolean).length;
+  useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : done / 4); }, [done, phase]);
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
@@ -170,11 +170,12 @@ export function LandingPage() {
       name: found.first || found.last ? working.nameError : undefined,
       email: values.email.trim() ? found.email : working.emailError,
       work: values.work.trim() ? undefined : working.workError,
+      offer: values.offer.trim() ? undefined : working.offerError,
     };
     if (KEYS.some((k) => next[k])) return show(next);
     setErrors({});
     setPhase("sending");
-    const result = await submitJoin({ ...buildPayload("guide", [], details), company }, fetch, () => {});
+    const result = await submitJoin({ ...buildPayload("guide", [], details), offer: values.offer.trim(), company }, fetch, () => {});
     if (result.kind === "error") {
       const { first: f, last: l, email, field } = result.fieldErrors;
       setPhase("closed"); setFailed(result.message);
@@ -199,14 +200,17 @@ export function LandingPage() {
     } catch { /* closed the share sheet */ }
   }
 
-  const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => (
-    <div className="field">
+  const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => {
+    const shared = { id: `s-${key}`, name: key, autoComplete, maxLength: max, value: values[key], readOnly: phase !== "closed", onChange: (e: { target: { value: string } }) => set(key, e.target.value), "aria-required": true, "aria-invalid": errors[key] ? true : undefined, "aria-describedby": errors[key] ? `s-${key}-error` : undefined } as const;
+    return (
+    <div className="field inset">
       <label htmlFor={`s-${key}`}>{label}</label>
       {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
-      <input id={`s-${key}`} name={key} type={type} autoComplete={autoComplete} maxLength={max} value={values[key]} readOnly={phase !== "closed"} onChange={(e) => set(key, e.target.value)} aria-required aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `s-${key}-error` : undefined} />
+      {key === "offer" ? <textarea rows={2} placeholder={working.offerHint} {...shared} /> : <input type={type} {...shared} />}
       {errors[key] && <p className="error" id={`s-${key}-error`}>{errors[key]}</p>}
     </div>
-  );
+    );
+  };
 
   return (
     <div ref={page} className="page" data-phase={phase}>
@@ -234,16 +238,16 @@ export function LandingPage() {
               <p>{hero.body}</p>
               </div>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
+            <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="say">{mission.title}</h2>
-              <p className="large">{mission.body.split(/(under-resourced)/).map((t) => (t === "under-resourced" ? <span key={t} style={{ whiteSpace: "nowrap" }}>{t}</span> : t))}</p>
+              <p className="large">{mission.body}</p>
               <p className="turn">{mission.turn}</p>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
+            <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="big raise"><span>{lead}</span> <span>{lift}</span></h2>
               <p className="helps"><span className="large">{guides.body}</span>{guides.lines.map((line) => <span key={line}> {line}</span>)}</p>
             </div></div></section>
-            <section className="stop" data-step=""><div className="pin"><div className="step poster-set">
+            <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="fit">{who.title.map((line) => <span key={line}>{line} </span>)}</h2>
               <p className="large">{who.body}</p>
               <p className="turn">{who.turn}</p>
@@ -261,10 +265,11 @@ export function LandingPage() {
                 {input("name", sign.name, "text", "name", 90)}
                 {input("email", sign.email, "email", "email", 120)}
                 {input("work", sign.work, "text", "organization-title", 120)}
+                {input("offer", sign.offer, "", "off", 600)}
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 3 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
+                <p className="promise" data-lit={done === 4 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a>{paused && <button type="button" onClick={() => setStill(false)}>Play motion</button>}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>
@@ -278,7 +283,7 @@ export function LandingPage() {
             <p className="next"><a className="btn" href="#poster"><span className="leaf">{working.getPoster}</span></a></p>
           </section>
         )}
-        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved}>
+        {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} offer={values.offer.trim()} id={saved}>
           <section className="pass" aria-labelledby="pass-title">
             <h2 id="pass-title">{signed.ask}</h2>
             <button type="button" className="btn quiet" onClick={share}><span className="leaf">{copied ? working.copied : signed.share}</span></button>

@@ -6,8 +6,8 @@ import type { Stroke } from "./ink";
 import { makePoster, POSTER } from "./poster";
 
 /** After signing: a poster to keep, and optional answers that help match the guide with a student. */
-export function After({ name, work, strokes, details, id, children }: { name: string; work: string; strokes: Stroke[]; details: Details; id: string | undefined; children: ReactNode }) {
-  return <div className="after"><Poster name={name} work={work} strokes={strokes} />{children}{id && <Match details={details} id={id} />}</div>;
+export function After({ name, work, strokes, details, offer, id, children }: { name: string; work: string; strokes: Stroke[]; details: Details; offer: string; id: string | undefined; children: ReactNode }) {
+  return <div className="after"><Poster name={name} work={work} strokes={strokes} />{children}{id && <Match details={details} offer={offer} id={id} />}</div>;
 }
 
 function Poster({ name, work, strokes }: { name: string; work: string; strokes: Stroke[] }) {
@@ -51,10 +51,11 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
   );
 }
 
-type Key = "location" | "phone" | "website" | "offer";
+type Key = "location" | "phone" | "website";
 
-function Match({ details, id }: { details: Details; id: string }) {
-  const [v, setV] = useState<Record<Key, string>>({ location: "", phone: "", website: "", offer: "" });
+/** The update replaces the first signup, so it carries the answer given at the door. */
+function Match({ details, offer, id }: { details: Details; offer: string; id: string }) {
+  const [v, setV] = useState<Record<Key, string>>({ location: "", phone: "", website: "" });
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [failed, setFailed] = useState("");
@@ -72,7 +73,7 @@ function Match({ details, id }: { details: Details; id: string }) {
     const bad = next.phone ? "phone" : next.website ? "website" : "";
     if (bad) { form.querySelector<HTMLElement>(`[name=${bad}]`)?.focus(); return; }
     setState("sending");
-    const result = await submitJoin({ ...buildPayload("guide", [], full), location: v.location.trim(), offer: v.offer.trim(), update: id }, fetch, () => {});
+    const result = await submitJoin({ ...buildPayload("guide", [], full), location: v.location.trim(), offer, update: id }, fetch, () => {});
     if (result.kind === "error") { setState("idle"); setErrors({ phone: result.fieldErrors.phone, website: result.fieldErrors.website }); setFailed(more.failed); return; }
     setState("done");
   }
@@ -82,7 +83,7 @@ function Match({ details, id }: { details: Details; id: string }) {
     return (
       <div className="field">
         <label htmlFor={`m-${key}`}>{label}</label>
-        {key === "offer" ? <textarea rows={3} {...shared} /> : <input {...props} {...shared} />}
+        <input {...props} {...shared} />
         {errors[key] && <p className="error" id={`m-${key}-error`}>{errors[key]}</p>}
       </div>
     );
@@ -97,7 +98,6 @@ function Match({ details, id }: { details: Details; id: string }) {
           {field("location", more.location, 120, { autoComplete: "address-level2" })}
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
-          {field("offer", more.offer, 600)}
           <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
           <p className="note"><a href="/privacy">{privacyCopy.footerLink}</a></p>
           <p className="error" role="alert">{failed}</p>
