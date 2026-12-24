@@ -2,6 +2,15 @@
 
 Official repository for **Higher Ceiling** ([higherceiling.org](https://higherceiling.org)) — helping students in grades 10–12 find a path, build a skill, and take a real first step after high school, then staying with them for the first year.
 
+## The site is gated
+
+Right now higherceiling.org is one landing page (`src/launch/`) that gauges interest from mentors, guides, employers, and supporters. The full site (`src/site/`, `src/join/`) is kept in the code but is not built or published. Every address shows the landing page except `/privacy`. Old links such as `/join?role=mentor` open the landing page at its form with that role chosen.
+
+- `npm run build` builds the landing page.
+- `npm run build:full` builds and tests the full site.
+- To reopen the full site, set `FULL_SITE=true` as a build variable in Cloudflare Pages and redeploy.
+- Signups are saved in the same `INTEREST` KV namespace as before. `involvement` says which role they chose, including the new `guide`.
+
 ## Site
 
 `higherceiling.org` is a static Vite + React app for Cloudflare Pages.

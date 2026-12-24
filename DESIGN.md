@@ -53,3 +53,12 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 ## Ship bar
 
 `npm run build` runs types, copy rules, unit tests and the deploy contract. No sideways scroll from 360px. No axe violations. Form fields never reach analytics.
+
+## Landing page (while the site is gated)
+
+`src/launch/` has its own look and does not load the full site's styles.
+
+- **Idea:** the doorframe where a family marks a child's height. The student grows a year at a time as you scroll, a mentor makes each mark, and the door opens wider. Signing up writes your own name on the frame.
+- **Color:** wall yellow `#ffcb52`, white frame, ink `#1c1a18`, door blue `#2456a6`, green `#146350`. Each way to help has its own color.
+- **Type:** Bricolage Grotesque for everything you read. Reenie Beanie is pencil, so it appears only on the frame.
+- **Copy:** the program hasn't started, so describe it as planned ("will"). Never show made-up signup counts or names on the frame.

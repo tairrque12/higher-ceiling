@@ -1,4 +1,4 @@
-/** Display copy for the six involvement ids. Stored values stay student, family, mentor, host, school, supporter. */
+/** Display copy for the involvement ids. Stored values stay student, family, mentor, guide, host, school, supporter. */
 
 export const CONTACT_EMAIL = "info@higherceiling.org";
 
@@ -6,6 +6,7 @@ export const ROLE_COPY = {
   student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll contact you and your parent or guardian about what comes next." },
   family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll contact you about the first cohort and how your student can apply." },
   mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll contact you about mentoring, including the background check and training." },
+  guide: { label: "Guide", roleLine: "An afternoon with you could show a student something they’ve never seen.", nextStep: "We’ll contact you about what you’d like to share and when it would fit into our first cohort." },
   host: { label: "Employer", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll follow up about what students could do with you, such as a visit, work experience, or an interview." },
   school: { label: "School or coach", roleLine: "You may know a student who hasn’t found a direction yet.", nextStep: "We’ll contact you about how to connect students with our first cohort." },
   supporter: { label: "Donor or supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll follow up with ways to help launch our first cohort." },

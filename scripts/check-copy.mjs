@@ -45,7 +45,7 @@ for (const file of targets) {
   }
 }
 
-for (const file of ["src/copy.ts", "src/site/content.ts"]) {
+for (const file of ["src/copy.ts", "src/site/content.ts", "src/launch/content.ts"]) {
   const copy = fs.readFileSync(path.join(root, file), "utf8");
   if (copy.includes("!")) failures.push(`${file}: exclamation mark`);
   if (/\b0\d\b/.test(copy)) failures.push(`${file}: leading zero`);

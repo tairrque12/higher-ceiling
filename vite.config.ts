@@ -1,8 +1,19 @@
+import fs from "node:fs";
 import react from "@vitejs/plugin-react";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { nextStep, validateInterest } from "./src/interest/schema.ts";
+
+/** The site is gated behind the landing page. `FULL_SITE=true` builds the full site instead. */
+const FULL_SITE = process.env.FULL_SITE === "true";
+
+function fullSiteHead(): Plugin {
+  return {
+    name: "full-site-head",
+    transformIndexHtml: { order: "pre", handler: () => fs.readFileSync(new URL("./index.full.html", import.meta.url), "utf8") },
+  };
+}
 
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -63,9 +74,9 @@ function interestApi(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), interestApi()],
+  plugins: [react(), interestApi(), ...(FULL_SITE ? [fullSiteHead()] : [])],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: { "#app": fileURLToPath(new URL(FULL_SITE ? "./src/App.tsx" : "./src/launch/LaunchApp.tsx", import.meta.url)), "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   build: {
     outDir: "dist",
