@@ -19,7 +19,7 @@ export const launch = {
   },
   who: {
     title: ["We’re looking for founding guides who are", "great at what they do", "and remember what it took."],
-    body: "No degree required. If you’re serious about mentoring, we’ll pair you with a student whose path is similar to yours. Show them the work, share what you’ve learned, and help them take their first real step.",
+    body: "No degree required. If you’re serious about mentoring, we’ll pair you with a student who’s interested in a path similar to yours. Show them the work, share what you’ve learned, and help them take their first real step.",
     turn: "When one student makes\u00a0it, the next one believes.",
   },
   founder: {
