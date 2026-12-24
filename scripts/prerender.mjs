@@ -38,18 +38,18 @@ try {
   fs.writeFileSync(file, template.replace("<!--app-->", html));
   if (!html.includes(FULL_SITE ? "What you see changes what you think is possible." : "Now open one for a student.")) throw new Error("prerender missed the headline");
 
-  // While the site is gated there is no join page: Pages answers /join with the landing page, which has the form.
+  // Pages serves folder indexes at the trailing-slash URL, and /join redirects there.
   if (FULL_SITE) writeRoute(template, loaded.render("/join"), {
     dir: path.resolve("dist/join"),
     title: "Apply or get involved | Higher Ceiling",
     description:
       "Apply to Higher Ceiling as a student, or join as a mentor, employer, school, or donor. The program is free for students in grades 10–12.",
-    url: "https://higherceiling.org/join",
+    url: "https://higherceiling.org/join/",
   });
 
   if (FULL_SITE) {
     const sitemap = path.resolve("dist/sitemap.xml");
-    fs.writeFileSync(sitemap, fs.readFileSync(sitemap, "utf8").replace("</urlset>", "  <url>\n    <loc>https://higherceiling.org/join</loc>\n  </url>\n</urlset>"));
+    fs.writeFileSync(sitemap, fs.readFileSync(sitemap, "utf8").replace("</urlset>", "  <url>\n    <loc>https://higherceiling.org/join/</loc>\n  </url>\n</urlset>"));
   }
 
   writeRoute(template, loaded.render("/privacy"), {
@@ -74,11 +74,15 @@ try {
     }
     // Pictures that belong to the gated full site are not published with the landing page.
     for (const extra of ["images", "landing", "brain", "og-image.png", "apple-touch-icon.png", "favicon.svg"]) fs.rmSync(path.join("dist", extra), { recursive: true, force: true });
+    // Old /join links still open the landing form. A real join/index.html makes /join/ a 200
+    // and /join a redirect, instead of the homepage fallback. Canonical stays the home page.
+    fs.mkdirSync("dist/join", { recursive: true });
+    fs.copyFileSync("dist/index.html", "dist/join/index.html");
   }
   const today = new Date().toISOString().slice(0, 10);
   fs.writeFileSync("dist/sitemap.xml", fs.readFileSync("dist/sitemap.xml", "utf8").replace("<loc>https://higherceiling.org/</loc>", `<loc>https://higherceiling.org/</loc>\n    <lastmod>${today}</lastmod>`));
 
-  console.log(`prerendered ${html.length} characters, ${FULL_SITE ? "/join, " : ""}and /privacy`);
+  console.log(`prerendered ${html.length} characters, /join, and /privacy`);
 } finally {
   await vite.close();
 }
