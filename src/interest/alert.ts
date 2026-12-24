@@ -12,7 +12,7 @@ const QUESTION = "What they could help a student see, learn, or do";
  * An application comes from a minor, so their school, guardian and answers stay out of email.
  */
 export function renderAlert(record: InterestRecord, { updating, test }: AlertKind, site: string = SITE): { subject: string; text: string; html: string } {
-  const role = INVOLVEMENT.find((item) => item.id === record.involvement)?.label ?? "Signup";
+  const role = INVOLVEMENT.find((item) => item.id === record.involvement)?.label.replace("Host", "Employer") ?? "Signup";
   const name = `${record.firstName} ${record.lastName}`.trim();
   const work = record.field ? `, ${record.field}` : "";
   const subject = `${test ? "[Test] " : ""}${updating ? "More from" : `New ${role.toLowerCase()}:`} ${name}${work}`;
@@ -28,14 +28,14 @@ export function renderAlert(record: InterestRecord, { updating, test }: AlertKin
     ["Interests", record.interests.join(", ")],
   ];
   const given = rows.filter(([, value]) => value);
-  const student = "This is a student application. The rest of their answers are saved with the signup, not in this email.";
+  const student = "This is a student. The adult they named and any other answers are saved with the signup, not in this email.";
   const lines = [`Name: ${name}`, `Role: ${role}`, ...(record.field ? [`Job title: ${record.field}`] : []), ...(record.offer ? ["", `${QUESTION}:`, record.offer, ""] : []), ...given.map(([label, value]) => `${label}: ${value}`)];
   if (record.involvement === "student") lines.push("", student);
   if (record.email) lines.push("", `Reply to this email to write to ${record.firstName}.`);
 
   const cell = "padding:12px 0;border-top:1px solid #4a4038;vertical-align:top;";
   const details = given.map(([title, value, href]) => `<tr><td style="${cell}font-family:${READ};font-size:15px;line-height:1.5;color:#d9d2c9;width:38%;padding-right:12px;">${escapeHtml(title)}</td><td style="${cell}font-family:${READ};font-size:17px;line-height:1.4;color:#ffffff;overflow-wrap:anywhere;">${href ? link(href, value!) : escapeHtml(value!)}</td></tr>`).join("");
-  const kicker = `${test ? "Test signup. " : ""}${updating ? `${record.firstName} answered more questions` : `New ${role.toLowerCase()} on the door`}`;
+  const kicker = `${test ? "Test signup. " : ""}${updating ? `${record.firstName} answered more questions` : `New ${role.toLowerCase()}${record.involvement === "guide" ? " on the door" : ""}`}`;
   const quote = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fff6e4" style="padding:22px 24px 24px;background-color:#fff6e4;border-left:6px solid #ffb64d;">${label(QUESTION, "#7a4a08")}<p style="margin:0;font-family:${READ};font-size:21px;line-height:1.45;color:#241a10;overflow-wrap:anywhere;">${escapeHtml(record.offer ?? "")}</p></td></tr></table>`;
   const html = shell({
     title: subject,

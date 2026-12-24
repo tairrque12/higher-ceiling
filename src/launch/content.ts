@@ -73,6 +73,29 @@ export const posterWords = {
   failed: "Your browser couldn’t make the poster. Your name is still saved.",
   again: "Try again",
 } as const;
+/** For everyone who isn't a guide. New wording, not yet part of the approved copy. */
+export const others = {
+  link: ["Not a guide?", "Tell us who you are."],
+  title: "Tell us who you are.",
+  roles: [
+    { id: "student", label: "I’m a student", organization: "" },
+    { id: "family", label: "I’m a parent or guardian", organization: "" },
+    { id: "school", label: "I work at a school", organization: "School (optional)" },
+    { id: "host", label: "I’m an employer", organization: "Company (optional)" },
+    { id: "supporter", label: "I want to help another way", organization: "" },
+  ],
+  studentNote: "Ask a parent or guardian before you send this.",
+  name: "Your name",
+  email: "Your email",
+  adult: "Parent, guardian, or school contact",
+  contact: "Their phone number or email",
+  adultError: "Enter the name of an adult we can contact.",
+  contactError: "Enter their phone number or email.",
+  send: "Send",
+  close: "Close",
+  thanks: (first: string) => `Thank you, ${first}.`,
+  notEmailed: "Your details are saved, but the confirmation email didn’t send. You don’t need to send them again.",
+} as const;
 export const more = {
   title: "Help us match you",
   body: "All optional. Your answers help us find the right student for you.",
