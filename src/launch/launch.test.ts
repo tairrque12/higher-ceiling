@@ -4,7 +4,7 @@ import { conversionEventForInvolvement, VOLUNTEER_SIGNUP_SUBMITTED } from "../an
 import { renderConfirmation } from "../interest/confirmation.ts";
 import { validateInterest } from "../interest/schema.ts";
 import { buildPayload, emptyDetails } from "../join/submit.ts";
-import { align, cover, matrix, onWall, opening, panel, project, walk, walked, type Point, type View } from "./camera.ts";
+import { align, cover, invert, leaf, matrix, onWall, opening, panel, project, walk, walked, type Point, type View } from "./camera.ts";
 import { splitName } from "./content.ts";
 import { strokePath } from "./ink.ts";
 import { centered, workLines } from "./poster.ts";
@@ -51,6 +51,15 @@ describe("the camera", () => {
         const w = m[3]! * x + m[7]! * y + m[15]!;
         near((m[0]! * x + m[4]! * y + m[12]!) / w, corners[i]![0], 0.05); near((m[1]! * x + m[5]! * y + m[13]!) / w, corners[i]![1], 0.05);
       });
+    }
+  });
+  it("finds the same spot on the door in every picture of the swing", () => {
+    for (const view of VIEWS) for (const k of [0, 0.4, 1]) {
+      const s = opening(view, k), to = leaf(view, s, s.angle), back = invert(to);
+      const run = (m: number[], [x, y]: Point): Point => { const w = m[2]! * x + m[5]! * y + m[8]!; return [(m[0]! * x + m[3]! * y + m[6]!) / w, (m[1]! * x + m[4]! * y + m[7]!) / w]; };
+      const a = (-s.angle * Math.PI) / 180, knob = project(view, s, [0.494 - 0.492 * Math.cos(a), 0.03 - 0.492 * Math.sin(a), 1.052]), at = run(to, [0.5, 0.5]);
+      near(at[0], knob[0]); near(at[1], knob[1]);
+      const [x, y] = run(back, at); near(x, 0.5); near(y, 0.5);
     }
   });
   it("keeps words on the wall while the visitor walks", () => {

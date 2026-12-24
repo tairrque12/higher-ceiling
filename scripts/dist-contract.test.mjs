@@ -241,9 +241,10 @@ gated("the gate: only the landing page and the privacy notice are published", ()
 gated("the landing page works before scripts load: every approved line, in order, and the form", () => {
   const html = read("index.html").replace(/&#x27;/g, "'").replace(/<\/?span>/g, "");
   const order = [
-    "Coming soon", "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Our mission", "Guides make that happen.",
-    "Guides are mentors who raise the ceiling.", "Who we’re looking for", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Sign now. Decide after we talk.",
+    "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Students can’t aim for work they’ve never seen.", "Guides make that happen.",
+    "Guides are mentors who raise the ceiling.", "great at what they do", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Sign now. Decide after we talk.",
   ];
+  assert.ok(html.includes("Coming soon"));
   const body = html.slice(html.indexOf("<main"));
   let from = 0;
   for (const text of order) { const at = body.indexOf(text, from); assert.ok(at >= 0, `missing or out of order: ${text}`); from = at; }
@@ -258,8 +259,8 @@ gated("the landing page preloads one font, and its icons, share card, and every 
   for (const file of ["launch-og.png", "launch-icon.svg", "launch-touch-icon.png"]) assert.ok(html.includes(file) && exists(file), file);
   const shots = JSON.parse(fs.readFileSync("src/launch/shots.json", "utf8"));
   for (const view of ["wide", "tall"]) {
-    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/v2/${view}/k${i}.webp`), `${view} k${i}`);
-    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/v2/${view}/o${i}.webp`), `${view} o${i}`);
+    for (let i = 0; i < shots.keys; i++) assert.ok(exists(`door/${shots[view].folder}/k${i}.webp`), `${view} k${i}`);
+    for (let i = 0; i < shots.openFrames; i++) assert.ok(exists(`door/${shots[view].folder}/o${i}.webp`), `${view} o${i}`);
   }
-  assert.match(cc("/door/v2/wide/k0.webp"), /immutable/);
+  assert.match(cc(`/door/${shots.tall.folder}/k0.webp`), /immutable/);
 });

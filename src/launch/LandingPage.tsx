@@ -3,13 +3,13 @@ import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, still } from "@/site/motion";
-import { onWall, smooth, walked } from "./camera";
+import { edges, onWall, smooth, walked } from "./camera";
 import { After } from "./After";
 import { Links, Mark } from "./Chrome";
 import { EMAIL, launch, splitName, working } from "./content";
 import type { Stroke } from "./ink";
 import { Signature } from "./Signature";
-import { Stage } from "./stage";
+import { frameUrl, Stage, viewFor } from "./stage";
 
 type Key = "name" | "email" | "work";
 type Errors = Partial<Record<Key, string>>;
@@ -46,6 +46,8 @@ export function LandingPage() {
   useEffect(() => {
     if (!canvas.current || !plate.current) return;
     const s = (stage.current = new Stage({ canvas: canvas.current, name: plate.current, still, onWalk: (u, view, w, h) => {
+      // The name lives on the ceiling, so it shrinks as the ceiling passes overhead.
+      page.current?.style.setProperty("--head", `${view === "wide" ? Math.round(Math.min(200, edges(view, w, h, u)[0])) : 0}px`);
       if (!page.current?.classList.contains("pinned")) return;
       const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
       const last = pins.length - 1;
@@ -69,8 +71,10 @@ export function LandingPage() {
     // Words stay on the wall only when every step fits the screen. Otherwise the page scrolls like any other.
     const fitPins = () => {
       const root = page.current; if (!root) return;
+      const [ceiling, floor] = edges(viewFor(innerWidth, innerHeight), innerWidth, innerHeight, 0);
+      root.style.setProperty("--ceiling", `${Math.round(ceiling)}px`); root.style.setProperty("--floor", `${Math.round(innerHeight - floor)}px`);
       root.classList.add("pinned");
-      const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.scrollHeight <= innerHeight + 1; });
+      const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
       root.classList.toggle("pinned", fits && !still());
       if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin").forEach((el) => el.removeAttribute("style"));
     };
@@ -177,36 +181,41 @@ export function LandingPage() {
     <div ref={page} className="page" data-phase={phase}>
       {closed && <a className="skip" href="#sign">{hero.cta}</a>}
       <div className="stage">
-        <picture><source media="(max-aspect-ratio: 105/100)" srcSet="/door/v2/tall/k0.webp" /><img src="/door/v2/wide/k0.webp" alt="" width={1600} height={1000} fetchPriority="low" /></picture>
+        <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
         <Signature name={values.name} work={values.work} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>
       <header className="top">
         <Mark />
+        {closed && <p className="soon" data-gone={near || arrived ? "" : undefined}>{hero.soon}</p>}
         <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_header" })}><span className="leaf">{hero.cta}</span></a>
       </header>
       <main>
         {closed ? (
           <>
             <section className="stop" data-step=""><div className="pin"><div className="step hero">
-              <p className="soon">{hero.soon}</p>
-              <h1>{hero.title}</h1>
-              <p className="turn">{hero.turn}</p>
-              <p>{hero.body}</p>
+              <div className="wall">
+                <h1><span>Who opened</span> <span>the door for you?</span></h1>
+                <p className="turn">{hero.turn}</p>
+              </div>
+              <div className="floor">
               <a className="btn" href="#sign" onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_hero" })}><span className="leaf">{hero.cta}</span></a>
+              <p>{hero.body}</p>
+              </div>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
-              <h2>{mission.title}</h2>
+              <h2 className="say">{mission.title}</h2>
               <p className="large">{mission.body}</p>
               <p className="turn">{mission.turn}</p>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="big raise"><span>{lead}</span> <span>{lift}</span></h2>
-              <p className="large">{guides.body}</p>
+              <p className="helps"><span className="large">{guides.body}</span>{guides.lines.map((line) => <span key={line}> {line}</span>)}</p>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
-              <h2>{who.title}</h2>
-              {who.body.map((p) => <p key={p}>{p}</p>)}
+              <h2 className="fit">{who.title.map((line) => <span key={line}>{line} </span>)}</h2>
+              <p className="large">{who.body}</p>
+              <p className="turn">{who.turn}</p>
             </div></div></section>
             <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
               <h2 className="big" id="sign-title">{sign.title}</h2>

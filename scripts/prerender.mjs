@@ -36,7 +36,7 @@ try {
   const template = fs.readFileSync(file, "utf8");
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
-  if (!html.includes(FULL_SITE ? "What you see changes what you think is possible." : "Who opened the door for you?")) throw new Error("prerender missed the headline");
+  if (!html.includes(FULL_SITE ? "What you see changes what you think is possible." : "Now open one for a student.")) throw new Error("prerender missed the headline");
 
   // While the site is gated there is no join page: Pages answers /join with the landing page, which has the form.
   if (FULL_SITE) writeRoute(template, loaded.render("/join"), {

@@ -70,12 +70,16 @@ html:not(.is-still) .plate { animation: mount 0.6s cubic-bezier(0.2, 0.8, 0.2, 1
 html:not(.is-still) .hand i { animation: wait 1.3s steps(2, jump-none) infinite; }
 @keyframes wait { from { opacity: 1; } to { opacity: 0.12; } }
 
-.top { position: fixed; z-index: 10; inset: 0 0 auto; height: var(--bar); padding: 0 var(--gut); display: flex; align-items: center; justify-content: space-between; }
+.top { --band: max(var(--bar), var(--head, 0px)); position: fixed; z-index: 10; inset: 0 0 auto; height: var(--band); padding: 0 var(--gut); display: flex; align-items: center; justify-content: space-between; }
 /* Keeps scrolling text from tangling with the name */
 .top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -28px; background: linear-gradient(rgb(40 39 41 / 0.96) 55%, transparent); pointer-events: none; }
 .page[data-phase="opening"] .top::before, .page[data-phase="open"] .top::before { opacity: 0; }
-.mark { white-space: nowrap; display: flex; align-items: center; gap: 12px; min-height: 44px; font: 400 2.0625rem/1 Gothic, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.015em; text-decoration: none; }
-.mark i { width: 6px; height: 27px; background: var(--light); box-shadow: 0 0 14px rgb(255 178 77 / 0.75); }
+/* The name is stacked like a poster and stands on the ceiling's edge, held up by its line of light. */
+.mark { position: relative; display: grid; align-content: center; min-height: 44px; padding-left: 0.5em; font: 400 calc(var(--band) * 0.33)/0.88 Gothic, Impact, sans-serif; text-transform: uppercase; text-decoration: none; }
+.mark span { display: block; } .mark span:first-of-type { letter-spacing: 0.0525em; }
+.mark i { position: absolute; left: 0; top: 50%; width: 0.16em; height: 1.6em; margin-top: -0.83em; background: var(--light); box-shadow: 0 0 0.5em rgb(255 178 77 / 0.75); }
+.soon { position: absolute; right: var(--gut); top: 50%; translate: 0 -50%; color: var(--light); font: 400 calc(var(--band) * 0.33)/0.88 Gothic, Impact, sans-serif; text-transform: uppercase; transition: opacity 0.35s; }
+.soon[data-gone] { opacity: 0; }
 
 main { position: relative; pointer-events: none; }
 main section > *, .after, .signed > * { pointer-events: auto; }
@@ -93,24 +97,36 @@ main section > *, .after, .signed > * { pointer-events: auto; }
 .pinned .stop:first-child .pin { opacity: var(--seen, 1); }
 .pinned .pin:not([data-on]) .step > * { pointer-events: none; }
 .step[hidden] { display: none; }
-.step p { max-width: 33em; text-wrap: pretty; }
-.step .turn { color: var(--light); font-size: clamp(2rem, min(4vw, 7vh), 4rem); max-width: none; line-height: 0.95; }
+.step p { max-width: 33em; text-wrap: pretty; } .step .turn, .step .large { text-wrap: balance; }
+.step .turn { color: var(--light); font-size: clamp(1.875rem, min(3.1vw, 6vh), 3.75rem); max-width: none; line-height: 0.95; }
 /* Lit from the door's side */
 .step h1, .step h2 { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
 h1, h2.big, .big { font-size: clamp(4rem, min(12.4vw, 18.6vh), 14rem); }
-.hero h1 { max-width: 3.72em; font-size: clamp(4rem, min(12.4vw, (100vh - 474px) / 2.66), 14rem); }
+/* The question is on the wall and the invitation is on the floor, wherever those fall on this screen. */
+.hero { width: auto; margin-right: var(--gut); padding: max(var(--bar), var(--ceiling, 14vh)) 0 0; justify-content: flex-start; gap: 0; }
+.wall { flex: 1; display: grid; align-content: center; gap: 0.6rem; padding-block: 16px; }
+.hero h1 { font-size: clamp(3.75rem, min(9.6vw, 20vh), 13rem); } .hero h1 span { display: block; }
+.hero .turn { font-size: clamp(2.25rem, min(5.3vw, 11vh), 7.2rem); }
+.floor { min-height: max(var(--floor, 15vh), 74px); padding-block: 4px; display: flex; align-items: center; gap: clamp(24px, 2.6vw, 44px); }
+.floor p { text-wrap: balance; max-width: 23em; font-size: clamp(1.0625rem, 1.45vw, 1.5rem); line-height: 1.35; }
 h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 /* "Raise the ceiling": the letters grow and push the line above them up */
 .step h2.raise { background: none; color: #fff; font-size: clamp(2.75rem, min(5.2vw, 10vh), 7rem); }
 .raise span { display: block; }
 .raise span + span { font-size: 1.72em; line-height: 0.9; margin-top: 0.05em; white-space: nowrap; transform: scaleY(var(--rise, 1)); transform-origin: 0 100%; color: var(--light); }
 .raise span:first-child { transform: translateY(calc((1 - var(--rise, 1)) * 1.55em)); }
-.large { font-size: clamp(1.1875rem, 1.6vw, 1.5625rem); line-height: 1.45; }
-.soon { color: var(--light); font-weight: 650; margin-bottom: -8px; }
-.hero .btn { margin-top: 8px; }
+.large { font-size: clamp(1.1875rem, 1.7vw, 1.75rem); line-height: 1.4; }
+.floor .btn { flex: none; min-height: min(72px, max(56px, var(--floor, 90px) - 16px)); }
+/* One line per breath */
+.step h2.say { font-size: clamp(3.25rem, min(6.9vw, 13.5vh), 9rem); }
+.step h2.fit { font-size: clamp(2.25rem, min(3.75vw, 7vh), 5rem); }
+.fit span { display: block; } .fit span:nth-child(2) { font-size: 1.72em; line-height: 0.9; margin-block: 0.02em 0.06em; white-space: nowrap; }
+.step .helps { max-width: none; margin-top: 10px; }
+.helps span { display: block; } .helps span + span { font: 400 clamp(1.875rem, min(3.1vw, 6vh), 3.75rem)/1.12 Gothic, Impact, sans-serif; text-transform: uppercase; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
+.helps span:nth-child(3) { --n: 1; } .helps span:nth-child(4) { --n: 2; }
 
 .sign { width: min(41vw, 36rem); gap: 18px; }
-.sign .big { font-size: clamp(4rem, min(8.8vw, 17vh), 10rem); }
+.sign .big { font-size: clamp(4rem, min(8.8vw, 17vh), 10rem); white-space: nowrap; }
 form { width: 100%; display: grid; gap: 18px; }
 form .btn { justify-self: start; margin-top: 8px; }
 .field label { display: block; font-weight: 650; margin-bottom: 8px; }
@@ -131,7 +147,7 @@ form .btn { justify-self: start; margin-top: 8px; }
 .trap { position: absolute; left: -9999px; }
 
 .signed { overflow-anchor: none; }
-.signed .big { font-size: clamp(3.5rem, min(9vw, 15.5vh), 10rem); max-width: 4.6em; overflow-wrap: anywhere; }
+.signed .big { font-size: clamp(3.25rem, min(7.4vw, 13.5vh), 9rem); max-width: 6.6em; overflow-wrap: anywhere; }
 .signed h1:focus { outline: none; }
 html:not(.is-still) .signed > * { animation: arrive 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 html:not(.is-still) .signed > :nth-child(n + 2) { animation-delay: 0.35s; }
@@ -160,13 +176,18 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   body { font-size: 1.0625rem; line-height: 1.48; }
   .stage img { object-position: 50% 100%; }
   .step { width: auto; margin-inline: var(--gut); padding: var(--bar) 0 16px; gap: 14px; }
-  .hero, .sign, .signed { justify-content: flex-start; padding-top: calc(var(--bar) + 1.5svh); }
+  .step { justify-content: flex-start; padding-top: calc(var(--bar) + 2.5svh); }
   h1, h2.big, .big { font-size: min(23.5vw, 12.5svh); }
-  .hero h1 { max-width: none; font-size: min(18.2vw, 12svh); }
+  .hero { margin-right: var(--gut); gap: 14px; }
+  .wall { flex: none; padding: 0; gap: 10px; }
+  .hero h1 { font-size: min(18.4vw, 12svh); } .hero h1 span { display: inline; }
+  .floor { min-height: 0; padding: 0; flex-direction: column-reverse; align-items: flex-start; gap: 18px; } .floor p { font-size: inherit; line-height: inherit; max-width: 24em; }
+  .step h2.say { font-size: min(15.6vw, 9svh); }
+  .step h2.fit { font-size: min(7.7vw, 5svh); }
+  .helps span + span { font-size: min(7.6vw, 4.6svh); }
   h2 { font-size: min(19vw, 10.5svh); }
   .step h2.raise { font-size: min(10vw, 8svh); }
-  .step .turn { font-size: min(9.4vw, 5.4svh); }
-  .soon { margin-bottom: -4px; }
+  .step .turn { font-size: min(8.4vw, 5svh); } .hero .turn { font-size: min(9.7vw, 6svh); }
   .btn { min-height: 66px; font-size: 2.125rem; }
   .btn.small { font-size: 1.4375rem; }
   .hand { top: 175px; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -185,9 +206,9 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .field label { margin-bottom: 4px; }
   .field input { min-height: 50px; }
 }
-@media (max-width: 379px) { .mark { font-size: 1.6875rem; gap: 9px; } .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
+@media (max-width: 379px) { .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
 @media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 18svh; } .sign form { gap: 6px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
-@media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } .hero .btn { margin-top: 4px; } .hero h1 { font-size: min(12.4vw, 17.4vh); } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
+@media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
 @media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
 .is-still *, .is-still *::before { transition: none !important; }
 @media (max-width: 699px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: 27svh; } .signature:has(.plate) .hand { transform: translate(48px, -22px) rotate(-5deg) scale(0.88); } .plate { top: 508px; } }

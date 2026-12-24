@@ -5,7 +5,7 @@ import { EMAIL } from "./content";
 
 /** The mark is the line of light at the edge of the door. */
 export function Mark() {
-  return <a className="mark" href="/" aria-label="Higher Ceiling, home"><i aria-hidden="true" />Higher Ceiling</a>;
+  return <a className="mark" href="/" aria-label="Higher Ceiling, home"><i aria-hidden="true" /><span>Higher</span> <span>Ceiling</span></a>;
 }
 
 export function Links() {
