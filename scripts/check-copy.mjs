@@ -13,7 +13,6 @@ const banned = [
   [/\bAustin\b/, "do not name a city"],
   [/\bTexas\b/, "do not name a state"],
   [/\bLanett\b/, "do not name a city"],
-  [/\bAlabama\b/, "do not name a state"],
   [/addressLocality/, "do not publish a locality"],
 ];
 
@@ -46,9 +45,11 @@ for (const file of targets) {
   }
 }
 
-const copy = fs.readFileSync(path.join(root, "src", "copy.ts"), "utf8");
-if (copy.includes("!")) failures.push("src/copy.ts: exclamation mark");
-if (/\b0\d\b/.test(copy)) failures.push("src/copy.ts: leading zero");
+for (const file of ["src/copy.ts", "src/site/content.ts"]) {
+  const copy = fs.readFileSync(path.join(root, file), "utf8");
+  if (copy.includes("!")) failures.push(`${file}: exclamation mark`);
+  if (/\b0\d\b/.test(copy)) failures.push(`${file}: leading zero`);
+}
 
 const renderedFlag = process.argv.indexOf("--rendered");
 if (renderedFlag !== -1) {

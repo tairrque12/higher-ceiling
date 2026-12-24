@@ -33,7 +33,7 @@ describe("handleInterest: stored", () => {
     const body = await read(res);
     assert.equal(body.ok, true);
     assert.equal(body.stored, true);
-    assert.match(body.message, /founding list/);
+    assert.match(body.message, /We have your details/);
     assert.deepEqual([...kv.data.keys()], ["interest:fixed-id"]);
     const record = JSON.parse(kv.data.get("interest:fixed-id")!);
     assert.equal(record.firstName, "Ada");
@@ -59,7 +59,7 @@ describe("handleInterest: stored", () => {
 
   it("stores each supporter funding choice separately or together", async () => {
     const grants = "Help fund student grants and scholarships";
-    const costs = "Help cover Fellowship costs";
+    const costs = "Help cover program costs";
     for (const interests of [[grants], [costs], [grants, costs]]) {
       const kv = memoryKv();
       const response = await handleInterest(post({ ...valid, involvement: "supporter", interests }), { INTEREST: kv }, deps());

@@ -32,7 +32,7 @@ describe("privacy disclosure", () => {
       privacyCopy.contact,
       privacyCopy.footerNotice,
       privacyPageText(),
-      fs.readFileSync(path.join(root, "src/components/PrivacyPage.tsx"), "utf8"),
+      fs.readFileSync(path.join(root, "src/site/PrivacyPage.tsx"), "utf8"),
       fs.readFileSync(path.join(root, "src/analytics/privacy.ts"), "utf8"),
     ].join("\n");
     for (const claim of FORBIDDEN_PRIVACY_CLAIMS) {
@@ -41,8 +41,8 @@ describe("privacy disclosure", () => {
   });
 
   it("is linked from the footer and rendered by PrivacyPage", () => {
-    const footer = fs.readFileSync(path.join(root, "src/components/FooterColophon.tsx"), "utf8");
-    const page = fs.readFileSync(path.join(root, "src/components/PrivacyPage.tsx"), "utf8");
+    const footer = fs.readFileSync(path.join(root, "src/site/Chrome.tsx"), "utf8");
+    const page = fs.readFileSync(path.join(root, "src/site/PrivacyPage.tsx"), "utf8");
     const app = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
     assert.match(footer, /href="\/privacy"/);
     assert.match(footer, /privacyCopy\.footerLink|Privacy/);

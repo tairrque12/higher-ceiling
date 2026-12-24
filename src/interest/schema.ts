@@ -3,6 +3,7 @@ export const INVOLVEMENT = [
   { id: "family", label: "Family", group: "family" },
   { id: "mentor", label: "Mentor", group: "support" },
   { id: "host", label: "Host", group: "support" },
+  { id: "school", label: "School", group: "support" },
   { id: "supporter", label: "Supporter", group: "support" },
 ] as const;
 
@@ -27,6 +28,7 @@ const LEGACY_ROLE: Record<string, InvolvementId> = {
   family: "family",
   mentor: "mentor",
   host: "host",
+  school: "school",
   supporter: "supporter",
 };
 
@@ -40,6 +42,13 @@ export type Interest = {
   graduationYear: string;
   field: string;
   website: string;
+  /** Student application answers. Empty for every other role. */
+  grade: string;
+  school: string;
+  guardianName: string;
+  guardianContact: string;
+  curious: string;
+  referredBy: string;
   /** Labels the person chose on the form. Role-specific, so they are length-limited rather than enumerated. */
   interests: string[];
 };
@@ -55,6 +64,12 @@ export type Field =
   | "graduationYear"
   | "field"
   | "website"
+  | "grade"
+  | "school"
+  | "guardianName"
+  | "guardianContact"
+  | "curious"
+  | "referredBy"
   | "form";
 export type InterestErrors = Partial<Record<Field, string>>;
 
@@ -69,13 +84,14 @@ const WEBSITE_MAX = 200;
 const PHONE_MAX = 30;
 const INTEREST_MAX = 80;
 const INTERESTS_MAX = 12;
+const CURIOUS_MAX = 600;
 const TOO_LONG = "That is too long.";
 const INVOLVEMENT_IDS = new Set<string>(INVOLVEMENT.map((item) => item.id));
 
 const FAMILY =
-  "You're on the founding list. You'll hear when fellowship applications open. If you need us sooner, write info@higherceiling.org.";
+  "We have your details. We'll contact you about our first cohort and what comes next. If you need us sooner, write info@higherceiling.org.";
 const SUPPORT =
-  "You're on the founding list. You'll hear how you can help launch the first chapter cohort. If you need us sooner, write info@higherceiling.org.";
+  "We have your details. We'll contact you about how you can help launch our first cohort. If you need us sooner, write info@higherceiling.org.";
 
 export function involvementGroup(id: InvolvementId): InvolvementGroup {
   return INVOLVEMENT.find((item) => item.id === id)?.group ?? "support";
@@ -150,6 +166,15 @@ export function validateInterest(input: unknown): InterestResult {
   const graduationYear = plain(body.graduationYear);
   const field = plain(body.field);
   const website = plain(body.website);
+  // Only an application carries details about a minor, so other roles never store these.
+  const applying = involvement === "student";
+  const answer = (key: string) => (applying ? plain(body[key]) : "");
+  const grade = answer("grade");
+  const school = answer("school");
+  const guardianName = answer("guardianName");
+  const guardianContact = answer("guardianContact");
+  const curious = answer("curious");
+  const referredBy = answer("referredBy");
   const parsed = readInterests(body.interests);
 
   if (!involvement) errors.involvement = "Choose how you want to be involved.";
@@ -173,12 +198,18 @@ export function validateInterest(input: unknown): InterestResult {
     if (website.length > WEBSITE_MAX) errors.website = TOO_LONG;
     else if (!isHttpUrl(website)) errors.website = "Enter a valid website URL beginning with https://.";
   }
+  if (grade.length > YEAR_MAX) errors.grade = TOO_LONG;
+  if (school.length > ORGANIZATION_MAX) errors.school = TOO_LONG;
+  if (guardianName.length > ORGANIZATION_MAX) errors.guardianName = TOO_LONG;
+  if (guardianContact.length > EMAIL_MAX) errors.guardianContact = TOO_LONG;
+  if (curious.length > CURIOUS_MAX) errors.curious = TOO_LONG;
+  if (referredBy.length > ORGANIZATION_MAX) errors.referredBy = TOO_LONG;
   if (parsed.error) errors.interests = parsed.error;
 
   if (Object.keys(errors).length > 0 || !involvement) return { ok: false, errors };
   return {
     ok: true,
     spam: false,
-    value: { involvement, firstName, lastName, email, phone, organization, graduationYear, field, website, interests: parsed.list },
+    value: { involvement, firstName, lastName, email, phone, organization, graduationYear, field, website, grade, school, guardianName, guardianContact, curious, referredBy, interests: parsed.list },
   };
 }

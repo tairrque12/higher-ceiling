@@ -42,6 +42,12 @@ describe("buildPayload", () => {
       graduationYear: "",
       field: "",
       website: "",
+      grade: "",
+      school: "",
+      guardianName: "",
+      guardianContact: "",
+      curious: "",
+      referredBy: "",
       company: "",
     });
   });
@@ -103,11 +109,11 @@ describe("submitJoin states", () => {
 });
 
 describe("submitButton", () => {
-  it("is disabled while sending and otherwise invites registration", () => {
+  it("is disabled while sending and otherwise says what it does", () => {
     assert.deepEqual(submitButton("sending"), { disabled: true, label: "Sending…" });
     for (const status of ["idle", "error", "success"] as const) {
       assert.equal(submitButton(status).disabled, false);
-      assert.equal(submitButton(status).label, "Register my interest");
+      assert.equal(submitButton(status).label, "Send");
     }
   });
 });
@@ -133,7 +139,7 @@ describe("email notice", () => {
   });
 
   it("treats a missing emailed field as success with no email line and no failure note", async () => {
-    const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, { ok: true, stored: true, message: "You're on the founding list." }), () => {});
+    const result = await submitJoin(buildPayload("student", [], details), fetchReturning(200, { ok: true, stored: true, message: "We have your details." }), () => {});
     assert.equal(result.kind, "success");
     if (result.kind !== "success") return;
     assert.equal(result.stored, true);
@@ -149,20 +155,20 @@ describe("email notice", () => {
 });
 
 describe("role label map", () => {
-  it("shows host as Partner and supporter as Supporter without renaming the stored ids", () => {
-    assert.equal(roleLabel("host"), "Partner");
-    assert.equal(roleLabel("supporter"), "Supporter");
+  it("shows host as Employer and supporter as Donor or supporter without renaming the stored ids", () => {
+    assert.equal(roleLabel("host"), "Employer");
+    assert.equal(roleLabel("supporter"), "Donor or supporter");
     assert.equal(roleLabel("student"), "Student");
     assert.equal(roleLabel("family"), "Parent or guardian");
     assert.equal(roleLabel("mentor"), "Mentor");
-    assert.equal(roles.host.title, "Partner");
+    assert.equal(roles.host.title, "Employer");
     assert.equal(Object.hasOwn(roles, "host"), true);
     assert.equal(Object.hasOwn(roles, "partner"), false);
     assert.equal(Object.hasOwn(ROLE_COPY, "host"), true);
-    assert.equal(foundingLede("student"), "Your interest has been registered. You don’t need to have it figured out.");
-    assert.match(foundingLede("host"), /interest has been registered/);
+    assert.equal(foundingLede("student"), "We have your details. You don’t need to have it figured out.");
+    assert.match(foundingLede("host"), /We have your details/);
     assert.match(ROLE_COPY.host.roleLine, /workplace/);
-    assert.match(ROLE_COPY.host.nextStep, /workplace visit/);
+    assert.match(ROLE_COPY.host.nextStep, /a visit, work experience, or an interview/);
   });
 });
 
@@ -184,7 +190,7 @@ describe("JoinPage source", () => {
 describe("supporter funding interests", () => {
   it("keeps grants and fellowship costs independently selectable and distinct in the payload", () => {
     const grants = "Help fund student grants and scholarships";
-    const costs = "Help cover Fellowship costs";
+    const costs = "Help cover program costs";
     assert.ok((roles.supporter.interests as readonly string[]).includes(grants));
     assert.ok((roles.supporter.interests as readonly string[]).includes(costs));
     assert.ok(interestHelp[grants]);
@@ -192,5 +198,16 @@ describe("supporter funding interests", () => {
     for (const interests of [[grants], [costs], [grants, costs]]) {
       assert.deepEqual(buildPayload("supporter", interests, details).interests, interests);
     }
+  });
+});
+
+describe("student application", () => {
+  it("asks students, and only students, for grade, school and a parent or guardian", () => {
+    const errors = validateDetails(details, "student");
+    assert.deepEqual(Object.keys(errors).sort(), ["grade", "guardianContact", "guardianName", "school"]);
+    for (const role of ["family", "mentor", "host", "school", "supporter"]) assert.deepEqual(validateDetails(details, role), {});
+    const full = { ...details, grade: "11th", school: "Example High", guardianName: "Pat", guardianContact: "5125550100" };
+    assert.deepEqual(validateDetails(full, "student"), {});
+    assert.equal(submitButton("idle", "student").label, "Send my application");
   });
 });

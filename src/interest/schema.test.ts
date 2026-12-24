@@ -36,6 +36,12 @@ describe("validateInterest: accepted submissions", () => {
       graduationYear: "",
       field: "",
       website: "",
+      grade: "",
+      school: "",
+      guardianName: "",
+      guardianContact: "",
+      curious: "",
+      referredBy: "",
       interests: [],
     });
   });
@@ -182,13 +188,47 @@ describe("nextStep", () => {
   it("matches what happens next and names no city", () => {
     const family = nextStep("student");
     const support = nextStep("mentor");
-    assert.match(family, /fellowship applications open/);
+    assert.match(family, /what comes next/);
     assert.match(family, /info@higherceiling.org/);
-    assert.match(support, /first chapter cohort/);
+    assert.match(support, /help launch our first cohort/);
     assert.match(support, /info@higherceiling.org/);
     assert.equal(nextStep("family"), family);
     assert.equal(nextStep("host"), support);
+    assert.equal(nextStep("school"), support);
     assert.equal(nextStep("supporter"), support);
     assert.doesNotMatch(`${family} ${support}`, /Austin|Texas|Lanett|Alabama|tax-exempt|deduction|\bJAG\b/i);
+  });
+});
+
+describe("student application answers", () => {
+  const answers = {
+    grade: "11th",
+    school: " Example High ",
+    guardianName: "Pat  Baker",
+    guardianContact: "pat@example.com",
+    curious: "I don't know yet",
+    referredBy: "Coach",
+  };
+
+  it("keeps them, tidied, for a student", () => {
+    const value = ok({ ...valid, ...answers });
+    assert.equal(value.grade, "11th");
+    assert.equal(value.school, "Example High");
+    assert.equal(value.guardianName, "Pat Baker");
+    assert.equal(value.guardianContact, "pat@example.com");
+    assert.equal(value.curious, "I don't know yet");
+    assert.equal(value.referredBy, "Coach");
+  });
+
+  it("never stores them for any other role", () => {
+    for (const involvement of ["family", "mentor", "host", "school", "supporter"]) {
+      const value = ok({ ...valid, ...answers, involvement });
+      for (const key of Object.keys(answers) as (keyof typeof answers)[]) assert.equal(value[key], "", `${involvement} ${key}`);
+    }
+  });
+
+  it("limits their length", () => {
+    const errors = bad({ ...valid, ...answers, curious: "x".repeat(601), school: "x".repeat(121), guardianContact: "x".repeat(121) });
+    assert.ok(errors.curious && errors.school && errors.guardianContact);
   });
 });

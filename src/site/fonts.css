@@ -1,0 +1,3 @@
+/* Two faces, latin only, self-hosted. Anybody's width axis is what lets headlines stand up. */
+@font-face { font-family: "Anybody Variable"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 50% 150%; src: url("@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Atkinson Hyperlegible Next Variable"; font-style: normal; font-display: swap; font-weight: 200 800; src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations"); }

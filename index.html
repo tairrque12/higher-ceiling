@@ -3,51 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Higher Ceiling — Think Bigger, Dream Bigger.</title>
+    <title>Higher Ceiling: a path, a skill, and a first step after high school</title>
     <script>
       (function () {
         try {
           var d = document.documentElement;
           var q = new URLSearchParams(location.search);
-          var t = q.get("theme");
-          var dark = t === "dark" ? true : t === "light" ? false : matchMedia("(prefers-color-scheme: dark)").matches;
-          d.classList.toggle("dark", dark);
-          var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "reduce";
-          var conn = navigator.connection;
-          var save = !!(conn && conn.saveData);
-          var memory = navigator.deviceMemory || 8;
-          var tier = (q.get("tier") || "").toUpperCase();
-          var paused = reduced;
-          try { paused = paused || localStorage.getItem("rq-motion") === "off"; } catch (e) {}
-          d.classList.toggle("rq-paused", paused);
-          d.dataset.tier = /^[ABC]$/.test(tier) ? tier : reduced || save || memory < 4 ? "C" : "pending";
-          d.toggleAttribute("data-mind-live", !reduced && d.dataset.tier !== "C" && innerHeight > 540);
+          var saved = null;
+          try { saved = localStorage.getItem("hc-motion"); } catch (e) {}
+          var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          d.classList.toggle("is-still", q.get("motion") === "reduce" || saved === "off" || (reduced && saved !== "on"));
+          var gl = document.createElement("canvas").getContext("webgl");
+          d.classList.toggle("is-live", !!gl && innerHeight >= 520);
+          if (gl) { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
         } catch (e) {}
       })();
     </script>
-    <style>html{background:#F7F4EE}html.dark{background:#1B1917}</style>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2" />
-    <meta name="description" content="Higher Ceiling helps high school juniors and seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering." />
+    <style>html{background:#fff}</style>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2" />
+    <meta name="description" content="Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year." />
     <link rel="canonical" href="https://higherceiling.org/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1B1917" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#2b0712" />
     <meta property="og:site_name" content="Higher Ceiling" />
-    <meta property="og:title" content="Higher Ceiling — Think Bigger, Dream Bigger." />
-    <meta property="og:description" content="Higher Ceiling helps high school juniors and seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering." />
+    <meta property="og:title" content="Higher Ceiling: a path, a skill, and a first step after high school" />
+    <meta property="og:description" content="Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://higherceiling.org/" />
     <meta property="og:image" content="https://higherceiling.org/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Higher Ceiling. Think Bigger, Dream Bigger." />
+    <meta property="og:image:alt" content="A student stands in a red room as sunlight comes through the opening ceiling. What you see changes what you think is possible." />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Higher Ceiling — Think Bigger, Dream Bigger." />
-    <meta name="twitter:description" content="Higher Ceiling helps high school juniors and seniors discover what they're good at and decide what to do after graduation. Visit real workplaces, try the work yourself, and get matched with a mentor who's taken the path you're considering." />
+    <meta name="twitter:title" content="Higher Ceiling: a path, a skill, and a first step after high school" />
+    <meta name="twitter:description" content="Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year." />
     <meta name="twitter:image" content="https://higherceiling.org/og-image.png" />
-    <meta name="twitter:image:alt" content="Higher Ceiling. Think Bigger, Dream Bigger." />
+    <meta name="twitter:image:alt" content="A student stands in a red room as sunlight comes through the opening ceiling. What you see changes what you think is possible." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -55,7 +48,7 @@
         "name": "Higher Ceiling",
         "url": "https://higherceiling.org/",
         "email": "info@higherceiling.org",
-        "description": "Higher Ceiling helps high school juniors and seniors discover what they're good at through firsthand exposure and a mentor who's taken the path they're considering."
+        "description": "Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year."
       }
     </script>
   </head>
