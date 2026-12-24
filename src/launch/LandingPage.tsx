@@ -313,6 +313,7 @@ export function LandingPage() {
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
                 <p className="promise" data-lit={done === 4 || undefined}>{sign.note}</p>
+                <p className="next-steps">{sign.next}</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
               <div className="foot-line">

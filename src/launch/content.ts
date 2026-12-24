@@ -31,10 +31,10 @@ export const launch = {
     name: "Tairrque Baker",
     role: "Founder",
   },
-  sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
+  sign: { title: "Become a guide.", name: "Name", email: "Email", work: "Job title", offer: "What could you help a student see, learn, or do?", submit: "Sign the door", note: "Signing is an expression of interest.", next: "It isn’t a commitment. We’ll email program details soon, then schedule a conversation." },
   signed: {
     title: (first: string) => `Your name’s on the door, ${first}.`,
-    body: "We’ll be in touch as our first group of guides comes together.",
+    body: "Program details are coming soon. We’ll email them to you, then schedule a conversation.",
     ask: "Who else belongs on this door?",
     share: "Send them this.",
   },
