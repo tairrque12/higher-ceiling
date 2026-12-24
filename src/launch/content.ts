@@ -1,27 +1,26 @@
-/** The landing page's words, exactly as Tairrque approved them on 24 Dec 2026. Don't edit without asking. */
+/** The landing page's words, sharpened on 24 Dec 2026 at Tairrque's request from the copy they approved that day. Don't edit without asking. */
 export const launch = {
   hero: {
     soon: "Coming soon",
     title: "Who opened the door for you?",
     turn: "Now open one for a student.",
-    body: "Students can’t aim for work they’ve never seen. Higher Ceiling is bringing together people who are exceptional at what they do to show high school students what’s possible, and how to get there.",
+    body: "Higher Ceiling pairs high school students with people who already do the work they want to do.",
     cta: "Become a guide",
   },
   mission: {
-    title: "Our mission",
-    body: "Higher Ceiling exists so that no student’s future is limited by what they’ve been exposed to. We pair high school students in under-resourced communities with people who’ve walked the path they want to take. Together, they choose a direction, build the skills, and take the first step.",
+    title: "Students can’t aim for work they’ve never seen.",
+    body: "So we pair students in under-resourced communities with someone who’s walked the path they want to take. Together, they choose a direction, build the skills, and take the first step.",
     turn: "Guides make that happen.",
   },
   guides: {
     title: "Guides are mentors who raise the ceiling.",
-    body: "They help students set goals they never thought to set, stay motivated when it gets hard, and believe in their limitless potential.",
+    body: "They help students",
+    lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe in their limitless potential."],
   },
   who: {
-    title: "Who we’re looking for",
-    body: [
-      "We’re looking for people who are great at what they do and remember what it took to get there. You’ll be paired with one high school student who wants to follow a path like yours, and you’ll show them the work, share what you’ve learned, and help them take their first real step.",
-      "It matters because one person who’s done it can change what a student believes is possible. And when that student makes it, they become the proof for the next one.",
-    ],
+    title: ["We’re looking for people who are", "great at what they do", "and remember what it took."],
+    body: "You’ll be paired with one student who wants a path like yours. Show them the work, share what you’ve learned, and help them take their first real step.",
+    turn: "When they make it, they’re the proof for the next one.",
   },
   sign: { title: "Open the door.", name: "Name", email: "Email", work: "What do you do?", submit: "Sign the door", note: "Sign now. Decide after we talk." },
   signed: {

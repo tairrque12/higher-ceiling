@@ -1,15 +1,19 @@
 /** Draws the room. One rectangle, two photographs of the scene blended in WebGL, light and film grain on top. */
-import { align, cover, keys, matrix, openFrames, opening, panel, PANEL_SIZE, size, smooth, walk, type Point, type Shot, type View } from "./camera";
+import { align, cover, invert, keys, leaf, matrix, openFrames, opening, panel, PANEL_SIZE, size, smooth, walk, type Point, type Shot, type View } from "./camera";
 
-export const frameUrl = (view: View, name: string) => `/door/v2/${view}/${name}.webp`;
+export const frameUrl = (view: View, name: string) => `/door/${size(view).folder}/${name}.webp`;
 export const viewFor = (width: number, height: number): View => (width / height < 1.05 ? "tall" : "wide");
 const OPEN_MS = 4600;
 
 const VERTEX = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-const FRAGMENT = `precision highp float;
+const FRAGMENT = `#extension GL_OES_standard_derivatives : enable
+precision highp float;
 varying vec2 v;
 uniform sampler2D a,b;
 uniform vec2 screen;uniform vec3 fit;uniform vec3 ma,mb;uniform float tall,blend,light,dim,seed;uniform vec2 rest;
+uniform mat3 face,fa,fb,wa;uniform float swing;
+vec2 on(mat3 m,vec2 q){vec3 r=m*vec3(q,1.);return r.xy/r.z;}
+float inside(vec2 q,float r){float knob=.12*step(abs(q.y-.544),.034);vec2 d=min(q+vec2(r+knob,r*.5),1.+vec2(r*.5)-q)/fwidth(q.x+q.y);return clamp(min(d.x,d.y),0.,1.);}
 float hash(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
 void main(){
   vec2 p=(v*screen-fit.yz)/fit.x;
@@ -17,9 +21,16 @@ void main(){
   vec3 ca=texture2D(a,ua).rgb,cb=texture2D(b,ub).rgb;
   vec2 e=smoothstep(vec2(0.),vec2(.09),ub)*smoothstep(vec2(0.),vec2(.09),1.-ub);
   vec3 c=mix(ca,cb,blend*(mb.x>1.001?e.x*e.y:1.));
+  if(swing>.5){
+    // The door turns, so it is matched face to face in both pictures. Where it has just left, the later picture shows what is behind it.
+    vec2 q=on(face,p),wall=ua;wall.y*=tall;
+    c=mix(c,cb,inside(on(wa,wall),.03));
+    vec2 da=on(fa,q),db=on(fb,q);da.y/=tall;db.y/=tall;
+    c=mix(c,mix(texture2D(a,da).rgb,texture2D(b,db).rgb,blend),inside(q,.004));
+  }
   float warm=smoothstep(.05,.4,c.r-c.b);
   c+=c*warm*light;
-  c*=1.-dim;
+  c*=1.-dim*(1.-smoothstep(.5,.95,v.y));
   c*=1.-rest.x*(1.-smoothstep(.2,.52,mix(v.x*1.05,v.y,rest.y)));
   c+=(hash(v*screen+seed)+hash(v*screen+seed+7.)-1.)*.022;
   gl_FragColor=vec4(c,1.);
@@ -57,6 +68,7 @@ export class Stage {
   }
 
   private compile(gl: WebGLRenderingContext) {
+    gl.getExtension("OES_standard_derivatives");
     const program = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
       const shader = gl.createShader(type)!;
@@ -67,7 +79,7 @@ export class Stage {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(program, "p");
     gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    for (const name of ["a", "b", "screen", "fit", "ma", "mb", "tall", "blend", "light", "dim", "seed", "rest"]) this.at[name] = gl.getUniformLocation(program, name);
+    for (const name of ["a", "b", "screen", "fit", "ma", "mb", "tall", "blend", "light", "dim", "seed", "rest", "face", "fa", "fb", "wa", "swing"]) this.at[name] = gl.getUniformLocation(program, name);
     gl.uniform1i(this.at.a!, 0); gl.uniform1i(this.at.b!, 1);
   }
 
@@ -208,6 +220,12 @@ export class Stage {
     const set = (name: "ma" | "mb", n: number) => { const m = align(view, from(n), live); gl.uniform3f(this.at[name]!, m.s, m.x, m.y); };
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.textures.get(prefix + i)!); set("ma", i);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.textures.get(prefix + j)!); set("mb", j);
+    gl.uniform1f(this.at.swing!, opened && j !== i ? 1 : 0);
+    if (opened && j !== i) {
+      const a = opening(view, i / steps), b = opening(view, j / steps), mat = (name: string, m: number[]) => gl.uniformMatrix3fv(this.at[name]!, false, m);
+      const fa = leaf(view, a, a.angle);
+      mat("face", invert(leaf(view, live, live.angle))); mat("fa", fa); mat("fb", leaf(view, b, b.angle)); mat("wa", invert(fa));
+    }
     const pic = size(view), breath = this.o.still() || opened ? 0 : Math.sin(time / 1700) * 0.07 + Math.sin(time / 730) * 0.025;
     gl.uniform2f(this.at.screen!, w, h);
     gl.uniform3f(this.at.fit!, fit.scale, fit.x, fit.y);
@@ -215,7 +233,7 @@ export class Stage {
     gl.uniform1f(this.at.blend!, j === i ? 0 : place - i);
     gl.uniform1f(this.at.light!, breath + this.charge * 0.55);
     // On a phone the words sit over the door, so the room steps back while they are read.
-    gl.uniform1f(this.at.dim!, view === "tall" && !opened ? 0.4 * Math.min(1, this.now / 0.2) * Math.min(1, Math.max(0.25, (1 - this.now) / 0.2)) : 0);
+    gl.uniform1f(this.at.dim!, view === "tall" && !opened ? 0.62 * Math.min(1, this.now / 0.2) * Math.min(1, Math.max(0.25, (1 - this.now) / 0.2)) : 0);
     // Once the ceiling is up, its light settles so the thank-you is easy to read.
     gl.uniform2f(this.at.rest!, opened ? 0.6 * smooth((this.open - 0.6) / 0.34) : 0, view === "tall" ? 1 : 0);
     gl.uniform1f(this.at.seed!, (time / 50) % 97);

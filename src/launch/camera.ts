@@ -56,8 +56,21 @@ export function cover(view: View, width: number, height: number, u: number, open
   const scale = Math.max(width, (height * pic.width) / pic.height);
   const tall = (scale * pic.height) / pic.width;
   const ax = view === "wide" ? 0.85 : 0.5;
-  const ay = view === "wide" ? 0.62 - 0.5 * smooth((opened - 0.06) / 0.66) : 1 - 0.7 * u;
+  let ay = 1 - 0.7 * u;
+  if (view === "wide") {
+    // From across the room, split the spare height between ceiling and floor. With too little to share, the floor gets it.
+    const top = tall / 2 - (scale * focal * (shots.ceiling - eye)) / pic.from.d, wall = (scale * focal * shots.ceiling) / pic.from.d;
+    const spare = height - wall, start = tall - height > 1 ? clamp((top - (spare > 140 ? spare * 0.48 : 0)) / (tall - height)) : 0.62;
+    ay = start + (0.62 - start) * smooth(u / 0.4) - 0.5 * smooth((opened - 0.06) / 0.66);
+  }
   return { scale, x: (width - scale) * ax, y: (height - tall) * ay };
+}
+
+/** Where the ceiling and floor meet the wall, in screen pixels from the top. */
+export function edges(view: View, width: number, height: number, u: number): [ceiling: number, floor: number] {
+  const c = cover(view, width, height, u), shot = walk(view, u);
+  const at = (z: number) => c.y + project(view, shot, [0, 0, z])[1] * c.scale;
+  return [at(shots.ceiling), at(0)];
 }
 
 /** The door's upper panel, where names go. */
@@ -71,15 +84,29 @@ export function panel(view: View | "poster", shot: Shot, angle: number): Point[]
   return [at(PANEL.left, PANEL.top), at(PANEL.right, PANEL.top), at(PANEL.right, PANEL.bottom), at(PANEL.left, PANEL.bottom)];
 }
 
+/** Column-major 3x3 from the door's face (0 to 1 across from the handle side, 0 to 1 down) to picture widths. */
+export function leaf(view: View, shot: Shot, angle: number): number[] {
+  const a = (-angle * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const at = (lx: number, z: number) => project(view, shot, [0.494 + lx * cos, 0.03 + lx * sin, z]);
+  const m = quad(1, 1, [at(-0.984, 2.092), at(0, 2.092), at(0, 0.012), at(-0.984, 0.012)]);
+  return [m[0]!, m[1]!, m[3]!, m[4]!, m[5]!, m[7]!, m[12]!, m[13]!, 1];
+}
+export function invert([a, b, c, d, e, f, g, h, i]: number[]): number[] {
+  const A = e! * i! - f! * h!, B = f! * g! - d! * i!, C = d! * h! - e! * g!, det = a! * A + b! * B + c! * C;
+  return [A, c! * h! - b! * i!, b! * f! - c! * e!, B, a! * i! - c! * g!, c! * d! - a! * f!, C, b! * g! - a! * h!, a! * e! - b! * d!].map((n) => n / det);
+}
+
 /** CSS matrix3d that maps a w by h box onto four corners. */
-export function matrix(w: number, h: number, [p0, p1, p2, p3]: Point[]): string {
+export function matrix(w: number, h: number, corners: Point[]): string {
+  return `matrix3d(${quad(w, h, corners).map((n) => +n.toFixed(9)).join(",")})`;
+}
+function quad(w: number, h: number, [p0, p1, p2, p3]: Point[]): number[] {
   const [x0, y0] = p0!, [x1, y1] = p1!, [x2, y2] = p2!, [x3, y3] = p3!;
   const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
   const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
   const det = dx1 * dy2 - dx2 * dy1;
   const g = (dx3 * dy2 - dx2 * dy3) / det, i = (dx1 * dy3 - dx3 * dy1) / det;
-  const m = [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + i * x3) / h, (y3 - y0 + i * y3) / h, 0, i / h, 0, 0, 1, 0, x0, y0, 0, 1];
-  return `matrix3d(${m.map((n) => +n.toFixed(9)).join(",")})`;
+  return [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + i * x3) / h, (y3 - y0 + i * y3) / h, 0, i / h, 0, 0, 1, 0, x0, y0, 0, 1];
 }
 
 /** Where the visitor is on the walk, from the middles of the steps. Each step holds still while it is read. */
