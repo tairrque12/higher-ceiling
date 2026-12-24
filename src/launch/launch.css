@@ -52,8 +52,10 @@ a { color: inherit; text-underline-offset: 0.22em; }
 html:not(.is-still) .hand .light span { animation: ignite 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 @keyframes ignite { from { opacity: 0; filter: brightness(2.6) blur(5px); } 35% { opacity: 1; filter: brightness(2.2) blur(0); } }
 /* Brass nameplate, screwed to the door */
-.plate { position: absolute; left: 50%; top: 716px; height: 92px; min-width: 250px; max-width: 580px; padding: 7px 56px 0; display: grid; place-items: center; translate: -50% 0; background: linear-gradient(105deg, #8a5a1c, #e8b862 22%, #b98434 45%, #f0c777 63%, #9a6722); box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -3px 2px rgb(70 38 4 / 0.7), 0 5px 10px rgb(0 0 0 / 0.7), 0 0 30px rgb(255 170 70 / 0.3); }
-.plate p { margin: 0; white-space: nowrap; font-family: Gothic, Impact, sans-serif; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; color: #2c1804; text-shadow: 0 1.5px 0 rgb(255 232 180 / 0.75); }
+.plate { position: absolute; left: 50%; top: 716px; height: 92px; width: max-content; min-width: 250px; max-width: 590px; padding: 5px 56px 0; display: grid; place-items: center; translate: -50% 0; }
+.plate, .brass { background: linear-gradient(105deg, #8a5a1c, #e8b862 22%, #b98434 45%, #f0c777 63%, #9a6722); box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -3px 2px rgb(70 38 4 / 0.7), 0 5px 10px rgb(0 0 0 / 0.7), 0 0 30px rgb(255 170 70 / 0.3); }
+.plate span { display: block; text-align: center; }
+.plate p, .brass { margin: 0; white-space: nowrap; font-family: Gothic, Impact, sans-serif; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; color: #2c1804; text-shadow: 0 1.5px 0 rgb(255 232 180 / 0.75); }
 .plate::before, .plate::after { content: ""; position: absolute; top: 50%; width: 17px; height: 17px; margin-top: -8px; border-radius: 50%; background: linear-gradient(48deg, transparent 43%, #3a2006 43% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #ffe9b8, #a06f28 65%, #5b3808); }
 .plate::before { left: 19px; } .plate::after { right: 19px; }
 html:not(.is-still) .plate { animation: mount 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -67,7 +69,7 @@ html:not(.is-still) .plate { animation: mount 0.6s cubic-bezier(0.2, 0.8, 0.2, 1
 .signature:has(path)::before { display: none; }
 /* Where to sign: a line of light, waiting */
 .hand i { display: inline-block; width: 5px; height: 0.72em; margin-left: 10px; vertical-align: -0.06em; background: var(--glow); box-shadow: 0 0 22px 3px #ffb64d; }
-html:not(.is-still) .hand i { animation: wait 1.3s steps(2, jump-none) infinite; }
+html:not(.is-still) .hand i { animation: wait 1.3s steps(2, jump-none) 3; }
 @keyframes wait { from { opacity: 1; } to { opacity: 0.12; } }
 
 .top { --band: max(var(--bar), var(--head, 0px)); position: fixed; z-index: 10; inset: 0 0 auto; height: var(--band); padding: 0 var(--gut); display: flex; align-items: center; justify-content: space-between; }
@@ -125,6 +127,14 @@ h2 { font-size: clamp(3.5rem, min(8.4vw, 14vh), 9rem); }
 .helps span { display: block; } .helps span + span { font: 400 clamp(1.875rem, min(3.1vw, 6vh), 3.75rem)/1.12 Gothic, Impact, sans-serif; text-transform: uppercase; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
 .helps span:nth-child(3) { --n: 1; } .helps span:nth-child(4) { --n: 2; }
 
+/* The founder's plate is on the door's middle rail from the start */
+.signature .brass { position: absolute; left: 50%; top: 970px; translate: -50% -50%; padding: 11px 26px 8px; font-size: 42px; box-shadow: inset 0 2px 1px #ffe3a6, inset 0 -2px 2px rgb(70 38 4 / 0.7), 0 4px 8px rgb(0 0 0 / 0.7); }
+.brass span { margin-left: 0.35em; font-size: 0.72em; opacity: 0.85; }
+/* The plate says who this is, so the line is only for screen readers unless the plate is hidden */
+.by { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-weight: 650; }
+.founder .turn { margin-top: 0.7em; }
+.promise a { margin-left: 18px; font: 450 1rem/1 Hanken, sans-serif; letter-spacing: 0; text-transform: none; color: var(--white); display: inline-flex; align-items: center; min-height: 32px; text-shadow: none; }
+
 .sign { width: min(41vw, 36rem); gap: 18px; }
 .sign .big { font-size: clamp(4rem, min(8.8vw, 17vh), 10rem); white-space: nowrap; }
 form { width: 100%; display: grid; gap: 18px; }
@@ -165,7 +175,6 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .foot a, .foot button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
 .foot p { color: #d9d2c9; max-width: 46em; }
-.page[data-phase="opening"] .foot { visibility: hidden; }
 .page[data-phase="open"] .top { position: absolute; }
 .page[data-phase="opening"] main { min-height: 100svh; }
 .privacy { padding: calc(var(--bar) + 56px) var(--gut) 96px; display: grid; gap: 20px; background: var(--night); min-height: 80svh; } .privacy p { max-width: 38em; }
@@ -187,13 +196,17 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .helps span + span { font-size: min(7.6vw, 4.6svh); }
   h2 { font-size: min(19vw, 10.5svh); }
   .step h2.raise { font-size: min(10vw, 8svh); }
+  /* Title above the signature, letter below it */
+  .founder { justify-content: space-between; padding-bottom: 4svh; } .founder .large { font-size: 1.0625rem; }
+  .founder h2.say { font-size: min(14.4vw, 8.4svh); }
+  .brass[data-hush] { visibility: hidden; }
   .step .turn { font-size: min(8.4vw, 5svh); } .hero .turn { font-size: min(9.7vw, 6svh); }
   .btn { min-height: 66px; font-size: 2.125rem; }
   .btn.small { font-size: 1.4375rem; }
   .hand { top: 175px; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
   /* The name makes room for the plate in the clear part of the door */
   .signature:has(.plate) .hand { transform: translate(86px, -52px) rotate(-5deg) scale(0.66); }
-  .plate { top: 404px; height: 84px; }
+  .plate { top: 400px; }
   /* Handwriting needs that room, so its plate waits lower down until the door opens */
   .signature:has(svg) .plate { top: 716px; } .signature[data-writing]:has(svg) .plate { visibility: hidden; }
   /* The door panel shows between the title and the fields, so the name appears just above where it is typed */
@@ -207,7 +220,7 @@ html:not(.is-still) .signed > :nth-child(n + 4) { animation-delay: 0.9s; }
   .field input { min-height: 50px; }
 }
 @media (max-width: 379px) { .btn.small { font-size: 1.3125rem; } .btn.small .leaf { padding: 4px 11px 0 29px; } }
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 18svh; } .sign form { gap: 6px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
+@media (max-aspect-ratio: 105/100) and (max-height: 720px) { body { font-size: 1rem; line-height: 1.42; } .step { gap: 10px; } .btn { min-height: 54px; font-size: 1.875rem; } .sign .big { margin-bottom: 17svh; } .sign form { gap: 6px; } .brass[data-mine] { visibility: hidden; } .by { position: static; width: auto; height: auto; clip-path: none; margin-top: 0.4em; } .promise { font-size: 1.5rem; margin-top: 8px; } .promise a { margin-left: 12px; min-height: 24px; } .field input { min-height: 44px; } .field label { margin-bottom: 2px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 54px; } body { font-size: 1.0625rem; line-height: 1.42; } .step { gap: 9px; padding-bottom: 16px; } form { gap: 9px; } .field label { margin-bottom: 3px; } .field input { min-height: 46px; } .btn { min-height: 54px; font-size: 1.875rem; } }
 @media (min-width: 700px) and (max-aspect-ratio: 105/100) { .step { width: min(80vw, 44rem); } body { font-size: 1.25rem; } }
 .is-still *, .is-still *::before { transition: none !important; }

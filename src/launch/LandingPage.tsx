@@ -5,7 +5,7 @@ import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/
 import { onMotionChange, still } from "@/site/motion";
 import { edges, onWall, smooth, walked } from "./camera";
 import { After } from "./After";
-import { Links, Mark } from "./Chrome";
+import { Mark } from "./Chrome";
 import { EMAIL, launch, splitName, working } from "./content";
 import type { Stroke } from "./ink";
 import { Signature } from "./Signature";
@@ -15,7 +15,7 @@ type Key = "name" | "email" | "work";
 type Errors = Partial<Record<Key, string>>;
 type Phase = "closed" | "sending" | "opening" | "open";
 const KEYS: Key[] = ["name", "email", "work"];
-const { hero, mission, guides, who, sign, signed } = launch;
+const { hero, mission, guides, who, founder, sign, signed } = launch;
 /** "raise the ceiling." does what it says, so it gets its own line. */
 const cut = guides.title.indexOf("raise");
 const [lead, lift] = [guides.title.slice(0, cut).trim(), guides.title.slice(cut)];
@@ -40,6 +40,8 @@ export function LandingPage() {
   const [saved, setSaved] = useState<string>();
   const [near, setNear] = useState(false);
   const [arrived, setArrived] = useState(false);
+  /** The founder signs first: their name is on the door until the visitor steps up to it. */
+  const [mine, setMine] = useState(false);
   const closed = phase === "closed" || phase === "sending";
   const { first, last } = splitName(values.name);
 
@@ -93,6 +95,7 @@ export function LandingPage() {
       if (u > 0.45) stage.current?.prepare();
       setNear(u > 0.1 && u < 0.9);
       setArrived(u > 0.9);
+      setMine(u > 0.68 && u < 0.88);
       if (!pinned) steps.forEach((el) => {
         const r = el.getBoundingClientRect();
         // Fades by how far its own edges are from the reading area, so a tall step never dims while it is read.
@@ -183,7 +186,7 @@ export function LandingPage() {
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
-        <Signature name={values.name} work={values.work} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
+        <Signature name={closed && mine ? founder.name : values.name} work={closed && mine ? "" : values.work} mine={closed && mine} hush={closed && arrived} strokes={strokes} onStrokes={setStrokes} byHand={byHand} writing={closed && arrived} box={plate} />
       </div>
       <header className="top">
         <Mark />
@@ -217,6 +220,14 @@ export function LandingPage() {
               <p className="large">{who.body}</p>
               <p className="turn">{who.turn}</p>
             </div></div></section>
+            <section className="stop" data-step="" aria-labelledby="founder-title"><div className="pin"><div className="step founder">
+              <h2 className="say" id="founder-title">{founder.title}</h2>
+              <div>
+                <p className="large">{founder.body}</p>
+                <p className="by">{founder.name}, {founder.role.toLowerCase()}</p>
+                <p className="turn">{founder.turn}</p>
+              </div>
+            </div></div></section>
             <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
               <h2 className="big" id="sign-title">{sign.title}</h2>
               <form ref={form} onSubmit={submit} onFocus={() => { if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} noValidate>
@@ -226,7 +237,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 3 || undefined}>{sign.note}</p>
+                <p className="promise" data-lit={done === 3 || undefined}>{sign.note} <a href="/privacy">{privacyCopy.footerLink}</a></p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
             </div></div></section>
@@ -245,7 +256,6 @@ export function LandingPage() {
         )}
         {phase === "open" && <After name={values.name.trim()} work={values.work.trim()} strokes={strokes} details={{ ...emptyDetails, first, last, email: values.email, field: values.work }} id={saved} />}
       </main>
-      <footer className="foot"><Links /><p>{privacyCopy.footerNotice}</p></footer>
     </div>
   );
 }

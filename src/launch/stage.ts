@@ -55,6 +55,7 @@ export class Stage {
   private chargeTo = 0;
   private open = -1;
   private loop = 0;
+  private moved = 0;
   private last = 0;
   private dead = false;
 
@@ -192,8 +193,9 @@ export class Stage {
     this.draw(time);
     const moving = this.now !== this.target || this.charge !== this.chargeTo;
     // The light breathes, slowly enough that twenty frames a second is plenty.
-    if (moving) this.wake();
-    else if (!this.o.still() && this.gl) setTimeout(this.wake, 50);
+    if (moving) { this.moved = time; this.wake(); }
+    // It settles within five seconds of the visitor stopping, so nothing moves while they read.
+    else if (!this.o.still() && this.gl && time - this.moved < 5000) setTimeout(this.wake, 50);
   };
 
   private nearest(prefix: string, i: number): number {
@@ -226,7 +228,7 @@ export class Stage {
       const fa = leaf(view, a, a.angle);
       mat("face", invert(leaf(view, live, live.angle))); mat("fa", fa); mat("fb", leaf(view, b, b.angle)); mat("wa", invert(fa));
     }
-    const pic = size(view), breath = this.o.still() || opened ? 0 : Math.sin(time / 1700) * 0.07 + Math.sin(time / 730) * 0.025;
+    const pic = size(view), breath = this.o.still() || opened ? 0 : (Math.sin(time / 1700) * 0.07 + Math.sin(time / 730) * 0.025) * Math.min(1, Math.max(0, (4900 - time + this.moved) / 1800));
     gl.uniform2f(this.at.screen!, w, h);
     gl.uniform3f(this.at.fit!, fit.scale, fit.x, fit.y);
     gl.uniform1f(this.at.tall!, pic.height / pic.width);

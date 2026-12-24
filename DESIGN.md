@@ -62,6 +62,7 @@ Plain and direct. No pity, no saviors, no invented numbers or quotes. College, t
 - **Color:** Night `#1f1b17` is the room. Light `#ffca75` marks the way in: buttons, turning-point lines, the mark. Glow `#fff3d6` is for signatures. Plaster `#efe9e0` is for paper and print. Don't use Light as decoration.
 - **Type:** League Gothic capitals, very large, for headlines and the wordmark: tall letters for a higher ceiling. Hanken Grotesk for reading. Nothing You Could Do is handwriting, only for a signature.
 - **Movement:** headlines and text are painted on the room's wall, so they pass you as you walk. “Raise the ceiling” grows taller. Without room, or with motion paused, the page scrolls normally.
+- **Founder:** no headshot. Their brass plate is on the door from the start, and their signature writes itself in light just before the form. Then the door clears for the visitor.
 - **Nameplate:** “What do you do?” engraves a brass plate under the signature as the person types.
 - **Buttons:** the big door made small, on the same right-hand hinge. It stands ajar with light behind it, swings on hover or press, and “Sign the door” opens a little more with each answer.
 - **Mark:** a line of light beside the name.

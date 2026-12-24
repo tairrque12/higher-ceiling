@@ -48,6 +48,13 @@ function signature(name: string, strokes: Stroke[]) {
 }
 
 /** Break long work into two even lines. */
+/** Work for the brass plate: one line if it fits, otherwise two even ones, with the letter size that keeps it inside. */
+export function plateText(work: string): { lines: string[]; size: number } {
+  let text = work.trim().replace(/\s+/g, " ");
+  if (text.length > 64) text = `${text.slice(0, 64).replace(/\s+\S*$/, "")}…`;
+  const lines = text.length <= 20 ? [text.toUpperCase()] : workLines(text);
+  return { lines, size: Math.min(lines.length > 1 ? 38 : 60, 455 / (Math.max(...lines.map((l) => l.length)) * 0.46)) };
+}
 export function workLines(work: string): string[] {
   const words = work.trim().replace(/\s+/g, " ").toUpperCase().split(" ");
   const all = words.join(" ");

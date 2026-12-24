@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { PANEL_SIZE } from "./camera";
-import { splitName } from "./content";
+import { launch, splitName } from "./content";
+import { plateText } from "./poster";
 import { fitName, HAND, strokePath, type Stroke } from "./ink";
 
 type Props = {
@@ -9,6 +10,10 @@ type Props = {
   work: string;
   strokes: Stroke[];
   onStrokes: (next: (all: Stroke[]) => Stroke[]) => void;
+  /** Showing the founder's name, not the visitor's. */
+  mine: boolean;
+  /** At the form on a phone, the fields cover the founder's plate. */
+  hush: boolean;
   /** The visitor is at the door and can sign. */
   writing: boolean;
   /** Touch draws only after the visitor asks to, so a swipe still scrolls. */
@@ -17,7 +22,7 @@ type Props = {
 };
 
 /** The visitor's name, in light, on the door: typed letters, or their own handwriting. The form field holds the real name. */
-export function Signature({ name, work, strokes, onStrokes, writing, byHand, box }: Props) {
+export function Signature({ name, work, mine, hush, strokes, onStrokes, writing, byHand, box }: Props) {
   const [ready, setReady] = useState(false);
   const drawing = useRef(false);
   useLayoutEffect(() => { document.fonts?.load("100px Hand").then(() => setReady(true), () => setReady(true)); }, []);
@@ -53,13 +58,13 @@ export function Signature({ name, work, strokes, onStrokes, writing, byHand, box
   const line = (text: string, start: number, layer: string) => [...text].map((char, i) => (
     <span key={`${layer}${start + i}${char}`} style={{ animationDelay: `${Math.max(0, start + i - seen.current) * 45}ms` }}>{char}</span>
   ));
-  const plate = work.trim().replace(/\s+/g, " ").slice(0, 44);
+  const plate = work.trim() ? plateText(work) : null;
   const drawn = strokes.length > 0;
-  const typed = !drawn && !byHand;
+  const typed = mine || (!drawn && !byHand);
   return (
     <div className="signature ph-no-capture" ref={box} style={{ width: PANEL_SIZE.width, height: PANEL_SIZE.height }} aria-hidden="true" data-writing={writing || undefined} data-hand={(writing && byHand) || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {typed ? (
-        <div className="hand">
+        <div className="hand" key={mine ? "founder" : "visitor"}>
           {(["light", "ink"] as const).map((layer) => (
             <div key={layer} className={layer}>
               <p style={{ fontSize: sizes[0] }}>{line(first, 0, layer)}{layer === "light" && writing && !last && <i />}</p>
@@ -72,7 +77,8 @@ export function Signature({ name, work, strokes, onStrokes, writing, byHand, box
           {(["light", "ink"] as const).map((layer) => <g key={layer} className={layer}>{strokes.map((s, i) => <path key={i} d={strokePath(s)} />)}</g>)}
         </svg>
       )}
-      {plate && <div className="plate"><p style={{ fontSize: Math.min(60, 1150 / plate.length) }}>{plate}</p></div>}
+      {plate && <div className="plate"><p style={{ fontSize: plate.size }}>{plate.lines.map((l) => <span key={l}>{l}</span>)}</p></div>}
+      <p className="brass" data-hush={hush || undefined} data-mine={mine || undefined}>{launch.founder.name} <span>{launch.founder.role}</span></p>
     </div>
   );
 }

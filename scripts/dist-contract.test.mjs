@@ -242,7 +242,7 @@ gated("the landing page works before scripts load: every approved line, in order
   const html = read("index.html").replace(/&#x27;/g, "'").replace(/<\/?span>/g, "");
   const order = [
     "Who opened the door for you?", "Now open one for a student.", "Become a guide", "Students can’t aim for work they’ve never seen.", "Guides make that happen.",
-    "Guides are mentors who raise the ceiling.", "great at what they do", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Sign now. Decide after we talk.",
+    "Guides are mentors who raise the ceiling.", "great at what they do", "The first name on this door is mine.", "Tairrque Baker", "Open the door.", "Name</label>", "Email</label>", "What do you do?</label>", "Sign the door", "Sign now. Decide after we talk.",
   ];
   assert.ok(html.includes("Coming soon"));
   const body = html.slice(html.indexOf("<main"));
