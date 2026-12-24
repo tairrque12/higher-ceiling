@@ -132,7 +132,7 @@ test("(5) the headline and calls to action are in the first HTML, with no image 
   assert.match(home, /<h1><span class="sr">What you see changes what you think is possible\.<\/span>/);
   assert.match(home, /href="\/join\?role=student"/);
   assert.match(home, /href="#involved"/);
-  assert.equal(tags(home, "img").length, 0);
+  for (const img of tags(home, "img")) assert.equal(attr(img, "loading"), "lazy", "images below the fold wait their turn");
   assert.doesNotMatch(home, /fetchpriority/i);
 });
 
@@ -209,10 +209,10 @@ test("sitemap and prerendered pages expose the join route, privacy route, and to
 
 test("the home page tells the whole story in order, and every role can sign up", () => {
   const html = read("index.html");
-  const ids = ["program", "stage-explore", "stage-build", "stage-land", "stage-stay", "promise", "involved", "questions"];
+  const ids = ["paths", "program", "stage-explore", "stage-build", "stage-land", "stage-stay", "promise", "story", "involved", "questions"];
   const positions = ids.map((id) => html.indexOf(`id="${id}"`));
   assert.ok(positions.every((position) => position >= 0), "all sections are rendered");
   assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), "sections are in order");
-  for (const role of ["student", "mentor", "host", "school", "supporter"]) assert.ok(html.includes(`href="/join?role=${role}"`), role);
+  for (const role of ["student", "family", "mentor", "host", "school", "supporter"]) assert.ok(html.includes(`href="/join?role=${role}"`), role);
   for (const answer of ["Exposure", "Skill", "Connections and mentors", "Tools and funding", "Someone who stays"]) assert.ok(html.includes(answer), answer);
 });

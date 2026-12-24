@@ -16,22 +16,31 @@ Two devices carry it. Everything else stays quiet.
 | Token | Hex | Use |
 |---|---|---|
 | `--ink` | `#2b0712` | All text, header, footer |
-| `--clay` | `#f14f34` | The room, 12th grade, Get involved |
-| `--pink` | `#ff9cc2` | 10th grade |
-| `--sun` | `#ffc02e` | 11th grade, the Apply button in the header |
-| `--sky` | `#9ad8ff` | Open ceiling, first year out, the final call |
+| `--clay` | `#f14f34` | The closed room, and what is left of the ceiling in each year |
+| `--dawn` | `#ffc7a1` | 10th grade |
+| `--sun` | `#ffc02e` | 11th grade, what we ask, the Apply button in the header |
+| `--day` | `#cdeaff` | 12th grade |
+| `--sky` | `#9ad8ff` | Open ceiling, the paths, first year out, the final call |
 | `--glow` | `#fff0d2` | Sunlight on a surface |
 | `--clay-deep` | `#a81f2a` | Form errors |
+
+Color tells the same story as the ceiling: the further a student goes, the more sky they see. Red means closed in, so never use it for an invitation.
 
 Flat fields, edge to edge. Ink on every field is at least 4.5:1 (tested). One theme.
 
 ## Type
 
-Anybody (display, 800) and Atkinson Hyperlegible Next (text), both self-hosted under the SIL Open Font License. Sentence case, except the four stage names.
+Anybody (display, 800) and Atkinson Hyperlegible Next (text), both self-hosted under the SIL Open Font License. Numerals come from Hanken Grotesk because Atkinson's zero is slashed. Anybody is for section titles and big moments; labels, questions and small headings use Atkinson bold. Sentence case, except the four stage names.
 
 ## People
 
 Scale figures, seen from behind, looking at what's ahead. The mentor arrives with "Someone who stays" and is there from then on. Use real photographs once there are real students, with consent. Never stock or generated people.
+
+The five paths are drawn, not photographed, and stay equal in size and order-neutral in copy.
+
+## Clarity
+
+A first-time visitor should be able to answer three questions quickly: what is this, what do I get, what do I do next. So the first screen says who it is for, that it is free and where; every ceiling panel explains its answer in one plain line; "The short version" and the four-step overview come before detail; and every role has one named action.
 
 ## Voice
 

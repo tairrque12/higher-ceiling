@@ -2,7 +2,7 @@ import { useEffect, useRef, type ElementType } from "react";
 import { onMotionChange, still } from "./motion.ts";
 import { CAP, emWidth, SQUAT } from "./type.ts";
 
-const LEAD = 0.9;
+const LEAD = 0.98;
 
 function Stack({ lines, className, wdth, caps, kern }: { lines: readonly string[]; className: string; wdth: number; caps: boolean; kern: number }) {
   return (

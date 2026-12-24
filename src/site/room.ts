@@ -11,7 +11,7 @@ const ease = (v: number, a: number, b: number) => {
 
 /** Scroll script, in viewport heights from the top of the pinned scene. */
 export const FIRST_PANEL = 1.75;
-export const PANEL = 0.62;
+export const PANEL = 0.6;
 const ROOF = FIRST_PANEL + 5 * PANEL + 0.1;
 const EXIT = ROOF + 1.55;
 export const SCENE_LENGTH = EXIT + 0.75;
@@ -74,6 +74,7 @@ export function startRoom(section: HTMLElement): () => void {
   const payoff = find(".payoff");
   const payoffHead = find(".payoff-head");
   const beats = [...section.querySelectorAll<HTMLElement>(".beats li")];
+  const skip = find(".scene-skip");
   const student = find(".fig-student");
   const mentor = find(".fig-mentor");
 
@@ -148,7 +149,7 @@ export function startRoom(section: HTMLElement): () => void {
 
   /** Lay a stack of fitted lines on the wall and let it take whatever height is left. */
   function stand(el: HTMLElement, lines: readonly string[], width: number, room: number, floor: number) {
-    const leading = headWide ? 0.95 : 0.96;
+    const leading = headWide ? 1.02 : 1;
     const wdth = fitStack(lines, width, room, leading);
     const spans = el.querySelectorAll<HTMLElement>(headWide ? ".wide > span" : ".narrow > span");
     let y = floor;
@@ -199,11 +200,12 @@ export function startRoom(section: HTMLElement): () => void {
     }
 
     // Figures stand on the floor with their feet at one depth.
-    const depth = wide ? 0.8 : 0.6;
-    const person = vh * (wide ? 0.36 : 0.128);
+    // On a phone the student starts up close beside the headline, then steps back to make room for the words.
+    const depth = wide ? 0.8 : mix(0.9, 0.78, lit);
+    const person = vh * (wide ? 0.36 : mix(0.25, 0.128, lit));
     const stay = ease(p, FIRST_PANEL + 4 * PANEL, FIRST_PANEL + 4 * PANEL + 0.45);
-    const enter = wide ? Math.max(raise, lit) : ease(p, FIRST_PANEL - 0.6, FIRST_PANEL - 0.2);
-    const sx = xl + width * (wide ? 0.885 : 0.74) + (1 - enter) * vw * 0.3;
+    const enter = wide ? Math.max(raise, lit) : raise;
+    const sx = xl + width * (wide ? 0.885 : mix(0.86, 0.74, lit)) + (1 - enter) * vw * 0.3;
     const mx = xl + width * (wide ? 0.805 : 0.645) + (1 - stay) * vw * 0.5;
     const place = (el: HTMLElement, x: number, h: number, on: boolean) => {
       const s = 1 / depth;
@@ -254,7 +256,7 @@ export function startRoom(section: HTMLElement): () => void {
     show(hero, out);
     if (out > 0.01) {
       const pad = wide ? 26 : 14;
-      const head = width * (wide ? 0.82 : 1) - pad * (wide ? 1.5 : 2);
+      const head = width * (wide ? 0.82 : 0.76) - pad * (wide ? 1.5 : 1);
       heroHead.style.left = `${xl + pad}px`;
       stand(heroHead, wide ? site.hero.wide : site.hero.narrow, head, wallH - (wide ? 34 : 22), yb - (wide ? 8 : 4));
       heroFoot.style.left = heroFoot.style.right = `${Math.max(20, xl + (wide ? pad : 2))}px`;
@@ -264,9 +266,10 @@ export function startRoom(section: HTMLElement): () => void {
     show(definition, define);
     if (define > 0.01) {
       definition.style.left = `${xl + (wide ? 40 : 18)}px`;
-      definition.style.width = `${width * (wide ? 0.68 : 1) - (wide ? 40 : 36)}px`;
+      definition.style.width = `${width * (wide ? 0.68 : 0.75) - (wide ? 40 : 18)}px`;
       definition.style.top = `${yt + wallH / 2}px`;
     }
+    show(skip, ease(p, 0.7, 0.95) * (1 - ease(p, ROOF - 0.1, ROOF + 0.2)));
     beats.forEach((beat, i) => {
       const from = FIRST_PANEL + i * PANEL;
       const on = ease(p, from - 0.22, from - 0.02) * (1 - (i === 4 ? ease(p, ROOF - 0.1, ROOF + 0.2) : ease(p, from + PANEL - 0.24, from + PANEL - 0.1)));

@@ -6,20 +6,22 @@ export const site = {
     h1: "What you see changes what you think is possible.",
     wide: ["What you see changes", "what you think is possible."],
     narrow: ["What you see", "changes what", "you think", "is possible."],
-    lede: "Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year.",
+    lede: "Higher Ceiling helps students in grades 10\u2060–\u206012 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year.",
     apply: "Apply as a student",
     partner: "Partner with us",
+    how: "See how it works",
+    facts: "Free for students. First cohort forming in Chambers County, Alabama.",
   },
   ceiling: {
     title: "What Higher Ceiling means",
     definition: "A ceiling is the highest future a student believes is open to them.",
     detail: "Most students didn’t choose theirs. It was set by what they’ve seen, who they know, and what their family could afford.",
     panels: [
-      { quote: "“I’ve never seen that.”", answer: "Exposure" },
-      { quote: "“I can’t do that.”", answer: "Skill" },
-      { quote: "“I don’t know anybody.”", answer: "Connections and mentors" },
-      { quote: "“I can’t afford it.”", answer: "Tools and funding" },
-      { quote: "“I tried and it fell apart.”", answer: "Someone who stays" },
+      { quote: "“I’ve never seen that.”", answer: "Exposure", how: "Visit workplaces, meet the people who do the job, and try the work yourself." },
+      { quote: "“I can’t do that.”", answer: "Skill", how: "Train for a certification that local employers hire for." },
+      { quote: "“I don’t know anybody.”", answer: "Connections and mentors", how: "Meet employers, and a mentor who knows your goals." },
+      { quote: "“I can’t afford it.”", answer: "Tools and funding", how: "Earn a laptop, exam fees, work clothes, or a launch grant. Planned as funding comes in." },
+      { quote: "“I tried and it fell apart.”", answer: "Someone who stays", how: "The same mentor checks in for 12 months after graduation." },
     ],
     payoff: "The ceiling is low. The student isn’t.",
     payoffWide: ["The ceiling is low.", "The student isn’t."],
@@ -31,6 +33,27 @@ export const site = {
     wide: ["No student’s future", "should be limited by what", "they’ve been exposed to."],
     narrow: ["No student’s", "future should", "be limited by", "what they’ve been", "exposed to."],
     body: "Higher doesn’t mean more status. It means more real choices, whether a student picks college, a trade, a job, the military, or a business.",
+  },
+  paths: {
+    title: "Now look what’s out there.",
+    lead: "Five kinds of next step. None ranks above another. We help you see them up close, compare them, and get into the one that fits.",
+    items: [
+      { id: "college", name: "College", body: "Compare schools and majors by cost, pay, and time to finish. Then get help applying and paying for it." },
+      { id: "trade", name: "A trade", body: "Try the work, train for a certification, and get matched with a program or apprenticeship." },
+      { id: "job", name: "A job", body: "Leave school with a resume, real experience, and practice interviewing for the job you want." },
+      { id: "military", name: "The military", body: "Weigh it like any other option: the job, the pay, the commitment, and what comes after." },
+      { id: "business", name: "A business", body: "Test an idea with a finished project, and learn how to handle the money behind it." },
+    ],
+  },
+  facts: {
+    title: "The short version",
+    items: [
+      { name: "Who it’s for", body: "Students in 10th, 11th, and 12th grade. You don’t need top grades or a plan." },
+      { name: "What it costs", body: "Nothing. It’s free for students." },
+      { name: "What it takes", body: "Two sessions a month, alongside your regular school day." },
+      { name: "How long we stay", body: "Through high school and 12 months after you graduate." },
+      { name: "Where", body: "Chambers County, Alabama, with some sessions online." },
+    ],
   },
   mission: {
     title: "Our mission",
@@ -44,7 +67,8 @@ export const site = {
     ],
   },
   program: {
-    title: "Each year has one job.",
+    title: "How it works",
+    line: "Each year has one job.",
     body: "Students join a cohort and move through it together, alongside their regular school day.",
     stages: [
       {
@@ -123,13 +147,33 @@ export const site = {
       "Be honest with your mentor, especially when things aren’t going well",
     ],
   },
+  founder: {
+    title: "Students deserve more than a guess.",
+    body: [
+      "I believe students are capable of more than they’ve been shown. Higher Ceiling exists to give them real experiences, honest answers, and a mentor who’s been where they want to go.",
+      "I know firsthand what it’s like to decide what comes after high school without having seen what’s possible. I’m building this for the students who are in that spot now.",
+    ],
+    name: "Tairrque Baker",
+    role: "Founder, Higher Ceiling",
+  },
   involved: {
-    title: "Get involved",
+    title: "Which one are you?",
+    lead: "Pick your place. Each one opens a short form, and we’ll contact you from there.",
     items: [
+      { role: "student", who: "Students", line: "Take a first step.", body: "Apply for the program. It’s free, and “I don’t know yet” is a fine answer.", action: "Apply as a student" },
+      { role: "family", who: "Parents and guardians", line: "Ask us anything.", body: "Find out what the program involves. You approve every trip and work placement.", action: "Ask about your student" },
       { role: "host", who: "Employers", line: "Open a door.", body: "Host a visit, offer a student work experience, or interview our graduates. We prepare the students and stay in touch with you throughout.", action: "Partner as an employer" },
       { role: "mentor", who: "Mentors", line: "Be the person who stays.", body: "Guide a student through the program and their first year out. All mentors complete a background check and training.", action: "Become a mentor" },
       { role: "school", who: "Schools and coaches", line: "Send us a student.", body: "Tell us about someone with potential who hasn’t found a direction yet. They don’t need to be a top student.", action: "Connect your school" },
       { role: "supporter", who: "Donors", line: "Fund a next step.", body: "Your gift helps pay for exam fees, laptops, work clothes, transportation, and student wages.", action: "Talk to us about giving" },
+    ],
+  },
+  applying: {
+    title: "What happens when you apply",
+    steps: [
+      { name: "Send the short form", body: "Your name, grade, school, how to reach you, and one thing you’re curious about." },
+      { name: "We contact you both", body: "You and your parent or guardian hear from us about what comes next." },
+      { name: "Your family stays in the loop", body: "A parent or guardian approves every trip and work placement." },
     ],
   },
   questions: {
