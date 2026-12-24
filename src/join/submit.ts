@@ -51,7 +51,13 @@ export type JoinPayload = {
 
 export type SubmitResult =
   | { kind: "success"; id?: string; message: string; stored: boolean | undefined; emailed: boolean | undefined }
-  | { kind: "error"; message: string; fieldErrors: Record<string, string> };
+  | {
+      kind: "error";
+      message: string;
+      fieldErrors: Record<string, string>;
+      /** Distinguishes server rejection from fetch/parse failure; not shown to visitors. */
+      errorReason: "server" | "network";
+    };
 
 export const GENERIC_ERROR = "We couldn’t save your details. Please try again, or write info@higherceiling.org.";
 
@@ -161,9 +167,14 @@ export async function submitJoin(
       if (typeof value === "string" && key in API_TO_FORM) fieldErrors[API_TO_FORM[key]!] = value;
     }
     onStatus("error");
-    return { kind: "error", message: fieldErrors.form ?? GENERIC_ERROR, fieldErrors };
+    return {
+      kind: "error",
+      message: fieldErrors.form ?? GENERIC_ERROR,
+      fieldErrors,
+      errorReason: "server",
+    };
   } catch {
     onStatus("error");
-    return { kind: "error", message: GENERIC_ERROR, fieldErrors: {} };
+    return { kind: "error", message: GENERIC_ERROR, fieldErrors: {}, errorReason: "network" };
   }
 }

@@ -1,5 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED } from "@/analytics/posthog";
+import {
+  captureProductEvent,
+  GUIDE_CTA_CLICKED,
+  GUIDE_FORM_STARTED,
+  GUIDE_SHARE_CLICKED,
+  GUIDE_SIGNUP_ERROR,
+  GUIDE_SIGNUP_SUBMITTED,
+  type GuideFormEntry,
+  type GuideSignupErrorField,
+} from "@/analytics/posthog";
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { onMotionChange, setStill, still } from "@/site/motion";
@@ -35,6 +44,27 @@ export function LandingPage() {
   const stage = useRef<Stage | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
+  const ctaPlacement = useRef<"hero" | "header" | null>(null);
+  const formStarted = useRef(false);
+  const arrivedViaJoin = useRef(typeof location !== "undefined" && /^\/join\/?$/.test(location.pathname));
+  const resolveEntry = (): GuideFormEntry =>
+    ctaPlacement.current ?? (arrivedViaJoin.current ? "join_link" : "scroll");
+  const trackCta = (placement: "hero" | "header") => {
+    ctaPlacement.current = placement;
+    captureProductEvent(GUIDE_CTA_CLICKED, { placement });
+  };
+  const maybeFormStarted = () => {
+    if (formStarted.current || phase !== "closed") return;
+    formStarted.current = true;
+    captureProductEvent(GUIDE_FORM_STARTED, { entry: resolveEntry() });
+  };
+  const validationErrorField = (next: Errors): GuideSignupErrorField => KEYS.find((k) => next[k]) ?? "form";
+  const serverErrorField = (fieldErrors: Record<string, string>): GuideSignupErrorField => {
+    if (fieldErrors.first || fieldErrors.last) return "name";
+    if (fieldErrors.email) return "email";
+    if (fieldErrors.field) return "work";
+    return "form";
+  };
   const [values, setValues] = useState<Record<Key, string>>({ name: "", email: "", work: "", offer: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState("");
@@ -173,11 +203,18 @@ export function LandingPage() {
       work: values.work.trim() ? undefined : working.workError,
       offer: values.offer.trim() ? undefined : working.offerError,
     };
-    if (KEYS.some((k) => next[k])) return show(next);
+    if (KEYS.some((k) => next[k])) {
+      captureProductEvent(GUIDE_SIGNUP_ERROR, { reason: "validation", field: validationErrorField(next) });
+      return show(next);
+    }
     setErrors({});
     setPhase("sending");
     const result = await submitJoin({ ...buildPayload("guide", [], details), offer: values.offer.trim(), company }, fetch, () => {});
     if (result.kind === "error") {
+      captureProductEvent(GUIDE_SIGNUP_ERROR, {
+        reason: result.errorReason,
+        field: result.errorReason === "network" ? "form" : serverErrorField(result.fieldErrors),
+      });
       const { first: f, last: l, email, field } = result.fieldErrors;
       setPhase("closed"); setFailed(result.message);
       show({ name: f || l, email, work: field });
@@ -186,7 +223,10 @@ export function LandingPage() {
     setEmailed(result.emailed);
     setSaved(result.id);
     navigator.vibrate?.([14, 70, 34]);
-    captureProductEvent(conversionEventForInvolvement("guide"), { involvement: "guide" });
+    captureProductEvent(GUIDE_SIGNUP_SUBMITTED, {
+      entry: resolveEntry(),
+      signature: strokes.length > 0 ? "drawn" : "typed",
+    });
     (document.activeElement as HTMLElement | null)?.blur();
     setPhase("opening");
     await stage.current?.swing(() => setPhase("open"));
@@ -195,6 +235,7 @@ export function LandingPage() {
 
   async function share() {
     const url = "https://higherceiling.org/";
+    captureProductEvent(GUIDE_SHARE_CLICKED, { source: "pass_link" });
     try {
       if (navigator.share) await navigator.share({ title: "Higher Ceiling", text: `${hero.title} ${hero.turn}`, url });
       else { await navigator.clipboard.writeText(url); setCopied(true); }
@@ -224,7 +265,7 @@ export function LandingPage() {
       <header className="top">
         <Mark />
         {closed && <p className="soon" data-gone={near || arrived ? "" : undefined}>{hero.soon}</p>}
-        <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_header" })}><span className="leaf">{hero.cta}</span></a>
+        <a className="btn small" href="#sign" data-show={closed && near ? "" : undefined} tabIndex={closed && near ? undefined : -1} aria-hidden={!(closed && near)} onClick={() => trackCta("header")}><span className="leaf">{hero.cta}</span></a>
       </header>
       <main>
         {closed ? (
@@ -235,7 +276,7 @@ export function LandingPage() {
                 <p className="turn">{hero.turn}</p>
               </div>
               <div className="floor">
-              <a className="btn" href="#sign" onClick={() => captureProductEvent(PROGRAM_CTA_CLICKED, { cta: "guide_hero" })}><span className="leaf">{hero.cta}</span></a>
+              <a className="btn" href="#sign" onClick={() => trackCta("hero")}><span className="leaf">{hero.cta}</span></a>
               <p>{hero.body}</p>
               </div>
             </div></div></section>
@@ -262,7 +303,7 @@ export function LandingPage() {
             </div></div></section>
             <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
               <h2 className="big" id="sign-title">{sign.title}</h2>
-              <form ref={form} onSubmit={submit} onFocus={() => { if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} noValidate>
+              <form ref={form} className="ph-no-capture" onSubmit={submit} onFocusCapture={(e) => { if (e.target !== form.current) maybeFormStarted(); if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} onInput={maybeFormStarted} noValidate>
                 {input("name", sign.name, "text", "name", 90)}
                 {input("email", sign.email, "email", "email", 120)}
                 {input("work", sign.work, "text", "organization-title", 120)}
@@ -276,7 +317,7 @@ export function LandingPage() {
             </div></div></section>
           </>
         ) : (
-          <section key="signed" className="step signed" aria-labelledby="signed-title" hidden={phase !== "open"}>
+          <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"}>
             <h1 id="signed-title" className="big" tabIndex={-1} ref={thanks}>{signed.title(first)}</h1>
             <p className="large">{signed.body}</p>
             {emailed === true && <p>{working.emailed(values.email.trim())}</p>}

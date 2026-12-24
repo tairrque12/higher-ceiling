@@ -7,12 +7,12 @@ export const privacyCopy = {
   summary:
     "Higher Ceiling uses PostHog for product analytics, heatmaps, and session replays so we can understand how the site is used and improve it.",
   masking:
-    "All form inputs and on-page text are masked in session replays. Autocapture does not record form field values.",
+    "Public page text is recorded in session replays. Form inputs, signer details (such as name and email on the thank-you screen), and personal responses stay masked or blocked from recording. Autocapture does not record form field values.",
   sale: "Visitor data is never sold.",
   contact: "Questions about this notice can be sent to info@higherceiling.org.",
   footerLink: "Privacy",
   footerNotice:
-    "We use PostHog for analytics, heatmaps, and session replays. Inputs and text are masked. Visitor data is never sold.",
+    "We use PostHog for analytics, heatmaps, and session replays. Public page text may appear in replays; form inputs and personal details stay masked or blocked. Visitor data is never sold.",
 } as const;
 
 export function privacyPageText(): string {

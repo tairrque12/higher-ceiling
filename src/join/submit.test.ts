@@ -90,6 +90,25 @@ describe("submitJoin states", () => {
     const result = await submitJoin(buildPayload("student", [], details), failing, (s) => seen.push(s));
     assert.deepEqual(seen, ["sending", "error"]);
     assert.equal(result.kind, "error");
+    if (result.kind === "error") assert.equal(result.errorReason, "network");
+  });
+
+  it("labels a server rejection separately from a network failure", async () => {
+    const server = await submitJoin(
+      buildPayload("student", [], details),
+      fetchReturning(400, { ok: false, stored: false, errors: { email: "bad" } }),
+      () => {},
+    );
+    assert.equal(server.kind, "error");
+    if (server.kind === "error") assert.equal(server.errorReason, "server");
+
+    const network = await submitJoin(
+      buildPayload("student", [], details),
+      (async () => { throw new Error("offline"); }) as typeof fetch,
+      () => {},
+    );
+    assert.equal(network.kind, "error");
+    if (network.kind === "error") assert.equal(network.errorReason, "network");
   });
 
   it("treats a 200 without ok:true (for example an HTML fallback) as an error", async () => {

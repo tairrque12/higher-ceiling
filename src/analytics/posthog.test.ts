@@ -8,6 +8,13 @@ import {
   DONATION_CTA_CLICKED,
   EXCEPTION_PII_PROPERTY_KEYS,
   FORM_FIELD_PROPERTY_KEYS,
+  GUIDE_CTA_CLICKED,
+  GUIDE_FORM_STARTED,
+  GUIDE_MATCH_SUBMITTED,
+  GUIDE_POSTER_DOWNLOADED,
+  GUIDE_SHARE_CLICKED,
+  GUIDE_SIGNUP_ERROR,
+  GUIDE_SIGNUP_SUBMITTED,
   INTEREST_FORM_SUBMITTED,
   PROGRAM_CTA_CLICKED,
   VOLUNTEER_SIGNUP_SUBMITTED,
@@ -24,6 +31,7 @@ import {
   isExcludedExceptionPath,
   resolvePostHogEnv,
   sanitizeExceptionProperties,
+  sanitizeUrlProperties,
   scrubExceptionList,
   scrubExceptionMessageText,
   stripFormProperties,
@@ -168,10 +176,9 @@ describe("buildPostHogInitConfig", () => {
       "placeholder",
       "aria-label",
     ]);
-    assert.deepEqual(config.session_recording, {
-      maskAllInputs: true,
-      maskTextSelector: "*",
-    });
+    assert.deepEqual(config.session_recording, { maskAllInputs: true });
+    assert.equal("maskAllText" in config.session_recording, false);
+    assert.equal("maskTextSelector" in config.session_recording, false);
   });
 });
 
@@ -236,7 +243,7 @@ describe("initPostHog", () => {
     assert.deepEqual(stub._i![0], ["phc_test_unit_key", result.config, "posthog"]);
     assert.deepEqual(result.config, buildPostHogInitConfig("https://us.i.posthog.com"));
     assert.equal(result.config.session_recording.maskAllInputs, true);
-    assert.equal(result.config.session_recording.maskTextSelector, "*");
+    assert.equal("maskTextSelector" in result.config.session_recording, false);
     assert.equal(result.config.capture_pageview, true);
     assert.equal(result.config.capture_pageleave, true);
     assert.equal(result.config.enable_heatmaps, true);
@@ -475,9 +482,18 @@ describe("beforeSend youth PII protection for $exception", () => {
   it("stamps app on every non-exception event via before_send (register fallback)", () => {
     const pageview = beforeSend({
       event: "$pageview",
-      properties: { $pathname: "/" },
+      properties: {
+        $pathname: "/",
+        $current_url: "https://higherceiling.org/join?role=mentor#sign",
+        $referrer: "https://example.com/?fbclid=abc#frag",
+      },
     });
-    assert.deepEqual(pageview?.properties, { $pathname: "/", app: "higher-ceiling" });
+    assert.deepEqual(pageview?.properties, {
+      $pathname: "/",
+      $current_url: "https://higherceiling.org/join",
+      $referrer: "https://example.com/",
+      app: "higher-ceiling",
+    });
 
     const optIn = beforeSend({ event: "$opt_in" });
     assert.deepEqual(optIn?.properties, { app: "higher-ceiling" });
@@ -576,15 +592,73 @@ describe("join form PostHog protections", () => {
     assert.match(source, /\{email\}/);
   });
 
-  it("keeps web Session Replay text masking via maskTextSelector (not mobile-only maskAllText)", () => {
+  it("masks form inputs in Session Replay without blanket text masking (no maskAllText)", () => {
     const config = buildPostHogInitConfig("https://us.i.posthog.com");
-    assert.equal(config.session_recording.maskTextSelector, "*");
     assert.equal(config.session_recording.maskAllInputs, true);
+    assert.equal("maskTextSelector" in config.session_recording, false);
     assert.equal(
       "maskAllText" in config.session_recording,
       false,
-      "maskAllText is Flutter/mobile-only and must not replace maskTextSelector on web",
+      "maskAllText is Flutter/mobile-only and must not be set on web",
     );
+  });
+});
+
+describe("sanitizeUrlProperties", () => {
+  it("strips query and hash from URL-like keys on ordinary events", () => {
+    assert.deepEqual(
+      sanitizeUrlProperties({
+        $current_url: "https://higherceiling.org/?role=guide#sign",
+        custom_page_url: "https://example.com/x?y=1",
+        safe: 1,
+      }),
+      {
+        $current_url: "https://higherceiling.org/",
+        custom_page_url: "https://example.com/x",
+        safe: 1,
+      },
+    );
+  });
+});
+
+describe("guide funnel events (zero PII)", () => {
+  it("uses fixed guide_* event names with allowed property keys only", () => {
+    assert.equal(GUIDE_CTA_CLICKED, "guide_cta_clicked");
+    assert.equal(GUIDE_FORM_STARTED, "guide_form_started");
+    assert.equal(GUIDE_SIGNUP_SUBMITTED, "guide_signup_submitted");
+    assert.equal(GUIDE_SIGNUP_ERROR, "guide_signup_error");
+    assert.equal(GUIDE_POSTER_DOWNLOADED, "guide_poster_downloaded");
+    assert.equal(GUIDE_SHARE_CLICKED, "guide_share_clicked");
+    assert.equal(GUIDE_MATCH_SUBMITTED, "guide_match_submitted");
+
+    const captures: Array<{ event: string; properties?: Record<string, unknown> }> = [];
+    const win = {
+      posthog: {
+        capture(event: string, properties?: Record<string, unknown>) {
+          captures.push({ event, properties });
+        },
+      } as unknown as PostHogStub,
+    };
+
+    captureProductEvent(GUIDE_CTA_CLICKED, { placement: "hero" }, win);
+    captureProductEvent(GUIDE_FORM_STARTED, { entry: "join_link" }, win);
+    captureProductEvent(GUIDE_SIGNUP_SUBMITTED, { entry: "scroll", signature: "typed" }, win);
+    captureProductEvent(GUIDE_SIGNUP_ERROR, { reason: "validation", field: "email" }, win);
+    captureProductEvent(GUIDE_POSTER_DOWNLOADED, undefined, win);
+    captureProductEvent(GUIDE_SHARE_CLICKED, { source: "poster" }, win);
+    captureProductEvent(GUIDE_MATCH_SUBMITTED, undefined, win);
+    captureProductEvent(GUIDE_CTA_CLICKED, { placement: "hero", email: "secret@x.com" }, win);
+
+    assert.deepEqual(captures, [
+      { event: "guide_cta_clicked", properties: { placement: "hero" } },
+      { event: "guide_form_started", properties: { entry: "join_link" } },
+      { event: "guide_signup_submitted", properties: { entry: "scroll", signature: "typed" } },
+      { event: "guide_signup_error", properties: { reason: "validation", field: "email" } },
+      { event: "guide_poster_downloaded", properties: undefined },
+      { event: "guide_share_clicked", properties: { source: "poster" } },
+      { event: "guide_match_submitted", properties: undefined },
+      { event: "guide_cta_clicked", properties: { placement: "hero" } },
+    ]);
   });
 });
 
@@ -641,6 +715,16 @@ describe("core conversion events (zero PII)", () => {
     assert.match(join, /involvement: role/);
     assert.doesNotMatch(join, /captureProductEvent\([^)]*email/);
     assert.doesNotMatch(join, /captureProductEvent\([^)]*details/);
+
+    const launchLanding = fs.readFileSync(path.join(root, "src/launch/LandingPage.tsx"), "utf8");
+    assert.match(launchLanding, /GUIDE_CTA_CLICKED/);
+    assert.match(launchLanding, /GUIDE_SIGNUP_SUBMITTED/);
+    assert.match(launchLanding, /GUIDE_FORM_STARTED/);
+    assert.match(launchLanding, /GUIDE_SIGNUP_ERROR/);
+    assert.match(launchLanding, /GUIDE_SHARE_CLICKED/);
+    assert.doesNotMatch(launchLanding, /PROGRAM_CTA_CLICKED/);
+    assert.doesNotMatch(launchLanding, /VOLUNTEER_SIGNUP_SUBMITTED/);
+    assert.doesNotMatch(launchLanding, /conversionEventForInvolvement/);
 
     const landing = fs.readFileSync(path.join(root, "src/components/LandingPage.tsx"), "utf8");
     assert.match(landing, /PROGRAM_CTA_CLICKED/);

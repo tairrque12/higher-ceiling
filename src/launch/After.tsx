@@ -1,3 +1,4 @@
+import { captureProductEvent, GUIDE_MATCH_SUBMITTED, GUIDE_POSTER_DOWNLOADED, GUIDE_SHARE_CLICKED } from "@/analytics/posthog";
 import { privacyCopy } from "@/analytics/privacy";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { buildPayload, submitJoin, validateDetails, type Details } from "@/join/submit";
@@ -42,8 +43,8 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
           <p className="note" id="opener-hint">{posterWords.openerHint}</p>
         </div>}
         {made && <div className="row">
-          <a className="btn" href={made.url} download={made.file.name}><span className="leaf">{posterWords.save}</span></a>
-          {canShare && <button type="button" className="btn quiet" onClick={() => { navigator.share({ files: [made.file] }).catch(() => {}); }}><span className="leaf">{posterWords.share}</span></button>}
+          <a className="btn" href={made.url} download={made.file.name} onClick={() => captureProductEvent(GUIDE_POSTER_DOWNLOADED)}><span className="leaf">{posterWords.save}</span></a>
+          {canShare && <button type="button" className="btn quiet" onClick={() => { captureProductEvent(GUIDE_SHARE_CLICKED, { source: "poster" }); navigator.share({ files: [made.file] }).catch(() => {}); }}><span className="leaf">{posterWords.share}</span></button>}
         </div>}
         <p className="note">{posterWords.privacy}</p>
       </div>
@@ -75,6 +76,7 @@ function Match({ details, offer, id }: { details: Details; offer: string; id: st
     setState("sending");
     const result = await submitJoin({ ...buildPayload("guide", [], full), location: v.location.trim(), offer, update: id }, fetch, () => {});
     if (result.kind === "error") { setState("idle"); setErrors({ phone: result.fieldErrors.phone, website: result.fieldErrors.website }); setFailed(more.failed); return; }
+    captureProductEvent(GUIDE_MATCH_SUBMITTED);
     setState("done");
   }
 
@@ -90,7 +92,7 @@ function Match({ details, offer, id }: { details: Details; offer: string; id: st
   };
 
   return (
-    <section className="match" aria-labelledby="match-title">
+    <section className="match ph-no-capture" aria-labelledby="match-title">
       <h2 id="match-title">{more.title}</h2>
       {state === "done" ? <p role="status">{more.done}</p> : <>
         <p>{more.body}</p>

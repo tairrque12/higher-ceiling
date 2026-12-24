@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { conversionEventForInvolvement, VOLUNTEER_SIGNUP_SUBMITTED } from "../analytics/posthog.ts";
+
+const launchRoot = path.resolve(import.meta.dirname);
 import { renderConfirmation } from "../interest/confirmation.ts";
 import { validateInterest } from "../interest/schema.ts";
 import { buildPayload, emptyDetails } from "../join/submit.ts";
@@ -82,6 +86,37 @@ describe("the camera", () => {
     assert.deepEqual([0, 400, 1700, 3000, 5000].map(at), [0, 0, 0.5, 1, 1]);
     assert.equal(at(1800), 0.5);
     for (let y = 0, last = 0; y < 3200; y += 40) { assert.ok(at(y) >= last); last = at(y); }
+  });
+});
+
+describe("launch landing analytics and replay blocking", () => {
+  it("fires guide_* events and blocks signer areas from session replay", () => {
+    const landing = fs.readFileSync(path.join(launchRoot, "LandingPage.tsx"), "utf8");
+    const after = fs.readFileSync(path.join(launchRoot, "After.tsx"), "utf8");
+    const signature = fs.readFileSync(path.join(launchRoot, "Signature.tsx"), "utf8");
+
+    for (const symbol of [
+      "GUIDE_CTA_CLICKED",
+      "GUIDE_FORM_STARTED",
+      "GUIDE_SIGNUP_SUBMITTED",
+      "GUIDE_SIGNUP_ERROR",
+      "GUIDE_SHARE_CLICKED",
+    ]) {
+      assert.match(landing, new RegExp(symbol));
+    }
+    assert.doesNotMatch(landing, /PROGRAM_CTA_CLICKED/);
+    assert.doesNotMatch(landing, /VOLUNTEER_SIGNUP_SUBMITTED/);
+
+    for (const symbol of ["GUIDE_POSTER_DOWNLOADED", "GUIDE_SHARE_CLICKED", "GUIDE_MATCH_SUBMITTED"]) {
+      assert.match(after, new RegExp(symbol));
+    }
+
+    assert.match(landing, /className="step signed ph-no-capture"/);
+    assert.match(landing, /<form[^>]*className="ph-no-capture"/);
+    assert.match(after, /className="match ph-no-capture"/);
+    assert.match(after, /className="print ph-no-capture"/);
+    assert.match(after, /className="field ph-no-capture"/);
+    assert.match(signature, /className="signature ph-no-capture"/);
   });
 });
 
