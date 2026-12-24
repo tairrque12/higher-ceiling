@@ -10,9 +10,15 @@ export type Details = {
   field: string;
   organization: string;
   website: string;
+  grade: string;
+  school: string;
+  guardianName: string;
+  guardianContact: string;
+  curious: string;
+  referredBy: string;
 };
 
-export const emptyDetails: Details = { first: "", last: "", email: "", phone: "", year: "", field: "", organization: "", website: "" };
+export const emptyDetails: Details = { first: "", last: "", email: "", phone: "", year: "", field: "", organization: "", website: "", grade: "", school: "", guardianName: "", guardianContact: "", curious: "", referredBy: "" };
 
 export type DetailsErrors = Partial<Record<keyof Details, string>>;
 
@@ -29,6 +35,12 @@ export type JoinPayload = {
   graduationYear: string;
   field: string;
   website: string;
+  grade: string;
+  school: string;
+  guardianName: string;
+  guardianContact: string;
+  curious: string;
+  referredBy: string;
   /** Honeypot. Real people never see this field, so it is always empty here. */
   company: string;
 };
@@ -41,8 +53,14 @@ export const GENERIC_ERROR = "We couldn’t save your details. Please try again,
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
-export function validateDetails(d: Details): DetailsErrors {
+export function validateDetails(d: Details, role?: string): DetailsErrors {
   const errors: DetailsErrors = {};
+  if (role === "student") {
+    if (!d.grade) errors.grade = "Choose your grade.";
+    if (!d.school.trim()) errors.school = "Enter your school.";
+    if (!d.guardianName.trim()) errors.guardianName = "Enter a parent or guardian’s name.";
+    if (!d.guardianContact.trim()) errors.guardianContact = "Enter their phone number or email.";
+  }
   if (!d.first.trim()) errors.first = "Enter your first name.";
   if (!d.last.trim()) errors.last = "Enter your last name.";
   if (!d.email.trim() && !d.phone.trim()) errors.email = "Enter an email address or phone number.";
@@ -72,12 +90,18 @@ export function buildPayload(role: string, interests: string[], d: Details): Joi
     graduationYear: d.year.trim(),
     field: d.field.trim(),
     website: d.website.trim(),
+    grade: d.grade,
+    school: d.school.trim(),
+    guardianName: d.guardianName.trim(),
+    guardianContact: d.guardianContact.trim(),
+    curious: d.curious.trim(),
+    referredBy: d.referredBy.trim(),
     company: "",
   };
 }
 
-export function submitButton(status: JoinStatus): { disabled: boolean; label: string } {
-  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: "Register my interest" };
+export function submitButton(status: JoinStatus, role?: string): { disabled: boolean; label: string } {
+  return status === "sending" ? { disabled: true, label: "Sending…" } : { disabled: false, label: role === "student" ? "Send my application" : "Send" };
 }
 
 function flag(value: unknown): boolean | undefined {
@@ -96,6 +120,12 @@ export const API_TO_FORM: Record<string, keyof Details | "form"> = {
   graduationYear: "year",
   field: "field",
   website: "website",
+  grade: "grade",
+  school: "school",
+  guardianName: "guardianName",
+  guardianContact: "guardianContact",
+  curious: "curious",
+  referredBy: "referredBy",
   form: "form",
 };
 

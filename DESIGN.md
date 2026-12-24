@@ -1,94 +1,46 @@
-# Higher Ceiling — Design
+# Higher Ceiling design
 
-Reconciled 3 Dec 2026 for `higherceiling.org`. Paper, type, and motion come from the RIQMIND system. The accent and the legal line follow Tairrque’s editorial mockup and the open Texas filing.
+Replaces the RIQMIND-derived system of 3 Dec 2026.
 
-**Motto:** Think bigger. Dream bigger.
+## The idea
 
-## Legal line
+**You start under a low ceiling, and the page opens it.** The mission is a physical event: panels carrying what holds a student down slide away, and the sun that comes through writes the answer on the wall. Any new page or feature should make sense in that room.
 
-Form 202 and Form 1023-EZ are open. Public copy names no city. Higher Ceiling grows through chapters. Do not claim tax-exempt status, a deduction, or a filed determination. Do not mention JAG or an Army ethics review.
+Two devices carry it. Everything else stays quiet.
 
-## Voice
-
-Direct. Curious. Ambitious. Plain English, concrete specifics, equal standing for College, Skilled Trades, Military, and Direct-to-Work. Plain numbers: 1, 2, 3, 4. No leading zeros.
-
-Never write: “Unlock your potential.” “Empower the next generation.” Savior or pity framing. Invented statistics, invented quotes, stock-photo language.
+1. **The room** (`src/site/room.ts`, `room-shader.ts`). One pinned WebGL scene. Light is computed, not drawn: sky light is the form factor of each opening, sun is traced back through the ceiling, and the wall lettering is cast by the openings. It draws only when something changes.
+2. **Type that stands up** (`src/site/StandUp.tsx`, `type.ts`). Headlines fit their column, so moving Anybody's width axis from wide to narrow makes letters taller. EXPLORE, BUILD, LAND and STAY each get a higher ceiling than the last.
 
 ## Color
 
-Warm paper carries the page. Discovery blue (`#294CCB`, paper text `#F7F4EE`) is the hero accent: the founding-list buttons, the italic “out there.”, and the active field-note marks. Cobalt stays on the guide line below the hero and on the full-bleed cohort band. Pathways are not color-coded.
-
-### Paper (light)
-
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#F7F4EE` | Canvas. Never pure white |
-| `--fg` | `#1B1917` | Headlines and wordmark |
-| `--reading` | `#2B2723` | Serif body |
-| `--muted` | `#625B51` | Secondary meta, 6.10:1 on paper |
-| `--line` | `#E4DED3` | Hairlines |
-| `--input` | `#8A8174` | Control borders, 3.50:1 |
-| `--cobalt` | `#0C23C7` | Accent. 9.19:1 on paper |
-| `--on-cobalt` | `#F7F4EE` | Type on cobalt fills, 9.19:1 |
+| `--ink` | `#2b0712` | All text, header, footer |
+| `--clay` | `#f14f34` | The room, 12th grade, Get involved |
+| `--pink` | `#ff9cc2` | 10th grade |
+| `--sun` | `#ffc02e` | 11th grade, the Apply button in the header |
+| `--sky` | `#9ad8ff` | Open ceiling, first year out, the final call |
+| `--glow` | `#fff0d2` | Sunlight on a surface |
+| `--clay-deep` | `#a81f2a` | Form errors |
 
-### Lamplight (dark)
-
-Warm charcoal, never pure black. Follows `prefers-color-scheme`, then `localStorage` key `hc-theme`, then `?theme=light|dark`.
-
-| Token | Hex | Use |
-|---|---|---|
-| `--bg` | `#1B1917` | Canvas |
-| `--fg` | `#EDE7DC` | Headlines, 14.24:1 |
-| `--reading` | `#DED7CB` | Body |
-| `--muted` | `#A39A8D` | Meta, 6.31:1 |
-| `--line` | `#2F2B27` | Hairlines |
-| `--input` | `#7D7568` | Control borders |
-| `--cobalt` | `#9AABFF` | Bright periwinkle. 8.05:1 on charcoal |
-| `--on-cobalt` | `#1B1917` | Type on the periwinkle button |
-
-The conversion band stays `#0C23C7` in both modes, with `#F7F4EE` type. In Lamplight a 1px `#9AABFF` rule marks the band edges (4.63:1 on the cobalt). Deep cobalt `#0C23C7` is not used as small text or as a button fill on charcoal (1.74:1 against the canvas).
-
-Grain: fractal noise, opacity 0.05 paper / 0.07 lamplight. Static when motion is paused.
+Flat fields, edge to edge. Ink on every field is at least 4.5:1 (tested). One theme.
 
 ## Type
 
-Self-hosted, SIL Open Font License, no runtime CDN.
+Anybody (display, 800) and Atkinson Hyperlegible Next (text), both self-hosted under the SIL Open Font License. Sentence case, except the four stage names.
 
-| Role | Family |
-|---|---|
-| Wordmark, headlines, body, buttons | Source Serif 4 |
-| Pause, theme, form controls | Geist |
-| Eyebrows, captions, colophon labels | Geist Mono |
+## People
 
-Headlines are serif 600, tight tracking (about −0.03em), optical size pinned high. Uppercase is for mono labels only, via `text-transform`, not for headings or buttons. Numbers are tabular.
+Scale figures, seen from behind, looking at what's ahead. The mentor arrives with "Someone who stays" and is there from then on. Use real photographs once there are real students, with consent. Never stock or generated people.
 
-## Page spine
+## Voice
 
-1. **Masthead.** Aperture mark and title-case “Higher Ceiling.” “Explore Paths” and “How It Works.” Quiet theme toggle. “Join the Founding List →” in discovery blue. Nearly full width, 1400px. Targets at least 44×44px.
-2. **Hero.** Static, in the first HTML. The headline “See what's actually out there.”, with “out there.” in italic discovery blue. Proposition and one blue button sit close together, then the Aperture: four equal field studies — College, Skilled Trades, Military, and Direct-to-Work / Builder. Drawn studies, not partner sites. Photographs from real visits replace them once Cohort 1 begins.
-3. **Why now.** Three columns, then “Three steps. Built on reality.” A 1.5px cobalt line drops from “Why now” and turns into the timeline. Steps are 1 Inform, 2 Show, 3 Match. On a narrow screen the line stays vertical.
-4. **Pathway cloud.** Below the hero, after first paint. See Motion.
-5. **Ledger.** “Clarity you can act on.” Four hairline rows. Only Pilot 1 facts: 10–12 rising seniors, August–November, 12–14 Saturday mornings, 4 practitioners across 4 pathways, 2–3 group site visits, a week 14 outcome per pathway.
-6. **Cohort band.** Full-bleed cobalt. Role, full name, email, city / state. “Count Me In.” Confirmation says what happens next and points back to info@higherceiling.org.
-7. **Founder.** “Why I’m building Higher Ceiling,” signed Tairrque Baker · Founder, with a typographic portrait slot until a real photograph exists.
-8. **Colophon.** `[ Colophon ]`, contact, cohort line, pathways, type.
+Plain and direct. No pity, no saviors, no invented numbers or quotes. College, trades, work, the military and business have equal standing. Do not claim tax-exempt status or deductible gifts until confirmed. Mark unfunded support as planned.
 
 ## Motion
 
-- Durations stay under 600ms. Easing `cubic-bezier(0.2, 0, 0, 1)`.
-- Pause is a labeled pill, persisted in `localStorage` key `hc-motion` (`off` / `on`). The class `hc-paused` is set before first paint.
-- `prefers-reduced-motion`, `?motion=reduce`, `saveData`, device memory under 4GB, or no WebGL2 selects **Tier C**: a static cobalt stipple, no WebGL fetch.
-- Otherwise the cortex chunk loads after `window` `load` and idle. It is not on the hero path. Tier A is a fine pointer and at least 6 cores. Tier B is everything else that can run WebGL2.
-- Scroll through the section expands the cloud, then resolves it into “Think bigger. Dream bigger.” The section does not add empty scroll height. `?capture=1` holds the rest pose for screenshots.
-- The mesh is the CC0 BOLD5000 cortex. See `public/brain/CREDITS.md`. Words are pathway names and the work of the fellowship. No invented quotes.
-
-## Form
-
-`POST /api/interest` (`functions/api/interest.ts`) checks role, name, email, and city. A honeypot named `company` is dropped. Optional KV binding `INTEREST` stores the note. The same route answers in `vite` dev and preview so a static preview can confirm. The confirmation is the next human step, not a claim that a letter has already been sent.
+`prefers-reduced-motion`, the footer's Pause motion button, `?motion=reduce`, no WebGL or a very short window all give the same story as a normal page. Every word in the room is real text in the HTML.
 
 ## Ship bar
 
-- Text contrast at least 4.5:1. Control boundaries at least 3:1. Both themes.
-- No horizontal overflow from 320px up. Keyboard focus is a 2px cobalt ring (cream on the cobalt band).
-- `npm run build` typechecks, rejects banned copy and leading zeros, and prerenders the hero into `dist/index.html`.
-- Share card: `public/og-image.png`, 1200×630, `summary_large_image`.
+`npm run build` runs types, copy rules, unit tests and the deploy contract. No sideways scroll from 360px. No axe violations. Form fields never reach analytics.

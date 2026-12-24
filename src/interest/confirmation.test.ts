@@ -13,6 +13,12 @@ const base: InterestRecord = {
   graduationYear: "2031-secret",
   field: "Field-Secret",
   website: "https://website-secret.example.com",
+  grade: "Grade-Secret",
+  school: "School-Secret",
+  guardianName: "Guardian-Secret",
+  guardianContact: "guardian-secret@example.com",
+  curious: "Curious-Secret",
+  referredBy: "Referred-Secret",
   interests: ["Skilled trades", "Military service"],
   at: "2026-12-04T18:00:00.000Z",
 };
@@ -22,20 +28,26 @@ const FORBIDDEN = [
   "2031-secret",
   "Field-Secret",
   "website-secret",
+  "Grade-Secret",
+  "School-Secret",
+  "Guardian-Secret",
+  "guardian-secret",
+  "Curious-Secret",
+  "Referred-Secret",
   "2026-12-04T18",
   "Lovelace-Surname",
   "501(c)(3)",
   "tax-deductible",
   "tax deductible",
 ];
-const ROLES = ["student", "family", "mentor", "host", "supporter"] as const;
+const ROLES = ["student", "family", "mentor", "host", "school", "supporter"] as const;
 const SIGNED = "Tairrque";
 const HELP = `If you need us sooner, or this isn't you, write ${CONTACT_EMAIL}.`;
 
 /** Expected plain-text note, with straight apostrophes, for a named recipient. */
 function expectedText(role: (typeof ROLES)[number], name: string): string {
   const copy = ROLE_COPY[role];
-  const opening = `You're on the founding list. ${copy.role_line}`.replace(/\u2019/g, "'");
+  const opening = `Thanks for reaching out to Higher Ceiling. ${copy.role_line}`.replace(/\u2019/g, "'");
   const next = copy.next_step.replace(/\u2019/g, "'");
   return [PREHEADER, "", name + ",", "", opening, "", next, "", HELP, "", STORY_URL, "", SIGNED].join("\n");
 }
@@ -69,7 +81,7 @@ describe("renderConfirmation", () => {
     for (const role of ROLES) {
       const { subject, html, text } = renderConfirmation({ ...base, involvement: role });
       const copy = ROLE_COPY[role];
-      assert.equal(subject, "You\u2019re on the founding list, Ada");
+      assert.equal(subject, "We have your details, Ada");
       assert.equal(text, expectedText(role, "Ada"));
       const sentences = sentenceCount(text);
       assert.ok(sentences >= 3 && sentences <= 5, `${role} has ${sentences} sentences`);
@@ -80,7 +92,7 @@ describe("renderConfirmation", () => {
       assert.ok(html.includes(CONTACT_EMAIL));
       assert.ok(html.includes(STORY_URL));
       assert.ok(html.includes(SIGNED));
-      assert.ok(html.includes("<title>You&#8217;re on the founding list, Ada</title>"));
+      assert.ok(html.includes("<title>We have your details, Ada</title>"));
       assert.doesNotMatch(html, /\{\{\w+\}\}/);
       assert.doesNotMatch(text, /\{\{\w+\}\}/);
     }
@@ -100,8 +112,8 @@ describe("renderConfirmation", () => {
     const empty = renderConfirmation({ ...base, firstName: "   " });
     assert.doesNotMatch(empty.text, /^Ada,/);
     assert.doesNotMatch(empty.text, /^,/m);
-    assert.equal(empty.subject, "You\u2019re on the founding list");
-    assert.ok(empty.text.startsWith(PREHEADER + "\n\nYou're on the founding list."));
+    assert.equal(empty.subject, "We have your details");
+    assert.ok(empty.text.startsWith(PREHEADER + "\n\nThanks for reaching out to Higher Ceiling."));
     assert.ok(empty.text.endsWith(SIGNED));
     assert.doesNotMatch(empty.html, /<p>,<\/p>/);
   });
@@ -188,9 +200,9 @@ describe("sendConfirmation", () => {
     assert.equal(FROM, "Tairrque Baker <info@higherceiling.org>");
     assert.equal(call.body.reply_to, "info@higherceiling.org");
     assert.deepEqual(call.body.to, ["ada@example.com"]);
-    assert.equal(call.body.subject, "You\u2019re on the founding list, Ada");
+    assert.equal(call.body.subject, "We have your details, Ada");
     assert.match(call.body.html, /<!doctype html>/i);
-    assert.match(call.body.text, /You're on the founding list/);
+    assert.match(call.body.text, /Thanks for reaching out to Higher Ceiling/);
     assert.match(call.body.text, /Tairrque/);
   });
 

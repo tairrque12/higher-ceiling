@@ -1,16 +1,19 @@
 # Higher Ceiling Foundation
 
-Official repository for **Higher Ceiling** ([higherceiling.org](https://higherceiling.org)) — helping rising high school seniors discover what they're good at through firsthand exposure, then decide what to do after graduation with a mentor who's taken the path they're considering.
+Official repository for **Higher Ceiling** ([higherceiling.org](https://higherceiling.org)) — helping students in grades 10–12 find a path, build a skill, and take a real first step after high school, then staying with them for the first year.
 
 ## Site
 
 `higherceiling.org` is a static Vite + React app for Cloudflare Pages.
 
-Brain engine and tokens vendored from tairrque12/RIQMIND @ 42f534d.
+The site lives in `src/site` (home, privacy, header and footer) and `src/join` (the application form). All home page copy is in `src/site/content.ts`. See [DESIGN.md](DESIGN.md) for the idea behind the look.
+
+`src/brain`, `src/components`, `src/copy.ts`, `src/styles` and `public/{brain,landing,images}` belong to the previous design, which was vendored from RIQMIND. Nothing on the site imports them any more.
 
 - `npm run dev` — local preview, including `POST /api/interest`
 - `npm run build` — typecheck, copy checks, static output in `dist/`
-- The founder section is off by default. Set the build environment variable `VITE_SHOW_FOUNDER=true` and rebuild to show it; unset it or set it to `false` and rebuild to hide it again. The setting applies to both prerendered and client-rendered pages.
+- `node scripts/measure-type.mjs` — regenerate letter widths if the headline font changes
+- `npm run og` — regenerate the share card and touch icon from a running preview
 - Pages output directory: `dist`. The founding-list endpoint is `functions/api/interest.ts`.
 - Signups are written to Workers KV through the `INTEREST` binding, declared in `wrangler.toml` (the source of truth for Pages bindings): production uses `higher-ceiling-interest`, every preview deployment uses `higher-ceiling-interest-preview`. If the binding is missing or the write fails, `POST /api/interest` returns a 5xx with `{"stored":false}` and the form shows an error. It never reports a signup that was not saved.
 - `src/interest/handler.ts` holds the endpoint logic. After a successful write it calls `sendConfirmation` (`src/interest/confirmation.ts`), currently a no-op placeholder for the confirmation email.

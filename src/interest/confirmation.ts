@@ -12,7 +12,7 @@ export const FROM = `Tairrque Baker <${CONTACT_EMAIL}>`;
 const RESEND_URL = "https://api.resend.com/emails";
 const SEND_TIMEOUT_MS = 8000;
 const SIGN_OFF = "Tairrque";
-const SUBJECT_WITHOUT_NAME = "You’re on the founding list";
+const SUBJECT_WITHOUT_NAME = "We have your details";
 const HELP = `If you need us sooner, or this isn't you, write ${CONTACT_EMAIL}.`;
 
 /** Inbox-preview line for HTML and plain-text confirmation emails. */
@@ -39,7 +39,7 @@ function givenName(record: InterestRecord): string {
 function paragraphs(record: InterestRecord): string[] {
   if (!Object.hasOwn(ROLE_COPY, record.involvement)) throw new ConfirmationSendError("unknown role");
   const role = ROLE_COPY[record.involvement];
-  return [`You're on the founding list. ${role.role_line}`, role.next_step, HELP];
+  return [`Thanks for reaching out to Higher Ceiling. ${role.role_line}`, role.next_step, HELP];
 }
 
 function asText(name: string, parts: string[], preheader: string): string {
@@ -86,6 +86,7 @@ ${preheaderBlock}${greeting}<p>${typographicHtml(parts[0]!)}</p>
  * Pure: builds the subject, HTML and plain-text bodies from a stored record.
  * A short personal note from Tairrque. Uses only first name, role line and
  * next step. Phone, organization, graduation year, field, website, last name,
+ * student application answers (school, guardian, and so on),
  * interests, recipient address and timestamp never reach the email.
  */
 export function renderConfirmation(record: InterestRecord, preheader: string = PREHEADER): RenderedConfirmation {

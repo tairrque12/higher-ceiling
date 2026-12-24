@@ -35,19 +35,19 @@ try {
   const template = fs.readFileSync(file, "utf8");
   if (!template.includes("<!--app-->")) throw new Error("dist/index.html is missing the app marker");
   fs.writeFileSync(file, template.replace("<!--app-->", html));
-  if (!html.includes("Think Bigger, Dream Bigger.")) throw new Error("prerender missed the motto");
+  if (!html.includes("What you see changes what you think is possible.")) throw new Error("prerender missed the headline");
 
   writeRoute(template, loaded.render("/join"), {
     dir: path.resolve("dist/join"),
-    title: "Join The Higher Ceiling Fellowship",
+    title: "Apply or get involved | Higher Ceiling",
     description:
-      "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.",
+      "Apply to Higher Ceiling as a student, or join as a mentor, employer, school, or donor. The program is free for students in grades 10–12.",
     url: "https://higherceiling.org/join",
   });
 
   writeRoute(template, loaded.render("/privacy"), {
     dir: path.resolve("dist/privacy"),
-    title: "Privacy — Higher Ceiling",
+    title: "Privacy | Higher Ceiling",
     description:
       "Higher Ceiling uses PostHog for analytics, heatmaps, and session replays. Form inputs and text are masked. Visitor data is never sold.",
     url: "https://higherceiling.org/privacy",

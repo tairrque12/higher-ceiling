@@ -1,6 +1,6 @@
 /**
- * Per-role email copy. Copied verbatim from the approved handoff (roles.json,
- * DESIGN TEAM via Technology Office, Dec 4 2026). Keys are the stored
+ * Per-role email copy. Next steps updated 24 Dec 2026 to match the site, where
+ * students now apply instead of waiting for applications to open. Keys are the stored
  * involvement ids, so the screen and the email share one source and cannot
  * drift. The stored value for partners stays "host"; only the label is Partner.
  */
@@ -11,32 +11,37 @@ export type RoleCopy = { role_label: string; role_line: string; next_step: strin
 export const CONTACT_EMAIL = "info@higherceiling.org";
 export const STORY_URL = "https://higherceiling.org/";
 /** `{{first_name}}` is filled per recipient. */
-export const SUBJECT_TEMPLATE = "You’re on the founding list, {{first_name}}";
+export const SUBJECT_TEMPLATE = "We have your details, {{first_name}}";
 
 export const ROLE_COPY: Record<InvolvementId, RoleCopy> = {
   student: {
     role_label: "Student",
     role_line: "You don’t need to have it figured out.",
-    next_step: "You’ll hear when fellowship applications open.",
+    next_step: "We’ll contact you and your parent or guardian about what comes next.",
   },
   family: {
     role_label: "Family",
     role_line: "Helping a student see what’s possible starts here.",
-    next_step: "You’ll hear when fellowship applications open. We’ll share information about how families can get involved.",
+    next_step: "We’ll contact you about the first cohort and how your student can apply.",
   },
   mentor: {
     role_label: "Mentor",
     role_line: "Your journey could help someone understand their own.",
-    next_step: "You’ll hear how you can help launch the first chapter cohort. We’ll share future opportunities to mentor students.",
+    next_step: "We’ll contact you about mentoring in our first cohort, including the background check and training.",
   },
   host: {
     role_label: "Partner",
     role_line: "Your workplace could help students understand what real work looks like.",
-    next_step: "You’ll hear how you can help launch the first chapter cohort. We’ll be in touch about potential firsthand exposure opportunities.",
+    next_step: "We’ll contact you about visits, work experience, and interviews with students in our first cohort.",
+  },
+  school: {
+    role_label: "School or coach",
+    role_line: "You may know a student who hasn’t found a direction yet.",
+    next_step: "We’ll contact you about how to connect students with our first cohort.",
   },
   supporter: {
     role_label: "Supporter",
     role_line: "There are many ways to help expand someone’s possibilities.",
-    next_step: "You’ll hear how you can help launch the first chapter cohort. We’ll share ways to support Higher Ceiling as it develops.",
+    next_step: "We’ll contact you about ways to help launch our first cohort.",
   },
 };

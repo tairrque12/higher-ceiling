@@ -105,128 +105,44 @@ test("existing security headers still apply everywhere, and the /api Function is
 // ---------------------------------------------------------------------------
 // Critical-path performance contract (perf/lcp-fonts-poster).
 // Guards the mobile LCP fix from the 2026-12-04 speed audit:
-//   4. the serif font used by the LCP text is preloaded; italic and Geist Mono never are
-//   5. the hero poster is an HTML <img> (discoverable by the preload scanner), high priority,
-//      with a phone-sized variant; /join/ never downloads a poster
-//   6. italic serif and Geist Mono @font-face rules stay out of the render-blocking stylesheet
+//   4. the display font that paints the LCP headline is the only preload
+//   5. the headline and both hero buttons are in the first HTML, and no image blocks them
+//   6. two typefaces only, and the room (WebGL) stays out of the entry script
 // ---------------------------------------------------------------------------
 const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => m[0]);
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`, "i"))?.slice(1).find((v) => v !== undefined);
 const preloads = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "preload");
 const stylesheets = (html) => tags(html, "link").filter((t) => attr(t, "rel") === "stylesheet").map((t) => attr(t, "href"));
 const fontFamilies = (css) => [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
-const MOBILE_POSTER_MEDIA = "(max-width: 767.98px), (max-aspect-ratio: 21/20)";
-const DARK_MOBILE_POSTER_MEDIA = "(prefers-color-scheme: dark) and (max-width: 767.98px), (prefers-color-scheme: dark) and (max-aspect-ratio: 21/20)";
-
-test("(4) both pages preload the latin Source Serif file that paints the LCP text", () => {
+test("(4) both pages preload the display font that paints the headline", () => {
   for (const page of ["index.html", "join/index.html"]) {
     const fonts = preloads(read(page)).filter((t) => attr(t, "as") === "font");
     assert.equal(fonts.length, 1, `${page}: exactly one font preload, got ${fonts.length}`);
     const [tag] = fonts;
     const href = attr(tag, "href");
-    assert.match(href, /^\/assets\/source-serif-4-latin-opsz-normal-[\w-]+\.woff2$/, `${page}: ${href}`);
+    assert.match(href, /^\/assets\/anybody-latin-standard-normal-[\w-]+\.woff2$/, `${page}: ${href}`);
     assert.equal(attr(tag, "type"), "font/woff2", `${page}: preload needs type=font/woff2`);
     assert.ok(/\scrossorigin(?=[\s>=])/i.test(tag), `${page}: font preloads need crossorigin or the file is fetched twice`);
     assert.ok(exists(href.slice(1)), `${page}: preloaded file is missing from dist`);
   }
 });
 
-test("(4) italic serif and Geist Mono are never preloaded", () => {
-  for (const page of ["index.html", "join/index.html"]) {
-    for (const tag of preloads(read(page))) {
-      assert.doesNotMatch(attr(tag, "href") || "", /italic|geist-mono|mono/i, `${page}: ${tag}`);
-    }
-  }
-});
-
-test("(5) the homepage hero poster is an HTML-discoverable <img> with a phone variant", () => {
-  const html = read("index.html");
-  const hero = html.match(/<div class="mind-hero-art"[^>]*>([\s\S]*?<\/picture>)/i);
-  assert.ok(hero, "the poster must live inside .mind-hero-art as a <picture>");
-  const inner = hero[1];
-  const sources = tags(inner, "source");
-  const byMedia = (media) => sources.find((s) => attr(s, "media") === media);
-  const lightMobile = byMedia(MOBILE_POSTER_MEDIA);
-  const darkMobile = byMedia(DARK_MOBILE_POSTER_MEDIA);
-  const dark = sources.find((s) => attr(s, "media") === "(prefers-color-scheme: dark)" && attr(s, "srcset") === "/landing/poster-dark-d.webp");
-  const avif = sources.filter((s) => (attr(s, "type") || "").toLowerCase() === "image/avif");
-  const darkAvif = avif.find((s) => attr(s, "srcset") === "/landing/poster-dark-d.avif");
-  const lightAvif = avif.find((s) => attr(s, "srcset") === "/landing/poster-light-d.avif");
-  assert.ok(lightMobile && attr(lightMobile, "srcset") === "/landing/poster-light-m.webp", "light phone poster source");
-  assert.ok(darkMobile && attr(darkMobile, "srcset") === "/landing/poster-dark-m.webp", "dark phone poster source");
-  assert.ok(dark && attr(dark, "srcset") === "/landing/poster-dark-d.webp", "dark desktop poster source");
-  assert.ok(darkAvif, "dark desktop AVIF source");
-  assert.equal(attr(darkAvif, "media"), "(prefers-color-scheme: dark)", "dark AVIF is the desktop dark still");
-  assert.ok(lightAvif && !attr(lightAvif, "media"), "light desktop AVIF source, before the webp <img>");
-  assert.equal(attr(darkAvif, "width"), "998");
-  assert.equal(attr(darkAvif, "height"), "811");
-  assert.equal(attr(lightAvif, "width"), "998");
-  assert.equal(attr(lightAvif, "height"), "811");
-  assert.ok(sources.indexOf(darkMobile) < sources.indexOf(darkAvif), "dark phone must be listed before dark desktop AVIF (first match wins)");
-  assert.ok(sources.indexOf(darkAvif) < sources.indexOf(dark), "dark AVIF must be listed before the dark WebP fallback");
-  assert.ok(sources.indexOf(lightMobile) < sources.indexOf(lightAvif), "light phone must be listed before light desktop AVIF");
-  const [img] = tags(inner, "img");
-  assert.equal(attr(img, "src"), "/landing/poster-light-d.webp", "light desktop poster is the <img> fallback");
-  assert.equal(attr(img, "fetchpriority"), "high", "the poster is the LCP element");
-  assert.notEqual(attr(img, "loading"), "lazy", "an LCP image must not be lazy");
-  assert.equal(attr(img, "alt"), "", "decorative poster keeps an empty alt");
-  assert.ok(attr(img, "width") && attr(img, "height"), "width and height reserve the box");
-  for (const asset of ["poster-light-m", "poster-dark-m", "poster-light-d", "poster-dark-d"]) {
-    assert.ok(exists(`landing/${asset}.webp`), `${asset}.webp missing from dist`);
-  }
-  const AVIF_CAP = 150 * 1024;
-  const WEBP_CAP = 330 * 1024;
-  const size = (file) => fs.statSync(path.join(dist, file)).size;
-  for (const asset of ["poster-light-d", "poster-dark-d"]) {
-    assert.ok(exists(`landing/${asset}.avif`), `${asset}.avif missing from dist`);
-    const avifBytes = size(`landing/${asset}.avif`);
-    const webpBytes = size(`landing/${asset}.webp`);
-    assert.ok(avifBytes <= AVIF_CAP, `${asset}.avif is ${avifBytes} bytes, cap is ${AVIF_CAP}`);
-    assert.ok(webpBytes <= WEBP_CAP, `${asset}.webp is ${webpBytes} bytes, cap is ${WEBP_CAP}`);
-  }
-});
-
-test("(5) fetchpriority=high is used on the LCP poster only, and /join/ has no poster", () => {
+test("(5) the headline and calls to action are in the first HTML, with no image in the way", () => {
   const home = read("index.html");
-  assert.equal(tags(home, "img").filter((t) => /fetchpriority/i.test(t)).length, 1, "one prioritised <img> on /");
-  assert.equal([...home.matchAll(/fetchpriority/gi)].length, 1, "no other element carries fetchpriority");
-  const join = read("join/index.html");
-  assert.doesNotMatch(join, /fetchpriority|poster-(light|dark)-[dm]\.(webp|avif)|<picture/i, "/join/ must not fetch the landing poster");
+  assert.match(home, /<h1><span class="sr">What you see changes what you think is possible\.<\/span>/);
+  assert.match(home, /href="\/join\?role=student"/);
+  assert.match(home, /href="#involved"/);
+  assert.equal(tags(home, "img").length, 0);
+  assert.doesNotMatch(home, /fetchpriority/i);
 });
 
-test("(6) italic serif and Geist Mono @font-face rules are not in the render-blocking CSS", () => {
-  for (const page of ["index.html", "join/index.html"]) {
-    const hrefs = stylesheets(read(page));
-    assert.ok(hrefs.length >= 1, `${page}: no stylesheet linked`);
-    for (const href of hrefs) {
-      const faces = fontFamilies(read(href.slice(1))).join("\n");
-      assert.match(faces, /Source Serif 4 Variable/, `${href}: the critical CSS keeps upright Source Serif`);
-      assert.match(faces, /Geist Variable/, `${href}: the critical CSS keeps Geist`);
-      assert.doesNotMatch(faces, /font-style:\s*italic/, `${href}: italic faces must load later`);
-      assert.doesNotMatch(faces, /Geist Mono/, `${href}: Geist Mono must load later`);
-    }
-  }
-});
-
-test("(6) the deferred italic and Geist Mono faces still ship and the entry script loads them", () => {
-  const all = hashed().filter((f) => f.endsWith(".css")).map((f) => [f, fontFamilies(read(`assets/${f}`)).join("\n")]);
-  const italic = all.find(([, faces]) => /Source Serif 4 Variable/.test(faces) && /font-style:\s*italic/.test(faces));
-  const mono = all.find(([, faces]) => /Geist Mono Variable/.test(faces));
-  assert.ok(italic, "a CSS asset must still define italic Source Serif");
-  assert.ok(mono, "a CSS asset must still define Geist Mono");
-  const linked = new Set([...stylesheets(read("index.html")), ...stylesheets(read("join/index.html"))].map((h) => h.split("/").pop()));
-  for (const [file] of [italic, mono]) assert.ok(!linked.has(file), `${file} must not be a <link rel=stylesheet> in the HTML`);
+test("(6) two typefaces only, and the entry script loads the room on demand", () => {
+  const faces = stylesheets(read("index.html")).flatMap((href) => fontFamilies(read(href.slice(1))));
+  const names = new Set(faces.map((face) => face.match(/font-family:\s*["']?([^;"'}]+)/)[1]));
+  assert.deepEqual([...names].sort(), ["Anybody Variable", "Atkinson Hyperlegible Next Variable"]);
   const entry = read("index.html").match(/<script type="module"[^>]*src="\/assets\/([^"]+)"/)[1];
-  const js = read(`assets/${entry}`);
-  for (const [file] of [italic, mono]) assert.ok(js.includes(file), `entry script never loads ${file}`);
-});
-
-test("(5) on phones the second poster figure reuses the phone poster, so only one poster is downloaded", () => {
-  // The bundler rewrites media queries (width<=767.98px), so match the rule bodies, not the query text.
-  const css = stylesheets(read("index.html")).map((h) => read(h.slice(1))).join("\n");
-  const phoneBlock = css.match(/@media[^{]*\{html\[data-mind-live\]:not\(\.rq-gl-on\) \.mind-art\{[^}]*poster-light-m\.webp[^}]*\}html\.dark\[data-mind-live\]:not\(\.rq-gl-on\) \.mind-art\{[^}]*poster-dark-m\.webp/);
-  assert.ok(phoneBlock, "a media block must point .mind-art at poster-light-m / poster-dark-m");
-  assert.match(phoneBlock[0], /^@media[^{]*767\.98px/, "and it must be the stacked-layout breakpoint");
+  assert.doesNotMatch(read(`assets/${entry}`), /gl_FragColor/, "the shader must not be in the entry script");
+  assert.ok(hashed().some((f) => /^room-.*\.js$/.test(f)), "the room is its own chunk");
 });
 
 test("join has its own share metadata and the homepage keeps its source metadata", () => {
@@ -255,8 +171,8 @@ test("join has its own share metadata and the homepage keeps its source metadata
     return result;
   };
   assert.deepEqual(metadata(home), metadata(source), "homepage metadata must match index.html");
-  const title = "Join The Higher Ceiling Fellowship";
-  const description = "Sign up for the founding list as a student, parent, mentor, partner or supporter and hear what's next for Higher Ceiling.";
+  const title = "Apply or get involved | Higher Ceiling";
+  const description = "Apply to Higher Ceiling as a student, or join as a mentor, employer, school, or donor. The program is free for students in grades 10–12.";
   assert.deepEqual(metadata(join), {
     title,
     description,
@@ -291,13 +207,12 @@ test("sitemap and prerendered pages expose the join route, privacy route, and to
   }
 });
 
-test("fellowship journey preserves the three chapters and supporter registration link", () => {
+test("the home page tells the whole story in order, and every role can sign up", () => {
   const html = read("index.html");
-  const ids = ["strength-title", "explore-title", "next-step-title", "funding-title", "invitation-title"];
+  const ids = ["program", "stage-explore", "stage-build", "stage-land", "stage-stay", "promise", "involved", "questions"];
   const positions = ids.map((id) => html.indexOf(`id="${id}"`));
-  assert.ok(positions.every((position) => position >= 0), "all story headings are rendered");
-  assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), "the story follows discovery to invitation");
-  assert.match(html, /class="fellowship-journey"/);
-  assert.match(html, /href="\/join\?role=supporter"/);
-  assert.doesNotMatch(html, /class="ld-sec fellowship-chapter/);
+  assert.ok(positions.every((position) => position >= 0), "all sections are rendered");
+  assert.ok(positions.every((position, index) => index === 0 || position > positions[index - 1]), "sections are in order");
+  for (const role of ["student", "mentor", "host", "school", "supporter"]) assert.ok(html.includes(`href="/join?role=${role}"`), role);
+  for (const answer of ["Exposure", "Skill", "Connections and mentors", "Tools and funding", "Someone who stays"]) assert.ok(html.includes(answer), answer);
 });

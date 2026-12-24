@@ -1,20 +1,21 @@
-/** Display copy for the five involvement ids. Stored values stay student, family, mentor, host, supporter. */
+/** Display copy for the six involvement ids. Stored values stay student, family, mentor, host, school, supporter. */
 
 export const CONTACT_EMAIL = "info@higherceiling.org";
 
 export const ROLE_COPY = {
-  student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll let you know when applications open for the first Fellowship and how to apply." },
-  family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll share what the first Fellowship involves and how your student can apply." },
-  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll share what mentoring involves and how to take the next step." },
-  host: { label: "Partner", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll follow up about what students could do with you, such as a workplace visit, a job shadow, or a hands-on workshop." },
-  supporter: { label: "Supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll follow up with ways to help launch the first Fellowship based on what you’re interested in." },
+  student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll contact you and your parent or guardian about what comes next." },
+  family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll contact you about the first cohort and how your student can apply." },
+  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll contact you about mentoring, including the background check and training." },
+  host: { label: "Employer", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll follow up about what students could do with you, such as a visit, work experience, or an interview." },
+  school: { label: "School or coach", roleLine: "You may know a student who hasn’t found a direction yet.", nextStep: "We’ll contact you about how to connect students with our first cohort." },
+  supporter: { label: "Donor or supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll follow up with ways to help launch our first cohort." },
 } as const;
 
 export type RoleId = keyof typeof ROLE_COPY;
 
 export const COPY = {
-  eyebrow: "Interest registered",
-  founding: "Your interest has been registered.",
+  eyebrow: "Thank you",
+  founding: "We have your details.",
   emailLabel: "Confirmation email",
   sentBefore: "A confirmation email is on its way to",
   sentAfter: "If it doesn’t arrive, check your spam folder or write",
@@ -23,14 +24,13 @@ export const COPY = {
   failedEnd: "and we’ll follow up.",
   nextTitle: "What happens next",
   sooner: "If you need us sooner, write",
-  return: "Return to the story",
-  liveSent: "Your interest has been registered. A confirmation email is on its way.",
-  liveFailed: "Your interest has been registered. We couldn’t send the confirmation email.",
-  liveQuiet: "Your interest has been registered.",
+  return: "Back to the site",
+  liveSent: "We have your details. A confirmation email is on its way.",
+  liveFailed: "We have your details. We couldn’t send the confirmation email.",
+  liveQuiet: "We have your details.",
   saveError: "We couldn’t save your details. Please try again, or write",
-  rail: ["Your role", "Your interests", "Contact info"] as const,
+  rail: ["Who you are", "A little more", "How to reach you"] as const,
   complete: "Complete",
-  lockup: ["HIGHER CEILING", "THINK BIGGER.", "DREAM BIGGER."] as const,
 } as const;
 
 export type EmailNotice = "sent" | "failed" | "none";
