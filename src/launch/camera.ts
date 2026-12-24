@@ -83,11 +83,13 @@ export function cover(view: View, width: number, height: number, u: number, open
   return { scale, x: (width - scale) * ax, y: (height - tall) * mix(ay, 0.14, k) };
 }
 
-/** The underside of the beam that names hang from, once the visitor is looking up: its middle, height and length in screen pixels. */
+/** The underside of the beam that names hang from, once the visitor is looking up: its middle, height and length in screen pixels, and where the bare wall starts under the ceiling. */
 export function beam(view: View, width: number, height: number) {
   const c = cover(view, width, height, 1, 1), shot = opening(view, 1), y = ("beam" in shots[view] ? shots.wide.beam : 5.4) - 0.16;
   const [l, t] = project(view, shot, [-2.7, y, shots.beam]), [r] = project(view, shot, [2.7, y, shots.beam]);
-  return { x: c.x + ((l + r) / 2) * c.scale, y: c.y + t * c.scale, width: (r - l) * c.scale };
+  // Where the plaster of the far wall starts, below the ceiling's timbers.
+  const [, w] = project(view, shot, [0, 9.2, 9.05]);
+  return { x: c.x + ((l + r) / 2) * c.scale, y: c.y + t * c.scale, width: (r - l) * c.scale, wall: c.y + w * c.scale };
 }
 
 /** Where the ceiling and floor meet the wall, in screen pixels from the top. */

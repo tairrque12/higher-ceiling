@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {
   captureProductEvent,
   GUIDE_CTA_CLICKED,
@@ -17,7 +17,7 @@ import { After } from "./After";
 import { Mark } from "./Chrome";
 import { Others } from "./Others";
 import { EMAIL, launch, splitName, working } from "./content";
-import { ROOM, type Room, type Stroke } from "./ink";
+import { HAND, measure, ROOM, strokePath, type Room, type Stroke } from "./ink";
 import { Signature } from "./Signature";
 import { frameUrl, Stage, viewFor } from "./stage";
 
@@ -28,8 +28,6 @@ const KEYS: Key[] = ["name", "email", "work", "offer"];
 const { hero, mission, guides, who, founder, sign, signed } = launch;
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Long names and job titles get smaller letters, so the plaque keeps its size: 1 for a short one. */
-const letters = (text: string, line: number, word: number) => Math.min(1, line / Math.max(1, text.trim().length) + 0.12, word / Math.max(1, ...text.trim().split(/\s+/).map((w) => w.length)));
 
 /** How far down inside its step an element starts, ignoring any movement. */
 function topIn(step: HTMLElement, el: HTMLElement): number {
@@ -188,7 +186,13 @@ export function LandingPage() {
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
   useEffect(() => { if (phase === "open") thanks.current?.focus({ preventScroll: true }); }, [phase]);
-  // The plaque hangs from the beam, wherever that is on this screen.
+  // A hand-drawn signature is framed by its own edges, so it sits centred on the wall.
+  const inked = useMemo(() => {
+    const all = strokes.flat(), xs = all.map((q) => q[0]), ys = all.map((q) => q[1]), m = HAND.pen * 2;
+    const x = Math.min(...xs) - m, y = Math.min(...ys) - m, w = Math.max(...xs) - x + m, h = Math.max(...ys) - y + m;
+    return { box: all.length ? `${x} ${y} ${w} ${h}` : "0 0 1 1" };
+  }, [strokes]);
+  // The words hang under the beam, wherever that is on this screen.
   useBrowserLayoutEffect(() => {
     if (closed) return;
     const hang = () => {
@@ -343,11 +347,13 @@ export function LandingPage() {
             </div></div></section>
           </>
         ) : (
-          <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"}>
+          <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"} onAnimationEnd={(e) => { if (e.animationName === "settled") setSettled(true); }}>
             <h1 id="signed-title" className="line-up" tabIndex={-1} ref={thanks}>{signed.line.map((line) => <span key={line}>{`${line} `}</span>)}</h1>
-            <div className="hang"><div className="drop" onAnimationEnd={(e) => { if (e.animationName === "settled") setSettled(true); }}>
-              <div className="tablet" style={{ "--name": letters(values.name, 20, 13), "--work": letters(values.work, 26, 20) } as CSSProperties}><p><span>{values.name.trim()}</span> <span>{values.work.trim()}</span></p></div>
-            </div></div>
+            <div className="wall-name" aria-hidden={strokes.length > 0 || undefined} style={{ "--w": Math.max(2.2, measure(values.name.trim())) } as CSSProperties}>
+              {strokes.length > 0 ? <svg viewBox={inked.box} fill="none" strokeWidth={HAND.pen} strokeLinecap="round" strokeLinejoin="round">{strokes.map((st, n) => <path key={n} d={strokePath(st)} />)}</svg> : <p>{values.name.trim()}</p>}
+            </div>
+            {strokes.length > 0 && <p className="sr">{values.name.trim()}</p>}
+            <p className="wall-work">{values.work.trim()}</p>
             <p className="large">{signed.body}</p>
             {emailed === true && <p>{working.emailed(values.email.trim())}</p>}
             {emailed === false && <p>{working.notEmailed}</p>}

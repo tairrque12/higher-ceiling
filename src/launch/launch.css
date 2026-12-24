@@ -49,6 +49,8 @@ a { color: inherit; text-underline-offset: 0.22em; }
 /* Names wait until they are pinned to the door */
 .signature:not([style*="matrix3d"]) { visibility: hidden; }
 .stage canvas { opacity: 0; } .stage canvas.ready { opacity: 1; }
+/* Past the door the wall is pale, so the words stay readable even if its picture never arrives */
+html:has(.page[data-phase="open"]) { background: #eadfcd; }
 
 /* The signature lives in door space: 1px is 1mm on the panel */
 .signature { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
@@ -198,7 +200,7 @@ form .btn { justify-self: start; margin-top: 8px; }
 .promise { font: 400 clamp(1.625rem, 2vw, 2rem)/1 Gothic, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.018em; color: var(--white); margin-top: 12px; transition: color 0.6s, text-shadow 0.6s; }
 .promise[data-lit] { color: var(--light); text-shadow: 0 0 26px rgb(255 170 70 / 0.55); }
 .next-steps { margin-top: -2px; font-size: 1rem; line-height: 1.35; } .step .next-steps { text-wrap: balance; }
-.safety a { color: var(--light); } .safety .tight { display: none; }
+.safety a { display: inline-block; padding: 12px 8px; margin: -12px -8px; color: var(--light); } .safety .tight { display: none; }
 @media (min-aspect-ratio: 105/100) and (max-height: 860px) { .step.sign { gap: 12px; padding-bottom: 14px; } .sign form { gap: 7px; } .sign .promise { margin-top: 2px; } .sign .inset textarea { min-height: 82px; } .next-steps { margin-top: 1px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 780px) { .step.sign { gap: 7px; padding-bottom: 4px; } .sign form { gap: 6px; } .sign .promise { margin-top: 0; } .next-steps { margin-top: 3px; font-size: 0.9375rem; } .sign .inset input { min-height: 54px; } .sign .inset textarea { min-height: 70px; } .sign .others-link, .sign .aside { min-height: 44px; } }
 .trap { position: absolute; left: -9999px; }
@@ -228,37 +230,29 @@ html:has(.others[open]) { overflow: hidden; }
 .shut { min-height: 56px; padding: 6px 0 0 20px; border: 0; background: none; color: var(--light); font: 400 1.75rem/1 Gothic, Impact, sans-serif; text-transform: uppercase; cursor: pointer; }
 html:not(.is-still) .others[open] { animation: arrive 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
-/* The tall room. The line stands alone, then a plaque with their name comes down from the beam. */
+/* The tall room. The line stays on the wall, and their name is written under it. */
 .page[data-phase="opening"] .top, .page[data-phase="open"] .top { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
 .pass-by { position: absolute; z-index: 5; inset: 0 0 auto; width: 100%; height: 100svh; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .pass-by:focus-visible { outline-offset: -8px; }
-.step.signed { --bw: var(--beam-width, 80vw); --pw: min(var(--bw), 31rem); position: relative; overflow-anchor: none; width: auto; margin: 0; min-height: 100svh; padding: var(--beam-y, 18vh) 0 28px; align-items: center; justify-content: flex-start; gap: 14px; text-align: center; color: #2b1d10; }
-.signed > p { width: min(calc(100vw - 2 * var(--gut)), max(20rem, var(--bw) * 0.95)); max-width: none; font-weight: 500; font-size: clamp(1.0625rem, 1.35vw, 1.375rem); line-height: 1.4; }
-.signed .line-up { position: absolute; left: 0; right: 0; top: calc(var(--beam-y, 18vh) + var(--bw) * 0.42); font-size: calc(var(--bw) * 0.17); line-height: 0.92; background: none; color: #2b1d10; }
-.line-up:focus { outline: none; } .line-up span { display: block; } .line-up span:last-child { font-size: 1.33em; margin-top: 0.1em; color: #7a4206; }
-/* Nothing shows above the beam's lower edge, so the plaque comes out from behind it. */
-.hang { overflow: hidden; width: min(100vw, var(--pw) * 1.1); padding: 0 calc(var(--pw) * 0.1) 34px; margin-bottom: -20px; }
-.drop { position: relative; padding-top: calc(var(--pw) * 0.27); }
-.drop::before, .drop::after { content: ""; position: absolute; top: 0; height: calc(var(--pw) * 0.275); width: max(4px, var(--pw) * 0.013); background: repeating-linear-gradient(#5b3a10 0 2px, #e9bd68 2px 6px, #8a5a1c 6px 8px, transparent 8px 9px); filter: drop-shadow(3px 4px 3px rgb(60 35 10 / 0.3)); }
-.drop::before { left: 9%; } .drop::after { right: 9%; }
-.tablet { position: relative; overflow: hidden; min-height: calc(var(--pw) * 0.33); padding: calc(var(--pw) * 0.05) calc(var(--pw) * 0.06) calc(var(--pw) * 0.035); display: grid; place-items: center; background: linear-gradient(105deg, #a8742c, #f0c677 28%, #d9a24a 52%, #f5d592 74%, #a06d28); box-shadow: inset 0 2px 1px #fff0c8, inset 0 -3px 2px rgb(70 38 4 / 0.6), 0 12px 22px rgb(70 40 10 / 0.36); }
-.tablet::before { content: ""; position: absolute; inset: calc(var(--pw) * 0.024); background: radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 0 0 / calc(var(--pw) * 0.03) calc(var(--pw) * 0.03) no-repeat, radial-gradient(circle at 38% 32%, #ffe9b8, #a06f28 60%, #5b3808 66%, transparent 70%) 100% 0 / calc(var(--pw) * 0.03) calc(var(--pw) * 0.03) no-repeat; }
-.tablet::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 253 240 / 0.85) 50%, transparent 58%); transform: translateX(-60%); }
+.step.signed { --bw: var(--beam-width, 80vw); --pw: min(var(--bw), 31rem, max(11.5rem, (100svh - var(--beam-wall, 34vh) - 300px) / 0.84)); position: relative; overflow-anchor: none; overflow-x: clip; width: auto; margin: 0; min-height: 100svh; padding: calc(var(--beam-wall, 34vh) + 8px) 0 20px; align-items: center; justify-content: flex-start; gap: 12px; text-align: center; color: #2b1d10; }
+.signed > p { width: min(calc(100vw - 2 * var(--gut)), max(20rem, var(--bw) * 0.95)); max-width: none; font-weight: 500; font-size: clamp(1.0625rem, 1.35vw, 1.375rem); line-height: 1.4; text-shadow: 0 0 5px #f1e6d4, 0 0 14px #f1e6d4, 0 0 26px #f1e6d4; }
+.signed .line-up { width: var(--bw); margin: 0; font-size: calc(var(--pw) * 0.112); line-height: 0.94; background: none; color: #2b1d10; }
+.line-up:focus { outline: none; } .line-up span { display: block; } .line-up span:last-child { font-size: 1.36em; margin-top: 0.08em; color: #7a4206; }
+/* The guide's name, written on the wall under the line */
 @property --shown { syntax: "<number>"; inherits: true; initial-value: 1; }
-.tablet p { position: relative; max-width: 100%; font-family: Gothic, Impact, sans-serif; text-transform: uppercase; color: #2c1804; text-shadow: 0 1px 0 rgb(255 236 190 / 0.8); overflow-wrap: anywhere; text-wrap: balance; mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--shown) * 130% - 22%), transparent calc(var(--shown) * 130%)); }
-.tablet span { display: block; font-size: calc(var(--pw) * 0.155 * var(--name)); line-height: 0.94; } .tablet span + span { margin-top: calc(var(--pw) * 0.02); font-size: calc(var(--pw) * 0.075 * var(--work)); line-height: 1.05; letter-spacing: 0.06em; opacity: 0.86; }
-html:not(.is-still) .page:not([data-settled]) .line-up { animation: line-up 4.3s both; } html:not(.is-still) .line-up { opacity: 0; }
-html:not(.is-still) .page:not([data-settled]) .drop { animation: lower 3.1s 4.2s cubic-bezier(0.45, 0.02, 0.2, 1) backwards, settled 1ms 9.4s; }
-html:not(.is-still) .page:not([data-settled]) .tablet p { animation: show 1.9s 7s ease-in-out backwards; }
-html:not(.is-still) .page:not([data-settled]) .tablet::after { animation: cross 2.1s 6.9s ease-in-out; }
-html:not(.is-still) .page:not([data-settled]) .signed > p { animation: arrive 0.9s 8.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-@keyframes line-up { 0% { opacity: 0; } 18%, 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes lower { from { transform: translateY(-105%); } }
+.wall-name { width: min(100vw, var(--pw) * 1.3); margin: calc(var(--pw) * -0.02) 0 calc(var(--pw) * -0.05); color: #47290a; rotate: -3deg; mask-image: linear-gradient(97deg, #000 calc(var(--shown) * 124% - 12%), transparent calc(var(--shown) * 124%)); -webkit-mask-image: linear-gradient(97deg, #000 calc(var(--shown) * 124% - 12%), transparent calc(var(--shown) * 124%)); }
+.wall-name p { max-width: none; padding: 0.36em 0.5em 0.26em; font-family: Hand, cursive; font-weight: 400; font-size: min(var(--pw) * 0.27, var(--pw) * 0.86 / var(--w)); line-height: 1; white-space: nowrap; -webkit-text-stroke: 0.011em currentcolor; }
+.wall-name svg { display: block; width: auto; max-width: calc(var(--pw) * 0.8); height: calc(var(--pw) * 0.3); margin: calc(var(--pw) * 0.05) auto; overflow: visible; stroke: currentcolor; }
+.signed > .wall-work { font-family: Gothic, Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.14em; font-size: clamp(0.9375rem, var(--pw) * 0.05, 1.375rem); line-height: 1.15; color: #7a4206; overflow-wrap: anywhere; }
+.wall-work::before, .wall-work::after { content: ""; display: inline-block; vertical-align: middle; width: 1.6em; height: 1px; margin: 0 0.7em 0.2em; background: currentcolor; opacity: 0.6; }
+html:not(.is-still) .page:not([data-settled]) .signed { animation: settled 1ms 3s; }
+html:not(.is-still) .page:not([data-settled]) .line-up span { animation: arrive 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+html:not(.is-still) .page:not([data-settled]) .line-up span:nth-child(2) { animation-delay: 0.22s; } html:not(.is-still) .page:not([data-settled]) .line-up span:nth-child(3) { animation-delay: 0.5s; }
+html:not(.is-still) .page:not([data-settled]) .wall-name { animation: show 1.15s 0.95s cubic-bezier(0.35, 0.1, 0.4, 1) backwards; }
+html:not(.is-still) .page:not([data-settled]) .signed > p { animation: arrive 0.7s 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-delay: 1.85s; }
 @keyframes settled { to { --done: 1; } }
 @keyframes show { from { --shown: 0; } }
-@keyframes cross { to { transform: translateX(60%); } }
-/* With motion off, the line stays, under the plaque. */
-.is-still .signed .line-up { position: static; order: 1; font-size: calc(var(--bw) * 0.1); } .is-still .signed > p { order: 2; }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
 
 .after { position: relative; background: var(--night); padding: clamp(56px, 9vw, 130px) var(--gut); display: grid; gap: clamp(64px, 9vw, 140px); }
