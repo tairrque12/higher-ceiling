@@ -15,7 +15,7 @@ export const launch = {
   guides: {
     title: "Guides are mentors who raise the ceiling.",
     body: "They help students",
-    lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe in their limitless potential."],
+    lines: ["set goals they never thought to set,", "stay motivated when it gets hard,", "and believe they can get there."],
   },
   who: {
     title: ["We’re looking for people who are", "great at what they do", "and remember what it took."],
