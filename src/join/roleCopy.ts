@@ -4,12 +4,12 @@ export const CONTACT_EMAIL = "info@higherceiling.org";
 
 export const ROLE_COPY = {
   student: { label: "Student", roleLine: "You don’t need to have it figured out.", nextStep: "We’ll contact you and your parent or guardian about what comes next." },
-  family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll contact you about the first cohort and how your student can apply." },
-  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll contact you about mentoring, including the background check and training." },
+  family: { label: "Parent or guardian", roleLine: "Helping a student see what’s possible starts here.", nextStep: "We’ll contact you when program details are ready." },
+  mentor: { label: "Mentor", roleLine: "Your journey could help someone understand their own.", nextStep: "We’ll contact you when program details are ready." },
   guide: { label: "Guide", roleLine: "Your name’s on the door.", nextStep: "Program details for our founding guides are coming soon. We’ll email them to you, then schedule a conversation. Signing isn’t a commitment." },
-  host: { label: "Employer", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll follow up about what students could do with you, such as a visit, work experience, or an interview." },
-  school: { label: "School or coach", roleLine: "You may know a student who hasn’t found a direction yet.", nextStep: "We’ll contact you about how to connect students with our first cohort." },
-  supporter: { label: "Donor or supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll follow up with ways to help launch our first cohort." },
+  host: { label: "Employer", roleLine: "Your workplace could help students understand what real work looks like.", nextStep: "We’ll contact you to talk about how your workplace could help." },
+  school: { label: "School or coach", roleLine: "You may know a student who hasn’t found a direction yet.", nextStep: "We’ll contact you about how to connect students with Higher Ceiling." },
+  supporter: { label: "Donor or supporter", roleLine: "There are many ways to help expand someone’s possibilities.", nextStep: "We’ll contact you about ways to help." },
 } as const;
 
 export type RoleId = keyof typeof ROLE_COPY;

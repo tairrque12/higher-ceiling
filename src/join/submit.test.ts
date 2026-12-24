@@ -187,7 +187,7 @@ describe("role label map", () => {
     assert.equal(foundingLede("student"), "We have your details. You don’t need to have it figured out.");
     assert.match(foundingLede("host"), /We have your details/);
     assert.match(ROLE_COPY.host.roleLine, /workplace/);
-    assert.match(ROLE_COPY.host.nextStep, /a visit, work experience, or an interview/);
+    assert.match(ROLE_COPY.host.nextStep, /how your workplace could help/);
   });
 });
 
