@@ -242,7 +242,26 @@ export function isExcludedExceptionPath(pathname: string): boolean {
 
 function isUrlPropertyKey(key: string): boolean {
   if ((EXCEPTION_URL_PROPERTY_KEYS as readonly string[]).includes(key)) return true;
-  return /(?:^|_)url$/i.test(key) || key.toLowerCase() === "href";
+  const lower = key.toLowerCase();
+  if (lower === "href") return true;
+  return /(?:^|_)url$/i.test(key) || /(?:^|_)referrer$/i.test(key);
+}
+
+/** Deep-scrub query/hash from URL-bearing keys (e.g. session replay `$snapshot_data`). */
+export function scrubUrlSecretsDeep(value: unknown, parentKey?: string): unknown {
+  if (typeof value === "string") {
+    if (parentKey && isUrlPropertyKey(parentKey)) return stripUrlQueryAndHash(value);
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((item) => scrubUrlSecretsDeep(item));
+  if (value && typeof value === "object") {
+    const next: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      next[key] = scrubUrlSecretsDeep(child, key);
+    }
+    return next;
+  }
+  return value;
 }
 
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
@@ -310,6 +329,10 @@ export function sanitizeUrlProperties(
   if (!properties) return undefined;
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties)) {
+    if (key === "$snapshot_data" || key === "$snapshot") {
+      cleaned[key] = scrubUrlSecretsDeep(value);
+      continue;
+    }
     if (typeof value === "string" && isUrlPropertyKey(key)) {
       cleaned[key] = stripUrlQueryAndHash(value);
       continue;

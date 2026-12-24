@@ -32,6 +32,7 @@ import {
   resolvePostHogEnv,
   sanitizeExceptionProperties,
   sanitizeUrlProperties,
+  scrubUrlSecretsDeep,
   scrubExceptionList,
   scrubExceptionMessageText,
   stripFormProperties,
@@ -609,15 +610,52 @@ describe("sanitizeUrlProperties", () => {
     assert.deepEqual(
       sanitizeUrlProperties({
         $current_url: "https://higherceiling.org/?role=guide#sign",
+        $session_entry_referrer: "https://social.example/l?fbclid=abc#frag",
         custom_page_url: "https://example.com/x?y=1",
         safe: 1,
       }),
       {
         $current_url: "https://higherceiling.org/",
+        $session_entry_referrer: "https://social.example/l",
         custom_page_url: "https://example.com/x",
         safe: 1,
       },
     );
+  });
+
+  it("strips query and hash from href inside session replay snapshot payloads", () => {
+    const snapshot = {
+      data: {
+        href: "https://higherceiling.org/join?role=mentor#sign",
+        nested: { href: "https://higherceiling.org/privacy/?q=1#top" },
+      },
+    };
+    const cleaned = sanitizeUrlProperties({ $snapshot_data: [snapshot] });
+    assert.deepEqual(cleaned?.$snapshot_data, [
+      {
+        data: {
+          href: "https://higherceiling.org/join",
+          nested: { href: "https://higherceiling.org/privacy/" },
+        },
+      },
+    ]);
+    assert.deepEqual(
+      beforeSend({
+        event: "$snapshot",
+        properties: { $snapshot_data: [snapshot] },
+      })?.properties?.$snapshot_data,
+      cleaned?.$snapshot_data,
+    );
+  });
+});
+
+describe("scrubUrlSecretsDeep", () => {
+  it("only rewrites values under URL-like keys", () => {
+    assert.equal(
+      scrubUrlSecretsDeep("https://x.com/?a=1", "href"),
+      "https://x.com/",
+    );
+    assert.equal(scrubUrlSecretsDeep("https://x.com/?a=1"), "https://x.com/?a=1");
   });
 });
 
