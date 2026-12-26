@@ -42,14 +42,113 @@
     <meta name="twitter:image" content="https://higherceiling.org/og-image.png" />
     <meta name="twitter:image:alt" content="A student stands in a red room as sunlight comes through the opening ceiling. What you see changes what you think is possible." />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Higher Ceiling",
-        "url": "https://higherceiling.org/",
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://higherceiling.org/#organization",
+      "name": "Higher Ceiling",
+      "legalName": "Higher Ceiling Foundation",
+      "url": "https://higherceiling.org/",
+      "logo": "https://higherceiling.org/apple-touch-icon.png",
+      "image": "https://higherceiling.org/og-image.png",
+      "email": "info@higherceiling.org",
+      "description": "Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year.",
+      "founder": {
+        "@type": "Person",
+        "name": "Tairrque Baker",
+        "jobTitle": "Founder, Higher Ceiling"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "general inquiries",
         "email": "info@higherceiling.org",
-        "description": "Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year."
+        "availableLanguage": "en"
+      },
+      "areaServed": [
+        {
+          "@type": "AdministrativeArea",
+          "name": "Chambers County, Alabama"
+        },
+        "Under-resourced communities"
+      ],
+      "location": {
+        "@type": "Place",
+        "name": "Chambers County, Alabama"
       }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://higherceiling.org/#website",
+      "name": "Higher Ceiling",
+      "url": "https://higherceiling.org/",
+      "inLanguage": "en-US",
+      "publisher": {
+        "@id": "https://higherceiling.org/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://higherceiling.org/#webpage",
+      "url": "https://higherceiling.org/",
+      "name": "Higher Ceiling: a path, a skill, and a first step after high school",
+      "description": "Higher Ceiling helps students in grades 10–12 find a path, build a skill, and take a real first step after high school. Then we stay with them for the first year.",
+      "isPartOf": {
+        "@id": "https://higherceiling.org/#website"
+      },
+      "about": {
+        "@id": "https://higherceiling.org/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://higherceiling.org/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do you push students toward college?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. We help each student compare college, trades, work, the military, and business, then choose what fits."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if my child has no idea what they want?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That’s who this is for. The first stage is about trying things and ruling things out."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it replace school?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It runs alongside high school, and staying on track to graduate is part of the plan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you guarantee a job or admission?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. We guarantee preparation, introductions, and support. Employers and schools make the final decision."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do you keep students safe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mentors pass a background check, and a parent or guardian approves every trip and work placement."
+          }
+        }
+      ]
+    }
+  ]
+}
     </script>
   </head>
   <body>
