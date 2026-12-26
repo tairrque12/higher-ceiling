@@ -300,7 +300,21 @@ gated("the landing page is quick and easy to find: styles inside the page, nothi
   assert.ok(exists("favicon.ico"));
   const html = read("index.html");
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.deepEqual(data["@graph"].map((x) => x["@type"]), ["Organization", "WebSite", "WebPage"]);
+  assert.deepEqual(data["@graph"].map((x) => x["@type"]), ["Organization", "WebSite", "WebPage", "FAQPage"]);
+  const org = data["@graph"].find((x) => x["@type"] === "Organization");
+  assert.equal(org.legalName, "Higher Ceiling Foundation");
+  assert.equal(org.contactPoint?.email, "info@higherceiling.org");
+  assert.ok(org.areaServed);
+  assert.equal(org.sameAs, undefined);
   assert.match(read("privacy/index.html"), /"url":"https:\/\/higherceiling\.org\/privacy\/","name":"Privacy \| Higher Ceiling"/);
   assert.doesNotMatch(html, /501\(c\)|tax[- ](exempt|deductible)|NonprofitType/i);
+});
+
+gated("AI discovery files ship in dist", () => {
+  assert.ok(exists("llms.txt"), "dist/llms.txt missing");
+  const llms = read("llms.txt");
+  assert.doesNotMatch(llms, /501\(c\)|tax[- ](exempt|deductible)/i);
+  const robots = read("robots.txt");
+  assert.match(robots, /User-agent: GPTBot/);
+  assert.match(robots, /Sitemap: https:\/\/higherceiling\.org\/sitemap\.xml/);
 });
