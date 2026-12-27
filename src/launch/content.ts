@@ -45,6 +45,7 @@ export const launch = {
 export const working = {
   sending: "Signing…",
   skip: "Skip the animation",
+  skipToSign: "Skip to sign the door",
   saving: "Sending…",
   byHand: "Sign by hand",
   typed: "Use typed name",

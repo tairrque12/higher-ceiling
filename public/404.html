@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f1b17">
 <title>Page not found | Higher Ceiling</title>
-<style>
-  html { background: #2c2b2d; color: #f4efe6; font-family: system-ui, sans-serif; }
-  body { max-width: 32rem; margin: 20vh auto 0; padding: 0 1.5rem; line-height: 1.5; }
-  a { color: #f4efe6; }
+<link rel="icon" href="/favicon.ico">
+<!-- scripts/prerender.mjs swaps this for the landing page's stylesheet, so the page uses the live fonts and tokens. It is what the page falls back to in dev and in the full-site build. -->
+<style data-launch-styles>
+  html { background: #1f1b17; color: #fff; font-family: system-ui, sans-serif; }
+  main { max-width: 38rem; margin: 20vh auto 0; padding: 0 1.5rem; line-height: 1.5; }
+  a { color: inherit; }
 </style>
 </head>
 <body>
+<header class="top"><a class="mark" href="/" aria-label="Higher Ceiling, home"><i aria-hidden="true"></i><span>Higher</span> <span>Ceiling</span></a></header>
+<main class="missing">
 <h1>This page is not here.</h1>
-<p>The address may be mistyped, or the page may have moved. <a href="/">Go to the Higher Ceiling home page</a>.</p>
+<p>The address may be mistyped, or the page may have moved.</p>
+<a class="btn quiet" href="/"><span class="leaf">Go to the Higher Ceiling home page</span></a>
+</main>
 </body>
 </html>

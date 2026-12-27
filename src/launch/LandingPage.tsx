@@ -130,7 +130,8 @@ export function LandingPage() {
         el.style.setProperty("--door-edge", view === "wide" ? `${Math.round(c.x + project(view, walk(view, u), [-0.5, 0, 1])[0] * c.scale)}px` : "none");
       });
       root.classList.add("pinned");
-      const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1; });
+      // Error messages may push the form past the screen. That screen scrolls on, so opening a keyboard then must not change the whole page.
+      const fits = steps.every((el) => { const step = el.querySelector<HTMLElement>(".step"); return !step || step.offsetHeight <= innerHeight + 1 || !!step.querySelector("[aria-invalid=true]"); });
       root.classList.toggle("pinned", fits && !still());
       const title = document.getElementById("sign-title"), fields = form.current, view = viewFor(innerWidth, tall);
       if (view === "wide" || !title || !fields) setRoom(ROOM);
@@ -149,10 +150,12 @@ export function LandingPage() {
       const middles = steps.map((el, i) => {
         const r = el.getBoundingClientRect();
         if (pinned && i === 0) return r.top + half;
-        if (pinned && i === last) return r.bottom - half;
+        if (pinned && i === last) return r.bottom - el.querySelector<HTMLElement>(".pin")!.offsetHeight + half;
         return r.top + r.height / 2;
       });
       const u = walked(middles, half);
+      // Only a form made taller by its error messages scrolls under the header, which then needs its backing.
+      page.current?.toggleAttribute("data-past", steps[last]!.querySelector(".pin")!.getBoundingClientRect().top < -8);
       stage.current?.walkTo(still() ? Math.round(u * last) / last : u);
       // The opening is only downloaded by people who reach the form.
       if (u > 0.86) stage.current?.prepare();
@@ -268,10 +271,10 @@ export function LandingPage() {
   const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => {
     const shared = { id: `s-${key}`, name: key, autoComplete, maxLength: max, value: values[key], readOnly: phase !== "closed", onChange: (e: { target: { value: string } }) => set(key, e.target.value), "aria-required": true, "aria-invalid": errors[key] ? true : undefined, "aria-describedby": errors[key] ? `s-${key}-error` : undefined } as const;
     return (
-    <div className="field inset">
+    <div className="field">
       <label htmlFor={`s-${key}`}>{label}</label>
-      {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
       {key === "offer" ? <textarea rows={2} placeholder={working.offerHint} {...shared} /> : <input type={type} {...shared} />}
+      {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
       {errors[key] && <p className="error" id={`s-${key}-error`}>{errors[key]}</p>}
     </div>
     );
@@ -279,7 +282,7 @@ export function LandingPage() {
 
   return (
     <div ref={page} className="page" data-phase={phase} data-settled={settled || undefined}>
-      {closed && <a className="skip" href="#sign">{hero.cta}</a>}
+      {closed && <a className="skip" href="#sign">{working.skipToSign}</a>}
       <div className="stage">
         <picture><source media="(max-aspect-ratio: 105/100)" srcSet={frameUrl("tall", "k0")} /><img src={frameUrl("wide", "k0")} alt="" width={1600} height={1000} fetchPriority="low" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
@@ -339,11 +342,11 @@ export function LandingPage() {
                 <p className="next-steps safety">{`${sign.safety} `}<a href={`mailto:${EMAIL}`}><span className="roomy">Write {EMAIL}</span><span className="tight">Write us</span></a>.</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
               </form>
-              <div className="foot-line">
+              <footer className="foot-line">
                 <Others />
                 {paused && <button type="button" className="aside" onClick={() => setStill(false)}>Play motion</button>}
                 <a className="aside" href="/privacy/">{privacyCopy.footerLink}</a>
-              </div>
+              </footer>
             </div></div></section>
           </>
         ) : (
