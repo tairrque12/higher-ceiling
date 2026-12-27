@@ -15,7 +15,7 @@ Right now higherceiling.org is one landing page (`src/launch/`) that invites gui
 
 `higherceiling.org` is a static Vite + React app for Cloudflare Pages.
 
-The site lives in `src/site` (home, privacy, header and footer) and `src/join` (the application form). All home page copy is in `src/site/content.ts`. See [DESIGN.md](DESIGN.md) for the idea behind the look.
+The site lives in `src/site` (home, privacy, header and footer) and `src/join` (the application form). All home page copy is in `src/site/content.ts`. The live look, and the rules for every new page, are in [DESIGN.md](DESIGN.md). `src/site` and `src/join` still have the earlier look and must move to it before they reopen.
 
 `src/brain`, `src/components`, `src/copy.ts`, `src/styles` and `public/{brain,landing,images}` belong to the previous design, which was vendored from RIQMIND. Nothing on the site imports them any more.
 

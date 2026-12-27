@@ -43,6 +43,10 @@ test("(1) a top-level 404.html makes unknown URLs a real 404 instead of the home
   assert.doesNotMatch(html, /<script/i, "404.html must be inert (no app shell, no scripts)");
   assert.doesNotMatch(html, /id=["']root["']/, "404.html must not be the SPA shell");
   assert.doesNotMatch(html, /rel=["']canonical["']/, "a 404 page must not claim a canonical URL");
+  if (process.env.FULL_SITE !== "true") {
+    assert.match(html, /<style>[\s\S]*--space-128[\s\S]*<\/style>/, "404.html must carry the live stylesheet");
+    assert.match(html, /class="mark" href="\/"/, "404.html needs the header mark");
+  }
 });
 
 test("(1) no _redirects or _routes.json that changes routing behaviour", () => {

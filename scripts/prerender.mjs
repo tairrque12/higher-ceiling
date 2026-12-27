@@ -69,6 +69,7 @@ try {
 
   if (!FULL_SITE) {
     // The stylesheet is small, so it travels inside the page and the first view needs one trip fewer.
+    let styles = "";
     for (const page of ["dist/index.html", "dist/privacy/index.html"]) {
       const html = fs.readFileSync(page, "utf8");
       const link = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
@@ -78,7 +79,12 @@ try {
       if (!css.includes("data:font/woff2")) throw new Error("the headline font was not inlined");
       if (/<\/style/i.test(css) || /url\((?!["']?(?:\/|data:))/.test(css)) throw new Error("stylesheet can't be inlined");
       fs.writeFileSync(page, html.replace(link[0], () => `<style>${css}</style>`));
+      styles = css;
     }
+    // The 404 page is a plain file with no scripts. It gets the same stylesheet, so it always matches the live pages.
+    const missing = fs.readFileSync("dist/404.html", "utf8"), stand = /<!-- scripts\/prerender[\s\S]*?<\/style>/;
+    if (!stand.test(missing)) throw new Error("404.html has no place for the stylesheet");
+    fs.writeFileSync("dist/404.html", missing.replace(stand, () => `<style>${styles}</style>`));
     // Pictures that belong to the gated full site are not published with the landing page.
     for (const extra of ["images", "landing", "brain", "og-image.png", "apple-touch-icon.png", "favicon.svg"]) fs.rmSync(path.join("dist", extra), { recursive: true, force: true });
     // Old /join links still open the landing form. A real join/index.html makes /join/ a 200

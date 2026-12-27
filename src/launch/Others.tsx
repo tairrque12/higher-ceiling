@@ -65,7 +65,7 @@ export function Others() {
   }
 
   const input = (key: Key, label: string, autoComplete: string, max: number, required = true) => (
-    <div className="field inset">
+    <div className="field">
       <label htmlFor={`o-${key}`}>{label}</label>
       <input id={`o-${key}`} name={key} type={key === "email" ? "email" : "text"} autoComplete={autoComplete} maxLength={max} value={values[key]} readOnly={sending} aria-required={required} aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `o-${key}-error` : undefined}
         onChange={(e) => { const value = e.target.value; setValues((v) => ({ ...v, [key]: value })); if (errors[key]) setErrors((x) => ({ ...x, [key]: undefined })); }} />
