@@ -1,7 +1,6 @@
 /** The signature's shape, shared by the live door and the poster so they always match. Units: door panel pixels (1px = 1mm). */
-import type { Point } from "./camera.ts";
-
-export type Stroke = Point[];
+/** Where the pen was, and how wide its line is there. */
+export type Stroke = [x: number, y: number, w?: number][];
 export type Room = { top: number; height: number };
 export type Line = { text: string; size: number; x: number; y: number; width: number };
 export const HAND = { left: 42, tilt: -5, pen: 9, stroke: 0.011 };
@@ -44,16 +43,24 @@ export function writeName(name: string, room: Room = ROOM, width: (text: string)
   return [{ text: first, size: two, x: start, y, width: a }, { text: last, size: two, x: start + INDENT * two, y: y + LEAD * two, width: b }];
 }
 
-/** A smooth line through where the finger went. */
-export function strokePath(points: Stroke): string {
-  const [start, ...rest] = points;
-  if (!start) return "";
-  const n = (v: number) => v.toFixed(1);
-  let d = `M${n(start[0])} ${n(start[1])}`;
-  if (!rest.length) return `${d}h.1`;
-  rest.forEach(([x, y], i) => {
-    const next = rest[i + 1];
-    d += next ? `Q${n(x)} ${n(y)} ${n((x + next[0]) / 2)} ${n((y + next[1]) / 2)}` : `L${n(x)} ${n(y)}`;
-  });
-  return d;
+/** How wide the pen is at this speed, in panel units a millisecond: full when slow, fine when quick. It eases from the width it had, so a line never steps. */
+export function penWidth(speed: number, before: number): number {
+  return before + (4.5 + 8.5 * Math.exp(-0.7 * Math.max(0, speed)) - before) * 0.3;
+}
+
+/** A smooth line through where the finger went, in pieces of one width each. Drawn with round ends, the pieces read as one line. */
+export function inkRuns(points: Stroke): { d: string; w: number }[] {
+  const n = (v: number) => v.toFixed(1), wide = (i: number) => Math.round((points[i]![2] ?? HAND.pen) * 2) / 2;
+  if (!points.length) return [];
+  if (points.length === 1) return [{ d: `M${n(points[0]![0])} ${n(points[0]![1])}h.1`, w: wide(0) }];
+  const runs: { d: string; w: number }[] = [];
+  let [x, y] = points[0]!;
+  for (let i = 1; i < points.length; i++) {
+    const [px, py] = points[i]!, next = points[i + 1], w = wide(i), run = runs.at(-1);
+    const [tx, ty] = next ? [(px + next[0]) / 2, (py + next[1]) / 2] : [px, py];
+    const part = next ? `Q${n(px)} ${n(py)} ${n(tx)} ${n(ty)}` : `L${n(tx)} ${n(ty)}`;
+    if (run && run.w === w) run.d += part; else runs.push({ d: `M${n(x)} ${n(y)}${part}`, w });
+    [x, y] = [tx, ty];
+  }
+  return runs;
 }

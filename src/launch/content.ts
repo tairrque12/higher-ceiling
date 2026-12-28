@@ -70,6 +70,7 @@ export const posterWords = {
   title: "Your poster",
   body: "Save it now. When you join as a guide, post it and ask who opened the door for them.",
   save: "Download my poster",
+  started: "Download started",
   share: "Share it",
   privacy: "Your poster is made on your device. We never see your handwriting or this name.",
   failed: "Your browser couldn’t make the poster. Your name is still saved.",

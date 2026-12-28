@@ -162,7 +162,7 @@ main section > *, .after, .signed > * { pointer-events: auto; }
 /* The words are on the wall: they hold still on screen and the camera math moves them (stage.ts). */
 .pinned .top::before { opacity: 0; }
 .pinned[data-past] .top::before { opacity: 1; }
-.pinned .stop { --turn: 100svh; --rest: 25svh; height: calc(100svh + var(--turn) * 2 + var(--rest)); margin: calc(-100svh - var(--turn)) 0 0; opacity: 1; pointer-events: none; }
+.pinned .stop { --turn: 80svh; --rest: 20svh; height: calc(100svh + var(--turn) * 2 + var(--rest)); margin: calc(-100svh - var(--turn)) 0 0; opacity: 1; pointer-events: none; }
 .pinned .stop:first-child { height: calc(100svh + var(--turn) + 10svh); margin: 0; }
 .pinned .stop:last-child { height: auto; scroll-margin-top: calc(var(--turn) * -1); }
 .pinned .stop:last-child::after { content: ""; display: block; height: var(--turn); }
@@ -195,6 +195,8 @@ h2 { font-size: var(--type-section); }
 .knock { position: absolute; left: var(--door-left); top: var(--door-top); width: var(--door-width); height: var(--door-height); container-type: size; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .knock::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 6px 2px #ffe2a8, 0 0 46px 10px rgb(255 190 95 / 0.75), 0 0 150px 30px rgb(255 160 60 / 0.4); background: linear-gradient(rgb(255 200 120 / 0.05), rgb(255 190 100 / 0.12)); opacity: 0; transition: opacity 0.5s; }
 .knock:active::before { opacity: 1; transition-duration: 0.12s; }
+/* The brass goes in with the door, under the finger */
+.knock .plaque { transition: filter 0.5s, scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); } .knock:active .plaque { scale: 0.975; transition-duration: 0.1s; }
 @media (hover: hover) { .knock:hover::before { opacity: 1; } .knock:hover .plaque { filter: brightness(1.12); } }
 .knock:focus-visible { outline: var(--stroke-3) solid var(--focus-strong); outline-offset: var(--space-8); }
 .plaque { position: absolute; left: 20.5%; top: 12%; width: 59%; height: 35.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(105deg, #a8742c, #f0c677 30%, #d9a24a 55%, #f3cf86 75%, #a06d28); box-shadow: inset 0 2px 1px #ffe9b8, inset 0 -2px 2px rgb(70 38 4 / 0.7), 0 5px 12px rgb(0 0 0 / 0.75), 0 0 34px rgb(255 175 80 / 0.35); color: #2a1704; font: 400 15.8cqw/0.92 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; text-shadow: 0 1px 0 rgb(255 232 180 / 0.7); transition: filter 0.5s; }
@@ -245,6 +247,10 @@ form .btn { justify-self: start; margin-top: var(--space-8); }
 /* A link inside the field. It comes after the input, so the keyboard reaches the field first. */
 .pen { position: absolute; z-index: 1; right: var(--space-16); top: 0; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--field-link); font: var(--weight-strong) var(--type-label)/1 var(--font-text); text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
 .field:has(.pen) input { padding-right: var(--space-128); }
+/* An answer lands: light runs along the field's lower edge as the door behind it brightens */
+.field::after { content: ""; position: absolute; z-index: 2; inset: auto 0 calc(var(--stroke-1) * -1); height: var(--stroke-3); background: linear-gradient(90deg, transparent, var(--light) 60%, #fff3d6); box-shadow: 0 0 12px 1px rgb(255 178 77 / 0.9); transform-origin: 0 50%; opacity: 0; pointer-events: none; }
+html:not(.is-still) .field[data-landed]::after { animation: land 0.75s cubic-bezier(0.35, 0.1, 0.3, 1); }
+@keyframes land { from { opacity: 1; transform: scaleX(0); } 65% { opacity: 1; transform: none; } to { opacity: 0; transform: none; } }
 .error { color: var(--text-error); font-weight: var(--weight-strong); margin-top: var(--space-8); }
 .error:empty { display: none; }
 .note { font-size: var(--type-caption); }
@@ -325,6 +331,9 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
 .poster { display: grid; grid-template-columns: minmax(0, 34rem); gap: clamp(var(--space-32), 6vw, var(--space-96)); align-items: center; scroll-margin-top: var(--bar); }
 @media (min-width: 1024px) { .poster { grid-template-columns: minmax(0, 34rem) minmax(0, 30rem); } }
 .print { aspect-ratio: 4 / 5; background: var(--wall); box-shadow: 0 0 120px rgb(255 178 77 / 0.2); }
+/* Handed over: it comes up from below, a little turned, and is set down straight */
+html:not(.is-still) .print { transform-origin: 80% 100%; transition: opacity 0.35s, transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html:not(.is-still) .print:not([data-handed]) { opacity: 0; transform: translateY(var(--space-96)) rotate(3deg); }
 .print img { display: block; width: 100%; height: auto; }
 .poster > div:last-child, .match { display: grid; gap: var(--space-24); justify-items: start; align-content: center; }
 .pass { display: grid; gap: var(--space-24); justify-items: start; } .pass h2 { color: var(--light); }

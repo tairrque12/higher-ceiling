@@ -1,7 +1,7 @@
 /** Draws the guide's poster on their own device: their signature on the opening door, their work across the bottom. Nothing is uploaded. */
 import { panel, PANEL_SIZE, posterShot } from "./camera.ts";
 import { posterWords } from "./content.ts";
-import { HAND, strokePath, writeName, type Room, type Stroke } from "./ink.ts";
+import { HAND, inkRuns, writeName, type Room, type Stroke } from "./ink.ts";
 
 export const POSTER = { width: 2160, height: 2700 };
 const { width: W, height: H } = POSTER;
@@ -46,10 +46,10 @@ function signature(name: string, strokes: Stroke[], made: HTMLCanvasElement[]) {
     c.save();
     c.scale(2, 2);
     if (strokes.length) {
-      c.lineWidth = HAND.pen; c.lineCap = c.lineJoin = "round";
+      c.lineCap = c.lineJoin = "round";
       const [x, y, k] = centered(strokes);
       c.translate(x, y); c.scale(k, k);
-      for (const s of strokes) c.stroke(new Path2D(strokePath(s)));
+      for (const { d, w } of strokes.flatMap(inkRuns)) { c.lineWidth = w; c.stroke(new Path2D(d)); }
     } else {
       const middle = SIGNED.top + SIGNED.height / 2;
       c.translate(PANEL_SIZE.width / 2, middle); c.rotate((HAND.tilt * Math.PI) / 180); c.translate(-PANEL_SIZE.width / 2, -middle);

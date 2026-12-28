@@ -3,6 +3,7 @@ import { captureProductEvent, conversionEventForInvolvement, PROGRAM_CTA_CLICKED
 import { privacyCopy } from "@/analytics/privacy";
 import { buildPayload, emptyDetails, submitJoin, validateDetails } from "@/join/submit";
 import { EMAIL, others, splitName, working } from "./content";
+import { onReturn } from "./keys";
 
 type Role = (typeof others.roles)[number]["id"];
 type Key = "name" | "email" | "organization" | "adult" | "contact";
@@ -87,7 +88,7 @@ export function Others() {
               {sent.emailed === false && <p>{others.notEmailed}</p>}
             </div>
           ) : (
-            <form ref={form} onSubmit={submit} noValidate>
+            <form ref={form} onSubmit={submit} onKeyDown={onReturn} noValidate>
               <fieldset disabled={sending}>
                 <legend><h2 id="others-title">{others.title}</h2></legend>
                 {others.roles.map((r) => (

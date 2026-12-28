@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type Ref
 import { still } from "@/site/motion";
 import { PANEL_SIZE } from "./camera";
 import { launch } from "./content";
-import { HAND, measure, ROOM, strokePath, writeName, type Line, type Room, type Stroke } from "./ink";
+import { HAND, inkRuns, measure, penWidth, ROOM, writeName, type Line, type Room, type Stroke } from "./ink";
 import { plateText } from "./poster";
 
 type Props = {
@@ -56,7 +56,8 @@ function Written({ line, drop }: { line: Line; drop: number }) {
 /** The visitor's name, in light, on the door: typed letters, or their own handwriting. The form field holds the real name. */
 export function Signature({ name, work, mine, house, hush, room, strokes, onStrokes, writing, byHand, box }: Props) {
   const [drop, setDrop] = useState<number>();
-  const drawing = useRef(false);
+  /** The pen while it is down: where it last was, when, and how wide its line was there. */
+  const pen = useRef<{ x: number; y: number; t: number; w: number } | null>(null);
   useLayoutEffect(() => {
     const go = () => {
       const c = document.createElement("canvas").getContext("2d");
@@ -73,28 +74,32 @@ export function Signature({ name, work, mine, house, hush, room, strokes, onStro
   const lines = useMemo(() => (drop === undefined ? [] : writeName(name, space)), [drop, name, space]);
 
   // The closed door faces the camera squarely, so screen to panel is a plain scale.
-  const at = (e: PointerEvent): [number, number] => {
-    const r = e.currentTarget.getBoundingClientRect();
+  const at = (e: { clientX: number; clientY: number }, r: DOMRect): [number, number] => {
     return [((e.clientX - r.left) / r.width) * PANEL_SIZE.width, ((e.clientY - r.top) / r.height) * PANEL_SIZE.height];
   };
   const down = (e: PointerEvent) => {
     if (!writing || e.button !== 0 || (e.pointerType === "touch" && !byHand)) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drawing.current = true;
-    const p = at(e);
-    onStrokes((all) => [...all, [p]]);
+    const [x, y] = at(e, e.currentTarget.getBoundingClientRect()), w = 8;
+    pen.current = { x, y, t: e.timeStamp, w };
+    onStrokes((all) => [...all, [[x, y, w]]]);
   };
   const move = (e: PointerEvent) => {
-    if (!drawing.current) return;
-    const p = at(e);
-    onStrokes((all) => {
-      const line = all.at(-1), end = line?.at(-1);
-      if (!line || !end || line.length > 900 || Math.hypot(p[0] - end[0], p[1] - end[1]) < 4) return all;
-      return [...all.slice(0, -1), [...line, p]];
-    });
+    if (!pen.current) return;
+    const box = e.currentTarget.getBoundingClientRect(), added: Stroke = [];
+    // A quick finger moves several times between two pictures. Every one of those points keeps the curve true.
+    const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
+    for (const point of all.length ? all : [e.nativeEvent]) {
+      const [x, y] = at(point, box), last = pen.current, far = Math.hypot(x - last.x, y - last.y);
+      if (far < 4) continue;
+      const w = penWidth(far / Math.max(1, point.timeStamp - last.t), last.w);
+      pen.current = { x, y, t: point.timeStamp, w };
+      added.push([x, y, w]);
+    }
+    if (added.length) onStrokes((lines) => { const line = lines.at(-1); return !line || line.length > 900 ? lines : [...lines.slice(0, -1), [...line, ...added]]; });
   };
-  const up = () => { drawing.current = false; };
+  const up = () => { pen.current = null; };
 
   const drawn = strokes.length > 0;
   // With no room for the name above it, the plate waits for the wall too.
@@ -109,8 +114,8 @@ export function Signature({ name, work, mine, house, hush, room, strokes, onStro
           {writing && !name.trim() && <i className="wait" style={{ left: HAND.left + 60, top: middle - Math.min(70, space.height / 2), height: Math.min(140, space.height) }} />}
         </div>
       ) : (
-        <svg viewBox={`0 0 ${PANEL_SIZE.width} ${PANEL_SIZE.height}`} fill="none" strokeWidth={HAND.pen} strokeLinecap="round" strokeLinejoin="round">
-          {(["light", "ink"] as const).map((layer) => <g key={layer} className={layer}>{strokes.map((s, i) => <path key={i} d={strokePath(s)} />)}</g>)}
+        <svg viewBox={`0 0 ${PANEL_SIZE.width} ${PANEL_SIZE.height}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {(["light", "ink"] as const).map((layer) => <g key={layer} className={layer}>{strokes.flatMap(inkRuns).map((run, i) => <path key={i} d={run.d} strokeWidth={run.w} />)}</g>)}
         </svg>
       )}
       {plate && <div className="plate" style={tight && !drawn ? { top: room.top + room.height - PLATE } : undefined}><p style={{ fontSize: plate.size }}>{plate.lines.map((l, i) => <span key={i}>{l}</span>)}</p></div>}
