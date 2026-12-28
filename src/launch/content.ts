@@ -67,7 +67,6 @@ export const posterWords = {
   line: "MY NAME’S ON THE DOOR.",
   ask: "Who opened the door for you?",
   thanks: (who: string) => `${who} opened the door for me.`,
-  openerHint: "Add their name to your poster.",
   title: "Your poster",
   body: "Save it now. When you join as a guide, post it and ask who opened the door for them.",
   save: "Download my poster",
@@ -101,7 +100,7 @@ export const others = {
 } as const;
 export const more = {
   title: "Help us match you",
-  body: "All optional. Your answers help us find the right student for you.",
+  body: "All optional.",
   location: "City and state",
   phone: "Phone",
   website: "A link to your work",

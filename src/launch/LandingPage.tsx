@@ -36,6 +36,14 @@ function topIn(step: HTMLElement, el: HTMLElement): number {
   return y;
 }
 
+/** Words come closer with the wall but keep to their own margin: the left edge beside the door, the middle above it. */
+function steady(wall: string, view: "wide" | "tall", w: number, page: HTMLElement): string {
+  if (wall === "none") return wall;
+  const [k = 1, , , , , y = 0] = wall.slice(7, -1).split(",").map(Number), soft = Math.sqrt(k);
+  const keep = view === "wide" ? parseFloat(getComputedStyle(page).getPropertyValue("--gut")) || 0 : w / 2;
+  return `matrix(${soft.toFixed(5)},0,0,${soft.toFixed(5)},${(keep * (1 - soft)).toFixed(2)},${(y * 0.5).toFixed(2)})`;
+}
+
 export function LandingPage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -92,6 +100,8 @@ export function LandingPage() {
     const s = (stage.current = new Stage({ canvas: canvas.current, name: plate.current, still, onWalk: (u, view, w, h) => {
       // The name lives on the ceiling, so it shrinks as the ceiling passes overhead.
       page.current?.style.setProperty("--head", `${view === "wide" ? Math.round(Math.min(200, edges(view, w, h, u)[0])) : 0}px`);
+      // On a phone the room dims behind the words between the opening and the form: a little above the door, more once they cross it.
+      page.current?.style.setProperty("--shade", ((0.45 * smooth(u * 5 - 0.1) + 0.55 * smooth(u * 5 - 2)) * (1 - smooth(u * 5 - 4))).toFixed(3));
       if (!page.current?.classList.contains("pinned")) return;
       const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
       const last = pins.length - 1;
@@ -99,7 +109,7 @@ export function LandingPage() {
       pins.forEach((el, i) => {
         const away = u * last - i;
         const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
-        const wall = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        const wall = seen > 0 ? steady(onWall(view, w, h, i / last, u), view, w, page.current!) : "none";
         el.style.transform = wall;
         // Walking closer lifts the words. On a phone a headline is gone before it reaches the name and button above it.
         const m = view === "tall" && away > 0 && wall !== "none" ? wall.slice(7, -1).split(",").map(Number) : null, top = tops[i]!;
@@ -138,7 +148,7 @@ export function LandingPage() {
       else {
         const c = cover(view, innerWidth, tall, 1), [tl, tr, br, bl] = panel(view, walk(view, 1)) as [number, number][], top = (tl![1] + tr![1]) / 2, unit = ((br![1] + bl![1]) / 2 - top) * c.scale / PANEL_SIZE.height;
         const at = (y: number) => (y - c.y - top * c.scale) / unit, step = title.parentElement!, lead = title.offsetParent === step ? 0 : step.offsetTop;
-        const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
+        const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 16);
         setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
       }
       if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin, .pin h1, .pin h2").forEach((el) => el.removeAttribute("style"));
@@ -337,7 +347,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 4 || undefined}>{sign.note}</p>
+                <p className="promise">{sign.note}</p>
                 <p className="next-steps">{sign.next}</p>
                 <p className="next-steps safety">{`${sign.safety} `}<a href={`mailto:${EMAIL}`}><span className="roomy">Write {EMAIL}</span><span className="tight">Write us</span></a>.</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>

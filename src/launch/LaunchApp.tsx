@@ -16,7 +16,7 @@ export function App({ path = typeof window === "undefined" ? "/" : window.locati
         <h1>{privacyCopy.title}</h1>
         {[privacyCopy.form, privacyCopy.summary, privacyCopy.masking, privacyCopy.sale, privacyCopy.contact].map((p) => <p key={p}>{p}</p>)}
       </main>
-      <footer className="foot"><Links /><p>{privacyCopy.footerNotice}</p></footer>
+      <footer className="foot"><Links /></footer>
     </>
   );
 }

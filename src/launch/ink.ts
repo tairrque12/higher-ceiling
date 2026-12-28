@@ -37,7 +37,7 @@ export function writeName(name: string, room: Room = ROOM, width: (text: string)
   const one = Math.min(270, WIDE / w, tall / (RISE + DROP));
   const two = last ? Math.min(270, WIDE / Math.max(a, b + INDENT), tall / (RISE + LEAD + DROP)) : 0;
   // On a very short screen the fields leave no room on the door, so the name waits for the wall beyond it.
-  if (!(Math.max(one, two) >= 64)) return [];
+  if (!(tall / (RISE + DROP) >= 64)) return [];
   const middle = room.top + room.height / 2;
   if (two < one * 1.25) return [{ text: whole, size: one, x: HAND.left + (WIDE - w * one) / 2, y: middle + ((RISE - DROP) / 2) * one, width: w }];
   const start = HAND.left + (WIDE - Math.max(a, b + INDENT) * two) / 2, y = middle + ((RISE - LEAD - DROP) / 2) * two;

@@ -39,8 +39,7 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
         {failed && <button type="button" className="btn" onClick={() => setTries((n) => n + 1)}><span className="leaf">{posterWords.again}</span></button>}
         {!failed && <div className="field ph-no-capture">
           <label htmlFor="opener">{posterWords.ask}</label>
-          <input id="opener" type="text" autoComplete="off" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} aria-describedby="opener-hint" />
-          <p className="note" id="opener-hint">{posterWords.openerHint}</p>
+          <input id="opener" type="text" autoComplete="off" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} />
         </div>}
         {made && <div className="row">
           <a className="btn" href={made.url} download={made.file.name} onClick={() => captureProductEvent(GUIDE_POSTER_DOWNLOADED)}><span className="leaf">{posterWords.save}</span></a>
@@ -100,7 +99,7 @@ function Match({ details, offer, id }: { details: Details; offer: string; id: st
           {field("location", more.location, 120, { autoComplete: "address-level2" })}
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
-          <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
+          <button className="btn quiet" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
           <p className="note"><a href="/privacy/">{privacyCopy.footerLink}</a></p>
           <p className="error" role="alert">{failed}</p>
         </form>

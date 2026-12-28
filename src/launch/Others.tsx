@@ -102,8 +102,7 @@ export function Others() {
                 {student && input("adult", others.adult, "off", 120)}
                 {student && input("contact", others.contact, "off", 120)}
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
-                <button className="btn" type="submit" aria-disabled={sending}><span className="leaf">{sending ? working.saving : others.send}</span></button>
-                <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>
+                <div className="others-send"><button className="btn" type="submit" aria-disabled={sending}><span className="leaf">{sending ? working.saving : others.send}</span></button><p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p></div>
                 <p className="note"><a href="/privacy/" target="_blank" rel="noopener">{privacyCopy.footerLink}</a></p>
               </div>}
             </form>

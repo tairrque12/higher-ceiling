@@ -16,12 +16,13 @@ Read this before writing any interface code. Every pull request that changes the
 - [ ] **Space is on the scale** ⚙: `4 8 12 16 24 32 40 48 64 80 96 128`. No 5, 10, 14, 18, 20 or 22.
 - [ ] **Type uses a role** ⚙. Nothing people read is under `14px`.
 - [ ] **Touch targets are at least `44 × 44px`**, inline links included.
-- [ ] **Contrast is WCAG AA**: 4.5:1 for text, 3:1 for large text and interface parts. Over the picture of the room, measure the drawn page at its brightest point. The token values alone prove nothing there.
+- [ ] **Contrast is WCAG AA**: 4.5:1 for text, 3:1 for large text and interface parts. Over the picture of the room, measure the drawn page at its brightest point, with the form filled in, because each answer lets in more light. The token values alone prove nothing there.
 - [ ] **Focus is always visible.** Every control shows its ring on `:focus-visible`. Tab order follows reading order, and a field comes before any button inside it ⚙.
 - [ ] **One field pattern, one error pattern** ⚙: label inside the field, red line and message on error, red line still showing while the field has focus.
 - [ ] **Reduced motion tells the whole story.** Nothing is lost, hidden or late when motion is off or paused.
 - [ ] **No sideways scroll** from 360 to 1920px: `scrollWidth === innerWidth`.
 - [ ] **Page breakpoints are 640, 1024 and 1440** ⚙.
+- [ ] **It passes the [plain test](#the-plain-test).**
 - [ ] **Copy follows the rules** in [Words](#words). Approved copy is not edited without Tairrque's say-so.
 - [ ] **Screenshots in the pull request**: 1440×900, 768×1024 and 390×844, before and after.
 - [ ] **`npm run build` passes.** Nobody merges their own pull request without review.
@@ -68,7 +69,7 @@ Name a color by its job, not its hue.
 | `--text-quiet` | `#d9d2c9` | Secondary text on dark |
 | `--text-error` | `#ffd9c9` | Error messages on dark |
 | `--text-day`, `--text-day-accent` | `#2b1d10`, `#7a4206` | Text and accent on daylight |
-| `--field`, `--field-text`, `--field-label`, `--field-hint`, `--field-link` | `#ffffff`, `--night`, `#5b4c3f`, `#6d6056`, `#7a4a08` | Everything in a form field |
+| `--field`, `--field-text`, `--field-label`, `--field-hint`, `--field-link` | `#fbf6ec`, `--night`, `#5b4c3f`, `#6d6056`, `#7a4a08` | Everything in a form field |
 | `--error` | `#d1340f` | The line under a field that needs attention, and nothing else |
 | `--hairline` | light at 28% | Dividing lines on dark |
 
@@ -94,7 +95,7 @@ Name a color by its job, not its hue.
 | `--type-caption` | 16px | Small print, notes, footers |
 | `--type-body` | 16px, 18px from 640 | Paragraphs |
 | `--type-input` | 18px | What people type. Never under 16px, or phones zoom in |
-| `--type-letter` | 18 to 24px, 16px on phones | The founder's letter, the words after signing |
+| `--type-letter` | 18 to 24px, 16px on phones | The words after signing |
 | `--type-lead` | 18 to 28px, 16 to 18px on phones | The paragraph under a headline |
 
 **Display roles**
@@ -105,8 +106,11 @@ Name a color by its job, not its hue.
 | `--type-promise`, `--type-choice` | The line under the button, the list of choices |
 | `--type-title`, `--type-section` | Page title, section title |
 | `--type-turn` | The amber line a screen turns on |
-| `--type-hero`, `--type-hero-turn`, `--type-hero-body`, `--type-say`, `--type-raise`, `--type-fit`, `--type-sign`, `--type-dialog` | Headlines fitted to the wall. Landing scene only |
+| `--type-hero`, `--type-hero-turn`, `--type-hero-body`, `--type-say`, `--type-sign`, `--type-dialog` | Headlines fitted to the wall. Landing scene only |
 
+- **Three voices on a screen, no more.** One headline (`--type-say`, white), one supporting line (`--type-turn`, amber when it is the turning point), and reading text (`--type-lead`, `--text-quiet`). Capitals are for the first two. Reading text is never set in capitals.
+- **One starting line.** Headlines in a sequence begin at the same height and on the same left margin, so the eye never searches.
+- **Words sit on something calm.** Where they cross a busy part of a picture, dim the picture behind them. Never outline or shadow the letters.
 - Weights: `--weight-text` 450, `--weight-medium` 500, `--weight-strong` 650. League Gothic has one weight.
 - Lines of reading text stay under about 66 characters.
 - Lettering on an object (the plaque, the brass plate) is sized by the object, not by a role.
@@ -133,7 +137,7 @@ Between two steps, `clamp()` may slide from one token to another. Lines and ligh
 | Page gutter `--gut` | 24px | 32px | 64px | 80px |
 | Column gap | 16px | 24px | 24px | 32px |
 
-Write styles for the phone first and add with `min-width`. Test at 360, 390, 768, 1024, 1280, 1440 and 1920.
+Write styles for the phone first and add with `min-width`. Test at 360, 390, 768, 1024, 1280, 1440 and 1920. On phones also test short: 390 × 664 and 393 × 710 are what is left once Safari shows its bars.
 
 **The landing scene is the exception.** The room is a picture and the words are fitted to it, so its rules ask about the shape and height of the screen. They sit in one block at the end of `launch.css`, headed ART DIRECTION. Never copy a query from there into a page.
 
@@ -141,15 +145,15 @@ Write styles for the phone first and add with `min-width`. Test at 360, 390, 768
 
 ## Components
 
-**Button** (`.btn` with a `.leaf` inside). The big door made small: shut, light all the way round, brass knob, right-hand hinge. It opens as you reach for it. "Sign the door" opens a little more with each answer. `.btn.quiet` is the secondary button with less light. `.btn.small` is for the header. One primary button on a screen. 72px tall on desktop, never under 44px.
+**Button** (`.btn` with a `.leaf` inside). The big door made small: shut, light all the way round, brass knob, right-hand hinge. It opens as you reach for it. "Sign the door" opens a little more with each answer. `.btn.quiet` is the secondary button with less light. `.btn.small` is for the header. One primary button on a screen. In a phone form it fills the column. 72px tall on desktop, never under 44px.
 
-**Field** (`.field`). A white box with square corners. The label sits inside at the top left, 14px. It fills its column. Focus is a 3px amber ring with a soft glow. A link inside the field sits at the top right and comes after the input in the code.
+**Field** (`.field`). A warm off-white box with square corners. The label sits inside at the top left, 14px. It fills its column. Focus is a 3px amber ring with a soft glow. A link inside the field sits at the top right and comes after the input in the code.
 
 **Field error.** `aria-invalid="true"` on the input, a 5px `--error` line along the bottom inside edge, and a message under the field tied to it with `aria-describedby`. The line stays while the field has focus, and the ring sits outside it. On submit, focus moves to the first field that needs attention. The message says what to do: "Enter your email address."
 
 **Status.** A result is announced with `role="status"`, a failure with `role="alert"`. A failure never clears what someone typed, and says how to reach us.
 
-**Dialog.** Full screen on `--night`, with a line of light down the left edge. Close is at the top right. Focus goes in, stays in and comes back.
+**Dialog.** Full screen on `--night`. Choices are full-width rows divided by hairlines, and the whole row is the target. A brass knob marks the one chosen. On phones the button stays in a bar at the bottom. Close is at the top right. Focus goes in, stays in and comes back.
 
 **Header mark.** HIGHER over CEILING beside a line of light. It always links home.
 
@@ -192,6 +196,27 @@ Slow and weighted, like a heavy door. Nothing bounces, spins or loops.
 
 ---
 
+## The plain test
+
+Ten rules for every screen, component and form, from @gkurttech's "How to unslop your UI, part 1". Most are fixed by deleting.
+
+| | Never | Instead |
+|---|---|---|
+| 1 | A thick colored stripe down the side of a card, row or panel | A uniform 1px hairline. Say the status inside the content |
+| 2 | Gray helper text under every title, field and button | Let the label speak. Keep a line only for a real limit, risk or privacy fact |
+| 3 | A dialog on a dialog | One dialog. The next step happens inside it: inline, a dropdown, or a step that replaces the last |
+| 4 | Slogans as navigation, section headings or buttons | Literal labels: `Files`, `Upload files`, `Shared folders` |
+| 5 | Pills on every tab, and bordered cards inside a bordered box | Text tabs, and flat rows divided by space or a hairline. Review the first draft and strip it |
+| 6 | A bright badge on every row | Normal status in quiet text. Color only for what needs attention: `Delayed`, `Failed`, `Action required` |
+| 7 | Pictures or data that push fields and buttons down as they load | Reserve the shape first, with an aspect ratio or a fixed height |
+| 8 | A `View` button on every row | The whole row is the target, with a soft hover and a quiet `>` when it leads somewhere |
+| 9 | A long phone form with the main button buried at the bottom | Keep the total and the main button in a bar fixed to the bottom, with the fields scrolling behind it |
+| 10 | A generic gray skeleton | One skeleton per view, in the exact shape of what loads |
+
+**How they meet the brand.** The logo's line of light, the lit door and the brass are drawn objects with a meaning, so they stay. The approved landing copy is a story, so rule 4 covers working pages, dashboards and forms, not that copy. Corners stay square.
+
+---
+
 ## Future pages and dashboards
 
 Chapter, guide and student pages are workrooms. The type, color and components stay the same. The drama stays on the landing page: no rendered room, no pinned scrolling, no display type over 40px.
@@ -205,7 +230,7 @@ Chapter, guide and student pages are workrooms. The type, color and components s
 | Content padding | 24px, 32px from 640 | 32px | 40px |
 | Content width | Full | Full | Up to 1200px |
 
-The sidebar is on `--night` with a hairline on its right. The current page is shown with a 4px line of light on the left, `--light` text and `aria-current="page"`. Rows are 44px tall with 16px side padding.
+The sidebar is on `--night` with a hairline on its right. The current page is shown with `--light` text on `--wall` and `aria-current="page"`. Rows are 44px tall with 16px side padding.
 
 **Cards.** 1 column on phones, 2 from 640, 3 from 1024, 4 from 1440. Gap 16px on phones and 24px above. Padding 24px. A card is `--wall` with a 1px hairline, square corners and no shadow. One action per card.
 

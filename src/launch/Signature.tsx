@@ -69,7 +69,7 @@ export function Signature({ name, work, mine, house, hush, room, strokes, onStro
   }, []);
   const tight = room !== ROOM;
   // On a phone the founder signs the lower panel, below their letter.
-  const space = useMemo<Room>(() => (mine && tight ? { top: 1080, height: 300 } : tight ? { top: room.top, height: room.height - PLATE - 14 } : ROOM), [mine, tight, room]);
+  const space = useMemo<Room>(() => (mine && tight ? { top: 1080, height: 300 } : tight ? { top: room.top, height: room.height - PLATE - 20 } : ROOM), [mine, tight, room]);
   const lines = useMemo(() => (drop === undefined ? [] : writeName(name, space)), [drop, name, space]);
 
   // The closed door faces the camera squarely, so screen to panel is a plain scale.
@@ -96,8 +96,9 @@ export function Signature({ name, work, mine, house, hush, room, strokes, onStro
   };
   const up = () => { drawing.current = false; };
 
-  const plate = work.trim() ? plateText(work) : null;
   const drawn = strokes.length > 0;
+  // With no room for the name above it, the plate waits for the wall too.
+  const plate = work.trim() && (drawn || !tight || !name.trim() || lines.length) ? plateText(work) : null;
   const typed = mine || (!drawn && !byHand);
   const middle = space.top + space.height / 2;
   return (
