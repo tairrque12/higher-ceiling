@@ -148,7 +148,7 @@ export function LandingPage() {
       else {
         const c = cover(view, innerWidth, tall, 1), [tl, tr, br, bl] = panel(view, walk(view, 1)) as [number, number][], top = (tl![1] + tr![1]) / 2, unit = ((br![1] + bl![1]) / 2 - top) * c.scale / PANEL_SIZE.height;
         const at = (y: number) => (y - c.y - top * c.scale) / unit, step = title.parentElement!, lead = title.offsetParent === step ? 0 : step.offsetTop;
-        const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 8);
+        const from = at(title.offsetTop - lead + title.offsetHeight + 8), to = at(fields.offsetTop - lead - 16);
         setRoom((old) => (Math.abs(old.top - from) + Math.abs(old.height - to + from) < 2 ? old : { top: from, height: to - from }));
       }
       if (!root.classList.contains("pinned")) root.querySelectorAll<HTMLElement>(".pin, .pin h1, .pin h2").forEach((el) => el.removeAttribute("style"));
@@ -347,7 +347,7 @@ export function LandingPage() {
                 <div className="trap" aria-hidden="true"><label>Company<input tabIndex={-1} autoComplete="off" name="company" value={company} onChange={(e) => setCompany(e.target.value)} /></label></div>
                 <p className="sr" role="status">{byHand && !strokes.length ? working.draw : ""}</p>
                 <button className="btn" type="submit" data-done={done} aria-disabled={phase === "sending"}><span className="leaf">{phase === "sending" ? working.sending : sign.submit}</span></button>
-                <p className="promise" data-lit={done === 4 || undefined}>{sign.note}</p>
+                <p className="promise">{sign.note}</p>
                 <p className="next-steps">{sign.next}</p>
                 <p className="next-steps safety">{`${sign.safety} `}<a href={`mailto:${EMAIL}`}><span className="roomy">Write {EMAIL}</span><span className="tight">Write us</span></a>.</p>
                 <p className="error" role="alert">{failed && <>{failed.replace(`, or write ${EMAIL}.`, "")}{failed.includes(EMAIL) && <>, or write <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</>}</>}</p>

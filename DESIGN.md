@@ -16,7 +16,7 @@ Read this before writing any interface code. Every pull request that changes the
 - [ ] **Space is on the scale** ⚙: `4 8 12 16 24 32 40 48 64 80 96 128`. No 5, 10, 14, 18, 20 or 22.
 - [ ] **Type uses a role** ⚙. Nothing people read is under `14px`.
 - [ ] **Touch targets are at least `44 × 44px`**, inline links included.
-- [ ] **Contrast is WCAG AA**: 4.5:1 for text, 3:1 for large text and interface parts. Over the picture of the room, measure the drawn page at its brightest point. The token values alone prove nothing there.
+- [ ] **Contrast is WCAG AA**: 4.5:1 for text, 3:1 for large text and interface parts. Over the picture of the room, measure the drawn page at its brightest point, with the form filled in, because each answer lets in more light. The token values alone prove nothing there.
 - [ ] **Focus is always visible.** Every control shows its ring on `:focus-visible`. Tab order follows reading order, and a field comes before any button inside it ⚙.
 - [ ] **One field pattern, one error pattern** ⚙: label inside the field, red line and message on error, red line still showing while the field has focus.
 - [ ] **Reduced motion tells the whole story.** Nothing is lost, hidden or late when motion is off or paused.
@@ -69,7 +69,7 @@ Name a color by its job, not its hue.
 | `--text-quiet` | `#d9d2c9` | Secondary text on dark |
 | `--text-error` | `#ffd9c9` | Error messages on dark |
 | `--text-day`, `--text-day-accent` | `#2b1d10`, `#7a4206` | Text and accent on daylight |
-| `--field`, `--field-text`, `--field-label`, `--field-hint`, `--field-link` | `#ffffff`, `--night`, `#5b4c3f`, `#6d6056`, `#7a4a08` | Everything in a form field |
+| `--field`, `--field-text`, `--field-label`, `--field-hint`, `--field-link` | `#fbf6ec`, `--night`, `#5b4c3f`, `#6d6056`, `#7a4a08` | Everything in a form field |
 | `--error` | `#d1340f` | The line under a field that needs attention, and nothing else |
 | `--hairline` | light at 28% | Dividing lines on dark |
 
@@ -137,7 +137,7 @@ Between two steps, `clamp()` may slide from one token to another. Lines and ligh
 | Page gutter `--gut` | 24px | 32px | 64px | 80px |
 | Column gap | 16px | 24px | 24px | 32px |
 
-Write styles for the phone first and add with `min-width`. Test at 360, 390, 768, 1024, 1280, 1440 and 1920.
+Write styles for the phone first and add with `min-width`. Test at 360, 390, 768, 1024, 1280, 1440 and 1920. On phones also test short: 390 × 664 and 393 × 710 are what is left once Safari shows its bars.
 
 **The landing scene is the exception.** The room is a picture and the words are fitted to it, so its rules ask about the shape and height of the screen. They sit in one block at the end of `launch.css`, headed ART DIRECTION. Never copy a query from there into a page.
 
@@ -145,9 +145,9 @@ Write styles for the phone first and add with `min-width`. Test at 360, 390, 768
 
 ## Components
 
-**Button** (`.btn` with a `.leaf` inside). The big door made small: shut, light all the way round, brass knob, right-hand hinge. It opens as you reach for it. "Sign the door" opens a little more with each answer. `.btn.quiet` is the secondary button with less light. `.btn.small` is for the header. One primary button on a screen. 72px tall on desktop, never under 44px.
+**Button** (`.btn` with a `.leaf` inside). The big door made small: shut, light all the way round, brass knob, right-hand hinge. It opens as you reach for it. "Sign the door" opens a little more with each answer. `.btn.quiet` is the secondary button with less light. `.btn.small` is for the header. One primary button on a screen. In a phone form it fills the column. 72px tall on desktop, never under 44px.
 
-**Field** (`.field`). A white box with square corners. The label sits inside at the top left, 14px. It fills its column. Focus is a 3px amber ring with a soft glow. A link inside the field sits at the top right and comes after the input in the code.
+**Field** (`.field`). A warm off-white box with square corners. The label sits inside at the top left, 14px. It fills its column. Focus is a 3px amber ring with a soft glow. A link inside the field sits at the top right and comes after the input in the code.
 
 **Field error.** `aria-invalid="true"` on the input, a 5px `--error` line along the bottom inside edge, and a message under the field tied to it with `aria-describedby`. The line stays while the field has focus, and the ring sits outside it. On submit, focus moves to the first field that needs attention. The message says what to do: "Enter your email address."
 

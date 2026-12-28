@@ -14,7 +14,7 @@
   --night: #1f1b17; --wall: #2c2b2d; --daylight: #eadfcd;
   --light: #ffca75; --glow: #fff3d6; --white: #ffffff;
   --text: var(--white); --text-quiet: #d9d2c9; --text-error: #ffd9c9; --text-day: #2b1d10; --text-day-accent: #7a4206; --ink-hand: #47290a;
-  --field: var(--white); --field-text: var(--night); --field-label: #5b4c3f; --field-hint: #6d6056; --field-link: #7a4a08;
+  --field: #fbf6ec; --field-text: var(--night); --field-label: #5b4c3f; --field-hint: #6d6056; --field-link: #7a4a08;
   --error: #d1340f; --focus: var(--light); --focus-strong: var(--white);
   --hairline: rgb(255 220 157 / 0.28); --focus-glow: 0 0 40px rgb(255 178 77 / 0.45); --error-line: inset 0 -5px 0 var(--error);
   /* Space: one scale, 4 to 128 */
@@ -250,8 +250,7 @@ form .btn { justify-self: start; margin-top: var(--space-8); }
 .note { font-size: var(--type-caption); }
 .field .note { margin-top: var(--space-8); }
 /* The promise that takes the weight off the button */
-.promise { font: 400 var(--type-promise)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.018em; color: var(--text); margin-top: var(--space-12); transition: color 0.6s, text-shadow 0.6s; }
-.promise[data-lit] { color: var(--light); text-shadow: 0 0 26px rgb(255 170 70 / 0.55); }
+.promise { font: 400 var(--type-promise)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.018em; color: var(--text); margin-top: var(--space-12); }
 .next-steps { font-size: var(--type-caption); line-height: 1.35; } .step .next-steps { text-wrap: balance; }
 /* The link is one line of text with a full tap target around it */
 .safety a, .note a { display: inline-block; min-height: var(--tap); padding: var(--space-12) var(--space-8); margin: calc(var(--space-12) * -1) calc(var(--space-8) * -1); } .safety a { color: var(--light); } .safety .tight { display: none; }
@@ -383,7 +382,7 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
     --type-lead: clamp(1rem, 4.6vw, 1.125rem); --type-letter: 1rem;
     --type-title: min(23.5vw, 12.5svh); --type-section: min(19vw, 10.5svh); --type-say: min(12.6vw, 8svh); --type-turn: min(6.5vw, 4.1svh);
     --type-hero: min(17.9vw, 12svh); --type-hero-turn: min(9.7vw, 6svh); --type-hero-body: max(var(--type-label), min(5.2vw, 2.8svh));
-    --type-sign: min((100vw - 2 * var(--gut)) / 4.8, 10.5svh); --type-dialog: min(14vw, 9svh);
+    --type-sign: min((100vw - 2 * var(--gut)) / 5.3, 10.5svh); --type-dialog: min(14vw, 9svh);
   }
   .page { --s: max(100vw, 50lvh); --door-left: calc(50vw - 0.1535 * var(--s)); --door-top: calc(100lvh - 0.7884 * var(--s)); --door-width: calc(0.307 * var(--s)); --door-height: calc(0.6449 * var(--s)); }
   .plaque { left: 16.5%; top: 9.8%; width: 70%; height: 40%; font-size: 18.6cqw; }
@@ -406,9 +405,15 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
   .signature:has(svg) .plate { top: 716px; } .signature[data-writing]:has(svg) .plate { visibility: hidden; }
   /* The door panel shows between the title and the fields, so the name appears just above where it is typed.
      That clear space gives way first: --rest-of-step is the height of everything else on the step. */
-  .step.sign { --rest-of-step: calc(603px + 17.5vw); padding-bottom: 0; gap: var(--space-12); }
-  .sign .big { margin-bottom: min(21svh, 100svh - var(--rest-of-step)); }
-  .sign .field { --control-field: 52px; --control-area: 72px; --field-top: var(--space-16); --field-top-area: var(--space-24); } .field label { letter-spacing: -0.012em; }
+  .step.sign { --rest-of-step: calc(585px + 17.5vw); padding: calc(var(--bar) + var(--space-8)) 0 0; gap: var(--space-12); }
+  .sign .big { margin-bottom: min(23svh, 100svh - var(--rest-of-step)); }
+  .sign .field { --control-field: 52px; --control-area: 72px; --field-top: var(--space-24); --field-top-area: var(--space-24); } .field label { letter-spacing: -0.012em; }
+  /* Each answer opens the door further, so by the last one its light is behind the small print and the title. These shades
+     sit there and beside the knob, and leave the name and the door around it lit. Measure with the form filled in. */
+  #sign .step { position: relative; isolation: isolate; }
+  #sign .step::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--gut) * -1); pointer-events: none;
+    background: linear-gradient(90deg, rgb(24 20 17 / 0.93) 40%, rgb(24 20 17 / 0.74) 78%, rgb(24 20 17 / 0.88));
+    --shades: linear-gradient(#000 calc(var(--bar) + var(--space-40)), transparent calc(var(--bar) + var(--space-80)) calc(100% - 390px), #000 calc(100% - 330px)); mask-image: var(--shades); -webkit-mask-image: var(--shades); }
   .sign .btn { min-height: 56px; } .sign .promise { margin-top: var(--space-4); }
   .safety .roomy { display: none; } .safety .tight { display: inline; }
   .others-link, .aside { font-size: min(var(--type-action-small), 6vw); }
@@ -416,24 +421,27 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
 }
 /* Tall phones: more clear door to sign on */
 @media (max-width: 639px) and (min-height: 800px) and (max-aspect-ratio: 105/100) { .sign .big { margin-bottom: min(27svh, 100svh - var(--rest-of-step)); } }
-/* Short phones */
-@media (max-aspect-ratio: 105/100) and (max-height: 720px) {
+/* Phones: the button fills the column, like the fields above it */
+@media (max-width: 639px) and (max-aspect-ratio: 105/100) { .sign form .btn { justify-self: stretch; } .sign .btn .leaf { flex: 1; justify-content: center; } }
+/* Most phones, once the browser's own bars are showing */
+@media (max-aspect-ratio: 105/100) and (max-height: 780px) {
   :root { --control-button: 56px; }
+  .step.sign { --bar: 56px; --type-sign: min((100vw - 2 * var(--gut)) / 5.3, 8.8svh); }
   .step { gap: var(--space-12); }
-  .step.sign { --rest-of-step: 612px; }
-  .sign .big { margin-bottom: min(17svh, 100svh - var(--rest-of-step)); }
+  .step.sign { --rest-of-step: calc(513px + 8.8svh); padding-top: calc(var(--bar) + var(--space-4)); }
+  .sign .big { margin-bottom: max(var(--space-8), min(23svh, 100svh - var(--rest-of-step))); }
   .sign form { gap: var(--space-4); }
-  .sign .field { --control-field: 48px; --control-area: 64px; } .sign .field label { top: var(--space-4); }
-  .sign .btn { min-height: 52px; margin-top: var(--space-4); }
+  .sign .field { --control-field: 52px; --control-area: 56px; } .sign .field label { top: var(--space-4); } .sign .field input { padding-bottom: var(--space-4); } .foot-line > * { min-height: var(--tap); }
+  .sign .btn { min-height: var(--space-48); margin-top: var(--space-4); }
 }
+/* Small phones: the fields give up a little more, so the name still has room on the door */
+@media (max-aspect-ratio: 105/100) and (max-height: 690px) { .step.sign { --rest-of-step: calc(501px + 8.8svh); } .sign .field { --control-field: 48px; } .sign .field input { padding-bottom: 0; } }
 /* Tablets held upright */
 @media (min-width: 640px) and (max-aspect-ratio: 105/100) {
   :root { --type-hero: min(12vw, 7.5svh); --type-hero-turn: min(6.4vw, 4.1svh); --type-hero-body: min(2.8vw, 1.95svh); --type-lead: 1.25rem; --type-letter: 1.125rem; }
   .step { width: min(80vw, 44rem); } .step.hero { width: auto; } .founder { --type-lead: 1.125rem; } .hero .floor p { max-width: 26em; }
   /* The open door spills daylight down the left edge, behind the name and the small print under the form. This shades
      only those two places; the light beside the fields stays. Text over it must measure 4.5:1 on the drawn page. */
-  #sign .step { position: relative; isolation: isolate; }
-  #sign .step::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw) 0 calc(var(--gut) * -1); pointer-events: none;
-    background: linear-gradient(90deg, rgb(31 27 23 / 0.86) 14%, transparent 62%);
-    mask-image: linear-gradient(#000 var(--space-64), transparent calc(var(--space-64) * 2) 62%, #000 72%); -webkit-mask-image: linear-gradient(#000 var(--space-64), transparent calc(var(--space-64) * 2) 62%, #000 72%); }
+  #sign .step::before { inset: 0 calc(50% - 50vw) 0 calc(var(--gut) * -1); background: linear-gradient(90deg, rgb(31 27 23 / 0.9) 22%, transparent 66%);
+    --shades: linear-gradient(#000 var(--space-128), transparent calc(var(--space-128) * 2) 62%, #000 70%); }
 }
