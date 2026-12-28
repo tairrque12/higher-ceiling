@@ -22,6 +22,7 @@ Read this before writing any interface code. Every pull request that changes the
 - [ ] **Reduced motion tells the whole story.** Nothing is lost, hidden or late when motion is off or paused.
 - [ ] **No sideways scroll** from 360 to 1920px: `scrollWidth === innerWidth`.
 - [ ] **Page breakpoints are 640, 1024 and 1440** ⚙.
+- [ ] **It passes the [plain test](#the-plain-test).**
 - [ ] **Copy follows the rules** in [Words](#words). Approved copy is not edited without Tairrque's say-so.
 - [ ] **Screenshots in the pull request**: 1440×900, 768×1024 and 390×844, before and after.
 - [ ] **`npm run build` passes.** Nobody merges their own pull request without review.
@@ -152,7 +153,7 @@ Write styles for the phone first and add with `min-width`. Test at 360, 390, 768
 
 **Status.** A result is announced with `role="status"`, a failure with `role="alert"`. A failure never clears what someone typed, and says how to reach us.
 
-**Dialog.** Full screen on `--night`, with a line of light down the left edge. Close is at the top right. Focus goes in, stays in and comes back.
+**Dialog.** Full screen on `--night`. Choices are full-width rows divided by hairlines, and the whole row is the target. A brass knob marks the one chosen. Close is at the top right. Focus goes in, stays in and comes back.
 
 **Header mark.** HIGHER over CEILING beside a line of light. It always links home.
 
@@ -195,6 +196,25 @@ Slow and weighted, like a heavy door. Nothing bounces, spins or loops.
 
 ---
 
+## The plain test
+
+Ten habits make an interface look machine-made. Check every screen for them, and fix most by deleting.
+
+1. **No colored strip** down the side or top of a card, row or panel. Use space, a hairline or a quiet background.
+2. **No line that repeats its heading** or explains how to use a button.
+3. **Never a dialog on a dialog.** The next step happens in the one already open.
+4. **Say it literally.** No slogans in working text, no exclamation marks, no emoji.
+5. **Go over it again and cut.** Remove welcome banners, second summaries, borders inside borders and extra glowing buttons.
+6. **Color marks what is unusual.** A normal status is plain text.
+7. **Nothing jumps while loading.** Reserve the shape of pictures and charts, and use tabular figures.
+8. **The whole row is the link.** No column of "View" buttons.
+9. **Order by need:** what this is, the key facts and risks, the summary, then the main button right below.
+10. **One loading style**, in the shape of the real layout. Show "nothing here" only after loading ends.
+
+The logo's line of light and the lit door are drawn objects with a meaning, so they stay.
+
+---
+
 ## Future pages and dashboards
 
 Chapter, guide and student pages are workrooms. The type, color and components stay the same. The drama stays on the landing page: no rendered room, no pinned scrolling, no display type over 40px.
@@ -208,7 +228,7 @@ Chapter, guide and student pages are workrooms. The type, color and components s
 | Content padding | 24px, 32px from 640 | 32px | 40px |
 | Content width | Full | Full | Up to 1200px |
 
-The sidebar is on `--night` with a hairline on its right. The current page is shown with a 4px line of light on the left, `--light` text and `aria-current="page"`. Rows are 44px tall with 16px side padding.
+The sidebar is on `--night` with a hairline on its right. The current page is shown with `--light` text on `--wall` and `aria-current="page"`. Rows are 44px tall with 16px side padding.
 
 **Cards.** 1 column on phones, 2 from 640, 3 from 1024, 4 from 1440. Gap 16px on phones and 24px above. Padding 24px. A card is `--wall` with a 1px hairline, square corners and no shadow. One action per card.
 

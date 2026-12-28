@@ -100,7 +100,7 @@ function Match({ details, offer, id }: { details: Details; offer: string; id: st
           {field("location", more.location, 120, { autoComplete: "address-level2" })}
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}
-          <button className="btn" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
+          <button className="btn quiet" type="submit" aria-disabled={state === "sending"}><span className="leaf">{state === "sending" ? working.saving : more.send}</span></button>
           <p className="note"><a href="/privacy/">{privacyCopy.footerLink}</a></p>
           <p className="error" role="alert">{failed}</p>
         </form>

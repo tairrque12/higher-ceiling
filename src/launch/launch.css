@@ -146,7 +146,7 @@ html:not(.is-still) .wait { position: absolute; width: 5px; background: var(--gl
 .mark { position: relative; display: grid; align-content: center; min-height: var(--tap); padding-left: 0.5em; font: 400 calc(var(--band) * 0.33)/0.88 var(--font-display); text-transform: uppercase; text-decoration: none; }
 .mark span { display: block; } .mark span:first-of-type { letter-spacing: 0.0525em; }
 .mark i { position: absolute; left: 0; top: 50%; width: 0.16em; height: 1.6em; margin-top: -0.83em; background: var(--light); box-shadow: 0 0 0.5em rgb(255 178 77 / 0.75); }
-.soon { position: absolute; right: var(--gut); top: 50%; translate: 0 -50%; color: var(--light); font: 400 calc(var(--band) * 0.33)/0.88 var(--font-display); text-transform: uppercase; transition: opacity 0.35s; }
+.soon { position: absolute; right: var(--gut); top: 50%; translate: 0 -50%; color: var(--text); font: 400 calc(var(--band) * 0.33)/0.88 var(--font-display); text-transform: uppercase; transition: opacity 0.35s; }
 .soon[data-gone] { opacity: 0; }
 
 /* ============================================================
@@ -175,7 +175,7 @@ main section > *, .after, .signed > * { pointer-events: auto; }
 .step p { max-width: 33em; text-wrap: pretty; } .step .turn, .step .large { text-wrap: balance; }
 .step .turn { color: var(--light); font-size: var(--type-turn); max-width: none; line-height: 0.95; }
 /* Lit from the door's side */
-.step h1, .sign h2 { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
+.step h1, #sign-title { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
 h1, h2.big, .big { font-size: var(--type-title); }
 /* The question is on the wall and the invitation is on the floor, wherever those fall on this screen. */
 .hero { width: auto; margin-right: var(--gut); padding: max(var(--bar), var(--ceiling, 14vh)) 0 0; justify-content: flex-start; gap: 0; }
@@ -266,22 +266,25 @@ form .btn { justify-self: start; margin-top: var(--space-8); }
 .aside { display: inline-flex; align-items: center; color: var(--text-quiet); }
 @media (hover: hover) { .others-link:hover span, .aside:hover { color: var(--glow); text-decoration: underline; text-decoration-thickness: var(--stroke-1); text-underline-offset: 0.2em; } }
 html:has(.others[open]) { overflow: hidden; }
-.others { --dialog-bar: 56px; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--white); background: var(--night) linear-gradient(90deg, #fff3d6 0 4px, rgb(255 178 77 / 0.3) 4px, transparent 22vw); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
+.others { --dialog-bar: 56px; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--white); background: var(--night); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
 .others-in { position: relative; min-height: calc(100% - var(--dialog-bar)); padding: var(--space-24) var(--gut) var(--space-48); display: grid; align-content: center; }
 .others h2 { font-size: var(--type-dialog); } .others h2:focus:not(:focus-visible) { outline: none; }
 .others form { gap: var(--space-24); align-items: center; }
 @media (min-width: 1024px) { .others form { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: clamp(var(--space-32), 6vw, var(--space-96)); } }
 .others fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .others legend { padding: 0; margin-bottom: var(--space-24); }
-.others fieldset label { position: relative; display: flex; align-items: center; min-height: 56px; font: 400 var(--type-choice)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; cursor: pointer; }
+.others fieldset label { position: relative; display: flex; align-items: center; min-height: 56px; border-bottom: var(--stroke-1) solid var(--hairline); font: 400 var(--type-choice)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; cursor: pointer; }
 .others fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 /* The line of light from the mark shows the choice */
-.others fieldset span { padding: var(--space-8) 0 var(--space-4) var(--space-16); box-shadow: inset 3px 0 0 #8b7a68; transition: padding 0.25s, color 0.25s; }
+.others fieldset span { width: 100%; padding: var(--space-8) 0 var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); transition: color 0.25s; }
+/* The choice is marked with the door's own knob: an empty ring, then brass */
+.others fieldset span::after { content: ""; flex: none; width: 18px; height: 18px; margin-right: var(--space-4); border-radius: 50%; box-shadow: inset 0 0 0 var(--stroke-2) #a8998a; }
 .others fieldset input:hover + span { color: var(--light); }
-.others fieldset input:checked + span { padding-left: var(--space-24); color: var(--light); box-shadow: inset 7px 0 0 var(--light), -6px 0 22px -4px rgb(255 178 77 / 0.8); }
+.others fieldset input:checked + span { color: var(--light); }
+.others fieldset input:checked + span::after { background: radial-gradient(circle at 36% 30%, #ffeec4, #dfa552 38%, #7d4c16 82%); box-shadow: 0 0 14px rgb(255 178 77 / 0.7); }
 .others fieldset input:focus-visible + span { outline: var(--stroke-3) solid var(--focus-strong); outline-offset: var(--space-4); }
 .others-fields { position: relative; display: grid; gap: var(--space-8); }
 .others-done { display: grid; gap: var(--space-24); max-width: 44rem; }
-.others-bar { position: sticky; z-index: 1; top: 0; height: var(--dialog-bar); padding: 0 var(--gut); display: flex; justify-content: flex-end; background: var(--night); box-shadow: inset 4px 0 0 #fff3d6; }
+.others-bar { position: sticky; z-index: 1; top: 0; height: var(--dialog-bar); padding: 0 var(--gut); display: flex; justify-content: flex-end; background: var(--night); }
 .shut { min-height: var(--dialog-bar); padding: var(--space-4) 0 0 var(--space-16); border: 0; background: none; color: var(--light); font: 400 var(--type-action-small)/1 var(--font-display); text-transform: uppercase; cursor: pointer; }
 html:not(.is-still) .others[open] { animation: arrive 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
