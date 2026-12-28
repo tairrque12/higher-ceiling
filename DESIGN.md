@@ -94,7 +94,7 @@ Name a color by its job, not its hue.
 | `--type-caption` | 16px | Small print, notes, footers |
 | `--type-body` | 16px, 18px from 640 | Paragraphs |
 | `--type-input` | 18px | What people type. Never under 16px, or phones zoom in |
-| `--type-letter` | 18 to 24px, 16px on phones | The founder's letter, the words after signing |
+| `--type-letter` | 18 to 24px, 16px on phones | The words after signing |
 | `--type-lead` | 18 to 28px, 16 to 18px on phones | The paragraph under a headline |
 
 **Display roles**
@@ -105,8 +105,11 @@ Name a color by its job, not its hue.
 | `--type-promise`, `--type-choice` | The line under the button, the list of choices |
 | `--type-title`, `--type-section` | Page title, section title |
 | `--type-turn` | The amber line a screen turns on |
-| `--type-hero`, `--type-hero-turn`, `--type-hero-body`, `--type-say`, `--type-raise`, `--type-fit`, `--type-sign`, `--type-dialog` | Headlines fitted to the wall. Landing scene only |
+| `--type-hero`, `--type-hero-turn`, `--type-hero-body`, `--type-say`, `--type-sign`, `--type-dialog` | Headlines fitted to the wall. Landing scene only |
 
+- **Three voices on a screen, no more.** One headline (`--type-say`, white), one supporting line (`--type-turn`, amber when it is the turning point), and reading text (`--type-lead`, `--text-quiet`). Capitals are for the first two. Reading text is never set in capitals.
+- **One starting line.** Headlines in a sequence begin at the same height and on the same left margin, so the eye never searches.
+- **Words sit on something calm.** Where they cross a busy part of a picture, dim the picture behind them. Never outline or shadow the letters.
 - Weights: `--weight-text` 450, `--weight-medium` 500, `--weight-strong` 650. League Gothic has one weight.
 - Lines of reading text stay under about 66 characters.
 - Lettering on an object (the plaque, the brass plate) is sized by the object, not by a role.

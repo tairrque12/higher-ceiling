@@ -37,9 +37,7 @@
   --type-turn: clamp(1.875rem, min(3.1vw, 6vh), 3.75rem);
   --type-title: clamp(4rem, min(12.4vw, 18.6vh), 14rem);
   --type-section: clamp(3.5rem, min(8.4vw, 14vh), 9rem);
-  --type-say: clamp(3.25rem, min(6.9vw, 13.5vh), 9rem);
-  --type-raise: clamp(2.75rem, min(5.2vw, 10vh), 7rem);
-  --type-fit: clamp(1.75rem, min(3.6vw, 7vh), 5rem);
+  --type-say: clamp(3.25rem, min(6.6vw, 12.5vh), 9rem);
   --type-sign: clamp(3.75rem, min(8.2vw, 16vh), 7.7rem);
   --type-dialog: clamp(3.25rem, min(6.4vw, 12vh), 6.5rem);
   --type-hero: clamp(3.75rem, min(9.6vw, 20vh), 13rem);
@@ -177,7 +175,7 @@ main section > *, .after, .signed > * { pointer-events: auto; }
 .step p { max-width: 33em; text-wrap: pretty; } .step .turn, .step .large { text-wrap: balance; }
 .step .turn { color: var(--light); font-size: var(--type-turn); max-width: none; line-height: 0.95; }
 /* Lit from the door's side */
-.step h1, .step h2 { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
+.step h1, .sign h2 { background: linear-gradient(100deg, #fff 45%, #ffe2ae 105%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-top: 0.04em; }
 h1, h2.big, .big { font-size: var(--type-title); }
 /* The question is on the wall and the invitation is on the floor, wherever those fall on this screen. */
 .hero { width: auto; margin-right: var(--gut); padding: max(var(--bar), var(--ceiling, 14vh)) 0 0; justify-content: flex-start; gap: 0; }
@@ -188,10 +186,9 @@ h1, h2.big, .big { font-size: var(--type-title); }
 .floor p { text-wrap: balance; max-width: 25em; font-size: var(--type-hero-body); line-height: 1.3; }
 h2 { font-size: var(--type-section); }
 /* "Higher ceiling": the letters grow and push the lines above them up */
-.step h2.raise { background: none; color: var(--text); font-size: var(--type-raise); }
 .raise span { display: block; }
-.raise span:last-child { font-size: 1.72em; line-height: 0.9; margin-top: 0.05em; white-space: nowrap; transform: scaleY(var(--rise, 1)); transform-origin: 0 100%; color: var(--light); }
-.raise span:not(:last-child) { transform: translateY(calc((1 - var(--rise, 1)) * 1.55em)); }
+.raise span:last-child { font-size: var(--type-say); line-height: 0.95; margin-top: 0.04em; white-space: nowrap; transform: scaleY(var(--rise, 1)); transform-origin: 0 100%; color: var(--light); }
+.raise span:not(:last-child) { transform: translateY(calc((1 - var(--rise, 1)) * var(--type-say))); }
 .large { font-size: var(--type-lead); line-height: 1.4; }
 /* The door is the button */
 .page:not(.pinned) .stop:first-child .pin { position: relative; }
@@ -208,12 +205,14 @@ h2 { font-size: var(--type-section); }
 .plaque::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 252 235 / 0.75) 50%, transparent 58%); transform: translateX(-70%); }
 html:not(.is-still) .plaque::after { animation: glint 1.5s 1.6s ease-in-out; }
 @keyframes glint { to { transform: translateX(70%); } }
-/* One line per breath */
+/* Between the opening and the form every screen speaks in the same three voices, so nothing competes:
+   one headline (--type-say, white), one supporting line (--type-turn), and quiet reading text (--type-lead). */
 .step h2.say { font-size: var(--type-say); }
-.step h2.fit { font-size: var(--type-fit); }
-.fit span { display: block; } .fit span:first-child { font-size: 0.87em; white-space: nowrap; } .fit span:nth-child(2) { font-size: 1.72em; line-height: 0.9; margin-block: 0.02em 0.06em; white-space: nowrap; }
-.step .helps { max-width: none; margin-top: var(--space-8); }
-.helps span { display: block; } .helps span + span { font: 400 var(--type-turn)/1.12 var(--font-display); text-transform: uppercase; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
+.step h2.fit, .step h2.raise { font-size: var(--type-turn); line-height: 1; }
+.fit span { display: block; } .fit span:first-child { white-space: nowrap; } .fit span:nth-child(2) { font-size: var(--type-say); line-height: 0.95; margin-block: 0.02em 0.06em; white-space: nowrap; }
+.stop .large { color: var(--text-quiet); }
+.step .helps { max-width: none; }
+.helps span { display: block; } .helps span + span { color: var(--text); font-size: var(--type-lead); font-weight: var(--weight-strong); line-height: 1.5; opacity: clamp(0.12, calc(var(--rise, 1) * 3 - var(--n, 0)), 1); }
 .helps span:nth-child(3) { --n: 1; } .helps span:nth-child(4) { --n: 2; }
 
 /* The founder signs, then their plate is set on the door's middle rail, and stays */
@@ -222,7 +221,7 @@ html:not(.is-still) .signature .brass[data-mine] { animation-delay: 2s; }
 .brass span { margin-left: 0.35em; font-size: 0.72em; opacity: 0.85; }
 html:not(.is-still) .signature .brass { animation: mount 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .founder p + .large { margin-top: 0.8em; }
-.founder .large { text-wrap: pretty; font-size: var(--type-letter); }
+.founder .large { text-wrap: pretty; }
 
 /* ============================================================
    FORMS
@@ -355,7 +354,10 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
   .page { --ceiling: calc(clamp(100lvh - 0.625 * var(--s) + 0.08745 * var(--s), max(0px, min(0.48 * var(--spare), (var(--spare) - 140px) * 9999)), 0.08745 * var(--s))); --floor: calc(100svh - var(--ceiling) - 0.44109 * var(--s)); }
   /* The words start level with the top of the door */
   .page { --type-hero: clamp(3.25rem, min(9.6vw, 20vh, (var(--door-left) - var(--gut) - 3.6vw) / 5.47), 13rem); --type-hero-body: clamp(1.25rem, min(1.92vw, 4vh), 2.625rem); }
-  .step.hero { padding: max(var(--bar) + var(--space-8), var(--ceiling) + 0.0629 * var(--s)) 0 0; }
+  .page { --line: max(var(--bar) + var(--space-8), var(--ceiling) + 0.0629 * var(--s)); }
+  .step.hero { padding: var(--line) 0 0; }
+  /* Every headline after it starts on that same line, so the eye never has to find it again */
+  .stop:not(:first-child, #sign) .step { justify-content: flex-start; padding-top: min(var(--line), 23svh); }
   .hero .wall { flex: none; padding: 0; } .hero h1 { margin-top: -0.1em; }
   .hero .floor { min-height: 0; padding: clamp(var(--space-16), 3.2vh, var(--space-32)) 0 0; }
   .hero .floor p { max-width: 24.5em; line-height: 1.32; letter-spacing: -0.005em; }
@@ -365,7 +367,7 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
 /* Laptops: the form gives up height a little at a time, so it stays on one screen */
 @media (min-aspect-ratio: 105/100) and (max-height: 860px) { .step.sign { gap: var(--space-12); padding-bottom: var(--space-12); } .sign .promise { margin-top: var(--space-4); } .sign .field { --control-area: 80px; } }
 @media (min-aspect-ratio: 105/100) and (max-height: 780px) { .step.sign { gap: var(--space-8); padding-bottom: var(--space-4); } .sign form { gap: var(--space-4); } .sign .field { --control-field: 56px; --control-area: 72px; --field-top: var(--space-16); --field-top-area: var(--space-24); } .foot-line > * { min-height: var(--tap); } }
-@media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 56px; --control-button: 56px; --type-action: 2rem; } .step { gap: var(--space-8); padding-bottom: var(--space-16); } }
+@media (min-aspect-ratio: 105/100) and (max-height: 720px) { :root { --bar: 56px; --control-button: 56px; --type-action: 2rem; } .step { gap: var(--space-16); padding-bottom: var(--space-16); } .step.sign { gap: var(--space-8); } }
 @media (min-aspect-ratio: 105/100) and (max-height: 680px) { .sign { --type-sign: 5rem; } .sign .field { --control-field: 48px; --control-area: 64px; } .sign .btn { min-height: var(--space-48); margin-top: var(--space-4); } .sign .next-steps { line-height: 1.25; } }
 
 /* TALL picture: the words stand above the door, then over it */
@@ -373,13 +375,15 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
   :root {
     --bar: var(--space-64); --control-button: 64px; --type-action: 2rem;
     --type-lead: clamp(1rem, 4.6vw, 1.125rem); --type-letter: 1rem;
-    --type-title: min(23.5vw, 12.5svh); --type-section: min(19vw, 10.5svh); --type-say: min(15.6vw, 9svh); --type-raise: min(9.55vw, 8svh); --type-fit: min(7.6vw, 5svh); --type-turn: min(8.4vw, 5svh);
+    --type-title: min(23.5vw, 12.5svh); --type-section: min(19vw, 10.5svh); --type-say: min(12.6vw, 8svh); --type-turn: min(6.5vw, 4.1svh);
     --type-hero: min(17.9vw, 12svh); --type-hero-turn: min(9.7vw, 6svh); --type-hero-body: max(var(--type-label), min(5.2vw, 2.8svh));
     --type-sign: min((100vw - 2 * var(--gut)) / 4.8, 10.5svh); --type-dialog: min(14vw, 9svh);
   }
   .page { --s: max(100vw, 50lvh); --door-left: calc(50vw - 0.1535 * var(--s)); --door-top: calc(100lvh - 0.7884 * var(--s)); --door-width: calc(0.307 * var(--s)); --door-height: calc(0.6449 * var(--s)); }
   .plaque { left: 16.5%; top: 9.8%; width: 70%; height: 40%; font-size: 18.6cqw; }
   .stage img { object-position: 50% 100%; }
+  /* Here the words cross the ceiling and the top of the door, so the room dims behind them and they read as one block */
+  .stage::before { content: ""; position: fixed; z-index: 1; inset: 0 0 auto; height: 62svh; background: linear-gradient(rgb(24 20 17 / 0.84) 68%, transparent); opacity: var(--shade, 0); pointer-events: none; }
   /* The picture settles into the page color, so it never stops at a hard edge above the browser's own bar */
   .stage::after { content: ""; position: fixed; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, var(--wall)); pointer-events: none; }
   .page[data-phase="opening"] .stage::after, .page[data-phase="open"] .stage::after { display: none; }
@@ -388,9 +392,8 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
   .wall { flex: none; padding: 0; }
   .hero h1 span { display: inline; }
   .floor { min-height: 0; padding: 0; flex-direction: column-reverse; align-items: flex-start; gap: var(--space-16); } .floor p { line-height: 1.34; max-width: none; }
-  .helps span + span { font-size: min(7.6vw, 4.6svh); }
   /* The founder signs below their letter */
-  .founder { --type-say: min(14.4vw, 8.4svh); } .founder .large { line-height: 1.38; }
+  .founder { --type-lead: 1rem; }
   .signature .brass[data-mine] { top: 1490px; }
   .brass[data-hush] { visibility: hidden; }
   /* Handwriting needs that room, so its plate waits lower down until the door opens */
@@ -420,7 +423,7 @@ html:not(.is-still) .page:not([data-settled]) .signed > .wall-work { animation-d
 /* Tablets held upright */
 @media (min-width: 640px) and (max-aspect-ratio: 105/100) {
   :root { --type-hero: min(12vw, 7.5svh); --type-hero-turn: min(6.4vw, 4.1svh); --type-hero-body: min(2.8vw, 1.95svh); --type-lead: 1.25rem; --type-letter: 1.125rem; }
-  .step { width: min(80vw, 44rem); } .step.hero { width: auto; } .hero .floor p { max-width: 26em; }
+  .step { width: min(80vw, 44rem); } .step.hero { width: auto; } .founder { --type-lead: 1.125rem; } .hero .floor p { max-width: 26em; }
   /* The open door spills daylight down the left edge, behind the name and the small print under the form. This shades
      only those two places; the light beside the fields stays. Text over it must measure 4.5:1 on the drawn page. */
   #sign .step { position: relative; isolation: isolate; }

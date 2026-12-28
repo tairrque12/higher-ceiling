@@ -36,6 +36,14 @@ function topIn(step: HTMLElement, el: HTMLElement): number {
   return y;
 }
 
+/** Words come closer with the wall but keep to their own margin: the left edge beside the door, the middle above it. */
+function steady(wall: string, view: "wide" | "tall", w: number, page: HTMLElement): string {
+  if (wall === "none") return wall;
+  const [k = 1, , , , , y = 0] = wall.slice(7, -1).split(",").map(Number), soft = Math.sqrt(k);
+  const keep = view === "wide" ? parseFloat(getComputedStyle(page).getPropertyValue("--gut")) || 0 : w / 2;
+  return `matrix(${soft.toFixed(5)},0,0,${soft.toFixed(5)},${(keep * (1 - soft)).toFixed(2)},${(y * 0.5).toFixed(2)})`;
+}
+
 export function LandingPage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -92,6 +100,8 @@ export function LandingPage() {
     const s = (stage.current = new Stage({ canvas: canvas.current, name: plate.current, still, onWalk: (u, view, w, h) => {
       // The name lives on the ceiling, so it shrinks as the ceiling passes overhead.
       page.current?.style.setProperty("--head", `${view === "wide" ? Math.round(Math.min(200, edges(view, w, h, u)[0])) : 0}px`);
+      // On a phone the room dims behind the words between the opening and the form: a little above the door, more once they cross it.
+      page.current?.style.setProperty("--shade", ((0.45 * smooth(u * 5 - 0.1) + 0.55 * smooth(u * 5 - 2)) * (1 - smooth(u * 5 - 4))).toFixed(3));
       if (!page.current?.classList.contains("pinned")) return;
       const pins = page.current.querySelectorAll<HTMLElement>("[data-step] > .pin");
       const last = pins.length - 1;
@@ -99,7 +109,7 @@ export function LandingPage() {
       pins.forEach((el, i) => {
         const away = u * last - i;
         const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
-        const wall = seen > 0 ? onWall(view, w, h, i / last, u) : "none";
+        const wall = seen > 0 ? steady(onWall(view, w, h, i / last, u), view, w, page.current!) : "none";
         el.style.transform = wall;
         // Walking closer lifts the words. On a phone a headline is gone before it reaches the name and button above it.
         const m = view === "tall" && away > 0 && wall !== "none" ? wall.slice(7, -1).split(",").map(Number) : null, top = tops[i]!;
