@@ -274,15 +274,18 @@ html:has(.others[open]) { overflow: hidden; }
 .others fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } .others legend { padding: 0; margin-bottom: var(--space-24); }
 .others fieldset label { position: relative; display: flex; align-items: center; min-height: 56px; border-bottom: var(--stroke-1) solid var(--hairline); font: 400 var(--type-choice)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; cursor: pointer; }
 .others fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-/* The line of light from the mark shows the choice */
 .others fieldset span { width: 100%; padding: var(--space-8) 0 var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); transition: color 0.25s; }
 /* The choice is marked with the door's own knob: an empty ring, then brass */
 .others fieldset span::after { content: ""; flex: none; width: 18px; height: 18px; margin-right: var(--space-4); border-radius: 50%; box-shadow: inset 0 0 0 var(--stroke-2) #a8998a; }
-.others fieldset input:hover + span { color: var(--light); }
+@media (hover: hover) { .others fieldset label:hover { background: rgb(255 255 255 / 0.05); } }
 .others fieldset input:checked + span { color: var(--light); }
 .others fieldset input:checked + span::after { background: radial-gradient(circle at 36% 30%, #ffeec4, #dfa552 38%, #7d4c16 82%); box-shadow: 0 0 14px rgb(255 178 77 / 0.7); }
 .others fieldset input:focus-visible + span { outline: var(--stroke-3) solid var(--focus-strong); outline-offset: var(--space-4); }
 .others-fields { position: relative; display: grid; gap: var(--space-8); }
+/* On a phone the form is longer than the screen, so Send stays in reach while the fields scroll behind it */
+.others-send { position: sticky; z-index: 2; bottom: 0; margin-inline: calc(var(--gut) * -1); padding: var(--space-12) var(--gut); background: var(--night); border-top: var(--stroke-1) solid var(--hairline); }
+.others:has(.others-send) { scroll-padding-bottom: var(--space-96); }
+@media (min-width: 1024px) { .others-send { position: static; margin: 0; padding: 0; border: 0; } }
 .others-done { display: grid; gap: var(--space-24); max-width: 44rem; }
 .others-bar { position: sticky; z-index: 1; top: 0; height: var(--dialog-bar); padding: 0 var(--gut); display: flex; justify-content: flex-end; background: var(--night); }
 .shut { min-height: var(--dialog-bar); padding: var(--space-4) 0 0 var(--space-16); border: 0; background: none; color: var(--light); font: 400 var(--type-action-small)/1 var(--font-display); text-transform: uppercase; cursor: pointer; }

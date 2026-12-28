@@ -153,7 +153,7 @@ Write styles for the phone first and add with `min-width`. Test at 360, 390, 768
 
 **Status.** A result is announced with `role="status"`, a failure with `role="alert"`. A failure never clears what someone typed, and says how to reach us.
 
-**Dialog.** Full screen on `--night`. Choices are full-width rows divided by hairlines, and the whole row is the target. A brass knob marks the one chosen. Close is at the top right. Focus goes in, stays in and comes back.
+**Dialog.** Full screen on `--night`. Choices are full-width rows divided by hairlines, and the whole row is the target. A brass knob marks the one chosen. On phones the button stays in a bar at the bottom. Close is at the top right. Focus goes in, stays in and comes back.
 
 **Header mark.** HIGHER over CEILING beside a line of light. It always links home.
 
@@ -198,20 +198,22 @@ Slow and weighted, like a heavy door. Nothing bounces, spins or loops.
 
 ## The plain test
 
-Ten habits make an interface look machine-made. Check every screen for them, and fix most by deleting.
+Ten rules for every screen, component and form, from @gkurttech's "How to unslop your UI, part 1". Most are fixed by deleting.
 
-1. **No colored strip** down the side or top of a card, row or panel. Use space, a hairline or a quiet background.
-2. **No line that repeats its heading** or explains how to use a button.
-3. **Never a dialog on a dialog.** The next step happens in the one already open.
-4. **Say it literally.** No slogans in working text, no exclamation marks, no emoji.
-5. **Go over it again and cut.** Remove welcome banners, second summaries, borders inside borders and extra glowing buttons.
-6. **Color marks what is unusual.** A normal status is plain text.
-7. **Nothing jumps while loading.** Reserve the shape of pictures and charts, and use tabular figures.
-8. **The whole row is the link.** No column of "View" buttons.
-9. **Order by need:** what this is, the key facts and risks, the summary, then the main button right below.
-10. **One loading style**, in the shape of the real layout. Show "nothing here" only after loading ends.
+| | Never | Instead |
+|---|---|---|
+| 1 | A thick colored stripe down the side of a card, row or panel | A uniform 1px hairline. Say the status inside the content |
+| 2 | Gray helper text under every title, field and button | Let the label speak. Keep a line only for a real limit, risk or privacy fact |
+| 3 | A dialog on a dialog | One dialog. The next step happens inside it: inline, a dropdown, or a step that replaces the last |
+| 4 | Slogans as navigation, section headings or buttons | Literal labels: `Files`, `Upload files`, `Shared folders` |
+| 5 | Pills on every tab, and bordered cards inside a bordered box | Text tabs, and flat rows divided by space or a hairline. Review the first draft and strip it |
+| 6 | A bright badge on every row | Normal status in quiet text. Color only for what needs attention: `Delayed`, `Failed`, `Action required` |
+| 7 | Pictures or data that push fields and buttons down as they load | Reserve the shape first, with an aspect ratio or a fixed height |
+| 8 | A `View` button on every row | The whole row is the target, with a soft hover and a quiet `>` when it leads somewhere |
+| 9 | A long phone form with the main button buried at the bottom | Keep the total and the main button in a bar fixed to the bottom, with the fields scrolling behind it |
+| 10 | A generic gray skeleton | One skeleton per view, in the exact shape of what loads |
 
-The logo's line of light and the lit door are drawn objects with a meaning, so they stay.
+**How they meet the brand.** The logo's line of light, the lit door and the brass are drawn objects with a meaning, so they stay. The approved landing copy is a story, so rule 4 covers working pages, dashboards and forms, not that copy. Corners stay square.
 
 ---
 
