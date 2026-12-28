@@ -17,7 +17,8 @@ import { After } from "./After";
 import { Mark } from "./Chrome";
 import { Others } from "./Others";
 import { EMAIL, launch, splitName, working } from "./content";
-import { HAND, measure, ROOM, strokePath, type Room, type Stroke } from "./ink";
+import { HAND, inkRuns, measure, ROOM, type Room, type Stroke } from "./ink";
+import { onReturn } from "./keys";
 import { Signature } from "./Signature";
 import { frameUrl, Stage, viewFor } from "./stage";
 
@@ -51,6 +52,10 @@ export function LandingPage() {
   const stage = useRef<Stage | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
+  /** The field being filled in. Its answer counts once the visitor moves on. */
+  const [writingIn, setWritingIn] = useState("");
+  const balk = useRef(0);
+  const letGo = useRef(0);
   const [settled, setSettled] = useState(false);
   const ctaPlacement = useRef<"hero" | "header" | null>(null);
   const formStarted = useRef(false);
@@ -108,7 +113,7 @@ export function LandingPage() {
       const heads = [...pins].map((el) => el.querySelector<HTMLElement>("h1, h2")!), tops = heads.map((el, i) => topIn(pins[i]!, el));
       pins.forEach((el, i) => {
         const away = u * last - i;
-        const seen = 1 - smooth((Math.abs(away) - 0.14) / 0.34);
+        const seen = 1 - smooth((Math.abs(away) - 0.2) / 0.3);
         const wall = seen > 0 ? steady(onWall(view, w, h, i / last, u), view, w, page.current!) : "none";
         el.style.transform = wall;
         // Walking closer lifts the words. On a phone a headline is gone before it reaches the name and button above it.
@@ -194,7 +199,10 @@ export function LandingPage() {
   useEffect(() => { if (/^\/join\/?$/.test(location.pathname)) document.getElementById("sign")?.scrollIntoView({ behavior: "instant" }); }, []);
 
   // Each answer lets a little more light through the door, and opens the button a little further. The tall room keeps its own daylight.
-  const done = [first && last, values.email.includes("@"), values.work.trim(), values.offer.trim()].filter(Boolean).length;
+  const answered: Record<Key, boolean> = { name: !!(first && last), email: /^\S+@\S+\.\S+$/.test(values.email.trim()), work: !!values.work.trim(), offer: !!values.offer.trim() };
+  const landed = (key: Key) => answered[key] && writingIn !== key;
+  // Nothing comes after the last field, so it counts while it is written.
+  const done = KEYS.filter((key) => (key === "offer" ? answered.offer : landed(key))).length;
   useEffect(() => { stage.current?.glow(phase === "sending" ? 1.5 : closed ? done / 4 : 0); }, [done, phase, closed]);
 
   useBrowserLayoutEffect(() => { if (phase === "opening" || phase === "open") scrollTo({ top: 0, behavior: "instant" }); }, [phase]);
@@ -227,9 +235,28 @@ export function LandingPage() {
     if (key) form.current?.querySelector<HTMLElement>(`[name=${key}]`)?.focus();
   };
 
+  /** A hand on the big door. The light stays a moment after letting go, while the walk begins. */
+  const press = (on: boolean) => {
+    clearTimeout(letGo.current);
+    if (on) stage.current?.lean(true); else letGo.current = window.setTimeout(() => stage.current?.lean(false), 260);
+  };
+  /** Signing too early: the button and the door both push against the lock and settle, then the visitor is taken to what is missing. */
+  const locked = (then: () => void) => {
+    clearTimeout(balk.current);
+    const face = form.current?.querySelector<HTMLElement>(".btn .leaf");
+    if (still() || !face?.animate) return then();
+    const turn = (deg: number) => ({ transform: `rotateY(${deg}deg)` });
+    face.animate([{}, { ...turn(-20), offset: 0.3 }, { ...turn(0), offset: 0.55 }, { ...turn(-5), offset: 0.72 }, {}], { duration: 480, easing: "ease-out" });
+    press(true); press(false);
+    // Short enough that a phone still opens its keyboard for the tap.
+    balk.current = window.setTimeout(then, 330);
+  };
+  useEffect(() => () => { clearTimeout(balk.current); clearTimeout(letGo.current); }, []);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (phase !== "closed") return;
+    clearTimeout(balk.current);
     setFailed("");
     const details = { ...emptyDetails, first, last, email: values.email, field: values.work };
     const found = validateDetails(details);
@@ -241,7 +268,7 @@ export function LandingPage() {
     };
     if (KEYS.some((k) => next[k])) {
       captureProductEvent(GUIDE_SIGNUP_ERROR, { reason: "validation", field: validationErrorField(next) });
-      return show(next);
+      return locked(() => show(next));
     }
     setErrors({});
     setPhase("sending");
@@ -279,9 +306,9 @@ export function LandingPage() {
   }
 
   const input = (key: Key, label: string, type: string, autoComplete: string, max: number) => {
-    const shared = { id: `s-${key}`, name: key, autoComplete, maxLength: max, value: values[key], readOnly: phase !== "closed", onChange: (e: { target: { value: string } }) => set(key, e.target.value), "aria-required": true, "aria-invalid": errors[key] ? true : undefined, "aria-describedby": errors[key] ? `s-${key}-error` : undefined } as const;
+    const shared = { id: `s-${key}`, name: key, autoComplete, maxLength: max, value: values[key], enterKeyHint: key === "offer" ? "send" : "next", readOnly: phase !== "closed", onChange: (e: { target: { value: string } }) => set(key, e.target.value), "aria-required": true, "aria-invalid": errors[key] ? true : undefined, "aria-describedby": errors[key] ? `s-${key}-error` : undefined } as const;
     return (
-    <div className="field">
+    <div className="field" data-landed={(landed(key) && !errors[key]) || undefined}>
       <label htmlFor={`s-${key}`}>{label}</label>
       {key === "offer" ? <textarea rows={2} placeholder={working.offerHint} {...shared} /> : <input type={type} {...shared} />}
       {key === "name" && <button type="button" className="pen" onClick={() => { if (strokes.length) { setStrokes([]); setByHand(true); } else setByHand(!byHand); }}>{strokes.length ? working.clear : byHand ? working.typed : working.byHand}</button>}
@@ -314,7 +341,7 @@ export function LandingPage() {
               <div className="floor">
               <p>{hero.body}</p>
               </div>
-              <a className="knock" href="#sign" onClick={() => trackCta("hero")}><span className="plaque">{hero.door.map((line) => <span key={line}>{`${line} `}</span>)}</span></a>
+              <a className="knock" href="#sign" onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)} onPointerCancel={() => press(false)} onClick={() => trackCta("hero")}><span className="plaque">{hero.door.map((line) => <span key={line}>{`${line} `}</span>)}</span></a>
             </div></div></section>
             <section className="stop" data-step=""><div className="pin"><div className="step">
               <h2 className="say">{mission.title}</h2>
@@ -339,7 +366,7 @@ export function LandingPage() {
             </div></div></section>
             <section className="stop" id="sign" data-step="" aria-labelledby="sign-title"><div className="pin"><div className="step sign">
               <h2 className="big" id="sign-title">{sign.title}</h2>
-              <form ref={form} className="ph-no-capture" onSubmit={submit} onFocusCapture={(e) => { if (e.target !== form.current) maybeFormStarted(); if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} onInput={maybeFormStarted} noValidate>
+              <form ref={form} className="ph-no-capture" onSubmit={submit} onKeyDown={onReturn} onBlurCapture={() => setWritingIn("")} onFocusCapture={(e) => { setWritingIn((e.target as HTMLElement).getAttribute("name") ?? ""); if (e.target !== form.current) maybeFormStarted(); if (!arrived) document.getElementById("sign")?.scrollIntoView(); }} onInput={maybeFormStarted} noValidate>
                 {input("name", sign.name, "text", "name", 90)}
                 {input("email", sign.email, "email", "email", 120)}
                 {input("work", sign.work, "text", "organization-title", 120)}
@@ -363,7 +390,7 @@ export function LandingPage() {
           <section key="signed" className="step signed ph-no-capture" aria-labelledby="signed-title" hidden={phase !== "open"} onAnimationEnd={(e) => { if (e.animationName === "settled") setSettled(true); }}>
             <h1 id="signed-title" className="line-up" tabIndex={-1} ref={thanks}>{signed.line.map((line) => <span key={line}>{`${line} `}</span>)}</h1>
             <div className="wall-name" aria-hidden={strokes.length > 0 || undefined} style={{ "--w": Math.max(2.2, measure(values.name.trim())) } as CSSProperties}>
-              {strokes.length > 0 ? <svg viewBox={inked.box} fill="none" strokeWidth={HAND.pen} strokeLinecap="round" strokeLinejoin="round">{strokes.map((st, n) => <path key={n} d={strokePath(st)} />)}</svg> : <p>{values.name.trim()}</p>}
+              {strokes.length > 0 ? <svg viewBox={inked.box} fill="none" strokeLinecap="round" strokeLinejoin="round">{strokes.flatMap(inkRuns).map((run, n) => <path key={n} d={run.d} strokeWidth={run.w} />)}</svg> : <p>{values.name.trim()}</p>}
             </div>
             {strokes.length > 0 && <p className="sr">{values.name.trim()}</p>}
             <p className="wall-work">{values.work.trim()}</p>

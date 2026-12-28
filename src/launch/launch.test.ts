@@ -10,7 +10,7 @@ import { validateInterest } from "../interest/schema.ts";
 import { buildPayload, emptyDetails } from "../join/submit.ts";
 import { align, beam, cover, far, invert, leaf, matrix, onWall, opening, panel, project, walk, walked, wall, type Point, type View } from "./camera.ts";
 import { splitName } from "./content.ts";
-import { ROOM, strokePath, writeName } from "./ink.ts";
+import { inkRuns, penWidth, ROOM, writeName } from "./ink.ts";
 import { centered, plateText, workLines } from "./poster.ts";
 
 const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
@@ -174,6 +174,15 @@ describe("the poster", () => {
     const strokes: Point[][] = [[[400, 700], [500, 760]]], [x, y, k] = centered(strokes);
     near(450 * k + x, 322); near(730 * k + y, 350);
     assert.ok(centered([[[5, 5]]]).every(Number.isFinite));
-    assert.equal(strokePath([[5, 5]]), "M5.0 5.0h.1");
+    assert.deepEqual(inkRuns([[5, 5]]), [{ d: "M5.0 5.0h.1", w: 9 }]);
+  });
+  it("draws a finer line when the pen moves faster, without steps or gaps", () => {
+    let slow = 8, fast = 8;
+    for (let i = 0; i < 30; i++) { slow = penWidth(0.1, slow); fast = penWidth(4, fast); }
+    assert.ok(slow > 11.5 && slow < 13 && fast < 6 && fast > 4.4);
+    assert.ok(Math.abs(penWidth(9, 13) - 13) < 3, "one quick moment does not snap the line thin");
+    const runs = inkRuns([[0, 0, 8], [10, 0, 8], [20, 0, 8], [30, 0, 6], [40, 0, 6]]);
+    assert.deepEqual(runs.map((r) => r.w), [8, 6]);
+    assert.ok(runs[0]!.d.endsWith("25.0 0.0") && runs[1]!.d.startsWith("M25.0 0.0"), "each piece starts where the last one ended");
   });
 });

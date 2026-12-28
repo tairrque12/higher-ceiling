@@ -1,9 +1,10 @@
 import { captureProductEvent, GUIDE_MATCH_SUBMITTED, GUIDE_POSTER_DOWNLOADED, GUIDE_SHARE_CLICKED } from "@/analytics/posthog";
 import { privacyCopy } from "@/analytics/privacy";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { buildPayload, submitJoin, validateDetails, type Details } from "@/join/submit";
 import { more, posterWords, splitName, working } from "./content";
 import type { Stroke } from "./ink";
+import { onReturn } from "./keys";
 import { makePoster, POSTER } from "./poster";
 
 /** After signing: a poster to keep, and optional answers that help match the guide with a student. */
@@ -17,6 +18,17 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
   const [tries, setTries] = useState(0);
   const [typed, setTyped] = useState("");
   const [opener, setOpener] = useState("");
+  const print = useRef<HTMLDivElement>(null);
+  const [handed, setHanded] = useState(false);
+  const [started, setStarted] = useState(false);
+  // The poster is handed over once it exists and the visitor has come to it.
+  useEffect(() => {
+    if (!made || handed || !print.current) return;
+    const seen = new IntersectionObserver((all) => { if (all.some((e) => e.isIntersecting)) setHanded(true); }, { threshold: 0.2 });
+    seen.observe(print.current);
+    return () => seen.disconnect();
+  }, [made, handed]);
+  useEffect(() => { if (!started) return; const wait = setTimeout(() => setStarted(false), 4000); return () => clearTimeout(wait); }, [started]);
   useEffect(() => { const wait = setTimeout(() => setOpener(typed.trim().replace(/\s+/g, " ")), 450); return () => clearTimeout(wait); }, [typed]);
   const canShare = useMemo(() => !!made && matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [made.file] }), [made]);
   useEffect(() => {
@@ -32,7 +44,7 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
   }, [name, work, strokes, opener, tries]);
   return (
     <section className="poster" id="poster" aria-labelledby="poster-title">
-      <div className="print ph-no-capture">{made && <img src={made.url} width={POSTER.width} height={POSTER.height} alt={`${posterWords.line} Your signature on the opening door, with ${work} in large letters.${opener ? ` ${posterWords.thanks(opener)}` : ""}`} />}</div>
+      <div className="print ph-no-capture" ref={print} data-handed={handed || failed || undefined}>{made && <img src={made.url} width={POSTER.width} height={POSTER.height} alt={`${posterWords.line} Your signature on the opening door, with ${work} in large letters.${opener ? ` ${posterWords.thanks(opener)}` : ""}`} />}</div>
       <div>
         <h2 id="poster-title">{posterWords.title}</h2>
         <p>{failed ? posterWords.failed : posterWords.body}</p>
@@ -42,9 +54,10 @@ function Poster({ name, work, strokes }: { name: string; work: string; strokes: 
           <input id="opener" type="text" autoComplete="off" maxLength={40} value={typed} onChange={(e) => setTyped(e.target.value)} />
         </div>}
         {made && <div className="row">
-          <a className="btn" href={made.url} download={made.file.name} onClick={() => captureProductEvent(GUIDE_POSTER_DOWNLOADED)}><span className="leaf">{posterWords.save}</span></a>
+          <a className="btn" href={made.url} download={made.file.name} onClick={() => { captureProductEvent(GUIDE_POSTER_DOWNLOADED); setStarted(true); }}><span className="leaf">{started ? posterWords.started : posterWords.save}</span></a>
           {canShare && <button type="button" className="btn quiet" onClick={() => { captureProductEvent(GUIDE_SHARE_CLICKED, { source: "poster" }); navigator.share({ files: [made.file] }).catch(() => {}); }}><span className="leaf">{posterWords.share}</span></button>}
         </div>}
+        <p className="sr" role="status">{started ? posterWords.started : ""}</p>
         <p className="note">{posterWords.privacy}</p>
       </div>
     </section>
@@ -95,7 +108,7 @@ function Match({ details, offer, id }: { details: Details; offer: string; id: st
       <h2 id="match-title">{more.title}</h2>
       {state === "done" ? <p role="status">{more.done}</p> : <>
         <p>{more.body}</p>
-        <form onSubmit={send} noValidate>
+        <form onSubmit={send} onKeyDown={onReturn} noValidate>
           {field("location", more.location, 120, { autoComplete: "address-level2" })}
           {field("phone", more.phone, 30, { type: "tel", autoComplete: "tel" })}
           {field("website", more.website, 190, { type: "url", inputMode: "url", autoComplete: "url" })}

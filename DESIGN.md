@@ -176,6 +176,19 @@ Slow and weighted, like a heavy door. Nothing bounces, spins or loops.
 - Interface changes take 0.25 to 0.75 seconds. The door opens in 3.6 seconds and the whole ending settles in about 6.5.
 - Anything longer than a second can be skipped with a tap or a key.
 - Scrolling is never taken over.
+- One scene for each screen of scrolling, so every swipe brings something new.
+
+## Feel
+
+Everything a person touches answers within a tenth of a second, and the answer is always the door, the light or the pen.
+
+- Return moves to the next field and sends from the last one (`keys.ts`). Every form uses it.
+- An answer lands when the visitor leaves the field: light runs along its lower edge and the door brightens.
+- A press on the big door makes it give a little, with light round it (`stage.lean`).
+- Signing too early pushes against the lock, settles, then goes to what is missing. Nothing shakes from side to side.
+- A signature drawn by hand is finer when the pen is quick and fuller when it is slow.
+- The poster is handed over when the visitor reaches it, and the download button says it has started.
+- No sound. No effect waits for vibration, because iPhones don't have it.
 - `prefers-reduced-motion`, the pause control and `?motion=reduce` all give the same story, still.
 
 ## Pictures

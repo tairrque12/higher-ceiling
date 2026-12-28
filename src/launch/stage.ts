@@ -4,6 +4,8 @@ import { cover, far, invert, keys, knob, leaf, matrix, openFrames, opening, pane
 export const frameUrl = (view: View, name: string) => `/door/${size(view).folder}/${name}.webp`;
 export const viewFor = (width: number, height: number): View => (width / height < 1.05 ? "tall" : "wide");
 const OPEN_MS = 3600;
+/** How far the door gives under a hand, in degrees. */
+const LEAN = 2.4;
 
 const VERTEX = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
 const FRAGMENT = `#extension GL_OES_standard_derivatives : enable
@@ -50,6 +52,8 @@ export class Stage {
   private near = -1;
   private charge = 0;
   private chargeTo = 0;
+  private give = 0;
+  private giveTo = 0;
   private open = -1;
   private loop = 0;
   private moved = 0;
@@ -161,6 +165,9 @@ export class Stage {
   /** 0 to 1. The light behind the door grows as the form fills in. */
   glow(n: number) { this.chargeTo = n; this.wake(); }
 
+  /** The door gives a little under a hand, and light comes round it. It settles back when let go. */
+  lean(on: boolean) { if (this.o.still()) return; this.giveTo = on ? 1 : 0; this.wake(); }
+
   /** Go straight to the tall room. */
   finish() { this.hurry = true; }
 
@@ -202,9 +209,11 @@ export class Stage {
     this.now = Math.abs(gap) < 0.0004 ? this.target : this.now + gap * (1 - Math.exp(-dt / 110));
     const more = this.chargeTo - this.charge;
     this.charge = Math.abs(more) < 0.004 ? this.chargeTo : this.charge + more * (1 - Math.exp(-dt / 260));
+    const push = this.giveTo - this.give;
+    this.give = Math.abs(push) < 0.004 ? this.giveTo : this.give + push * (1 - Math.exp(-dt / (push > 0 ? 70 : 190)));
     this.keepNear();
     this.draw(time);
-    const moving = this.now !== this.target || this.charge !== this.chargeTo;
+    const moving = this.now !== this.target || this.charge !== this.chargeTo || this.give !== this.giveTo;
     // The light breathes, slowly enough that twenty frames a second is plenty.
     if (moving) { this.moved = time; this.wake(); }
     // It settles within five seconds of the visitor stopping, so nothing moves while they read.
@@ -218,7 +227,7 @@ export class Stage {
 
   private draw(time: number) {
     const { view, w, h } = this, opened = this.open >= 0;
-    const live = opened ? opening(view, this.open) : walk(view, this.now);
+    const shot = opened ? opening(view, this.open) : walk(view, this.now), live = opened || !this.give ? shot : { ...shot, angle: shot.angle + this.give * LEAN };
     const fit = cover(view, w, h, this.now, Math.max(0, this.open));
     if (!opened) this.o.onWalk(this.now, view, w, h);
     const clear = Math.max(0, Math.min(1, (panelDepth(view, live) - 0.2) / 0.25));
@@ -245,7 +254,7 @@ export class Stage {
     gl.uniform3f(this.at.fit!, fit.scale, fit.x, fit.y);
     gl.uniform1f(this.at.tall!, pic.height / pic.width);
     gl.uniform1f(this.at.blend!, j === i ? 0 : place - i);
-    gl.uniform1f(this.at.light!, breath + this.charge * 0.55);
+    gl.uniform1f(this.at.light!, breath + this.charge * 0.55 + (opened ? 0 : this.give * 0.4));
     // On a phone the words sit over the door, so the room steps back while they are read.
     gl.uniform1f(this.at.dim!, view === "tall" && !opened ? 0.62 * Math.min(1, this.now / 0.2) * Math.min(1, Math.max(0.25, (1 - this.now) / 0.2)) : 0);
     gl.uniform1f(this.at.seed!, (time / 50) % 97);
